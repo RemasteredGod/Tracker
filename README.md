@@ -17,6 +17,10 @@ A private, single-user tracker for tasks, calendar, goals, habits and growth. It
 
 Changing `APP_USER_ID` or `APP_PASSWORD` signs out every device.
 
+## Public "today" page
+
+Visitors who aren't signed in see a read-only list of today's tasks at `/` (also at `/public` and `/today`): how many are done and pending, a progress bar, and each task's title, time and priority. It never shows notes, tags, goals, habits or calendar events. The heading uses `APP_DISPLAY_NAME` and never shows the login ID. Everything else still needs a login; use **Sign in** in the corner.
+
 ## Layouts
 
 | Screen | Layout |
