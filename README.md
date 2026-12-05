@@ -1,0 +1,92 @@
+# Tracker
+
+A private, single-user tracker for tasks, calendar, goals, habits and growth. It's built with Next.js and Supabase and deploys to Vercel. See [FEATURES.md](FEATURES.md) for the full plan.
+
+**Status:** login, dashboard (phone, tablet, wide desktop and vertical-monitor layouts), quick add, task and habit check-off, Google Calendar (read-only) and layout settings are done. The Tasks, Calendar, Goals, Tracker and Growth pages are placeholders for now.
+
+## Setup
+
+1. **Supabase:** create a project. In **SQL Editor**, run `supabase/schema.sql`. To get sample data, run `supabase/seed.sql` as well.
+2. **Env:** copy `.env.example` to `.env.local` and fill in these values:
+   - `APP_USER_ID` and `APP_PASSWORD`: your login.
+   - `SESSION_SECRET`: generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+   - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`: from Supabase → Project Settings → API. The key is server-only.
+   - `GOOGLE_CALENDAR_ICS_URL` (optional): from Google Calendar → Settings → your calendar → *Secret address in iCal format*.
+3. **Run locally:** `npm install`, then `npm run dev`, then open http://localhost:3000.
+4. **Deploy:** push to GitHub, import the repo in Vercel, and add the same env vars under Project → Settings → Environment Variables.
+
+Changing `APP_USER_ID` or `APP_PASSWORD` signs out every device.
+
+## Layouts
+
+| Screen | Layout |
+|---|---|
+| < 640px | Phone: bottom tabs and a floating quick-add button |
+| 640px+ | Tablet or laptop: top bar with a drawer and a 2-column grid |
+| 1440px+ landscape | Wide: sidebar, 3-column grid and a today panel |
+| Portrait, 700px+ wide, 1100px+ tall, with a mouse | Vertical monitor: icon rail and stacked sections |
+
+If your rotated monitor isn't detected, go to **Settings → Layout** and force Vertical or Horizontal. The setting is saved per device.
+
+## Quick add
+
+`Gym tomorrow 7am #health !high every week` creates a task with a title, date, time, tag, priority and recurrence. Press **N** on desktop to focus the quick-add field.
+
+As you type, the date, time, repeat, tags and priority it found appear as chips under the field. Click a chip, or the calendar icon, to open the picker: shortcuts (Today, Tomorrow, This weekend, Next week), a month calendar, a time, and a repeat rule. If you press Enter with no date, the picker opens and asks when the task is due. Press Enter again to add it without one.
+
+Repeat rules work like Google Calendar's:
+
+| Type | Result |
+| --- | --- |
+| `daily`, `every other day`, `every 3 days` | Every N days |
+| `weekdays`, `weekends`, `every mon and wed`, `every 2 weeks` | Weekly on the given days |
+| `monthly` | Monthly on that day of the month |
+| `yearly` | Every year on that date |
+| `x5` or `5 times` | Stops after 5 occurrences |
+
+The picker also offers "Monthly on the last Fri" and a **Custom…** editor: every N days, weeks, months or years, which weekdays, and ends never, on a date, or after N times.
+
+Completing a repeating task creates the next one.
+
+On the **Calendar**, click an empty half hour (week or day view) or an empty spot in a day (month view) to add a task there. You can also use the **Add task** button.
+
+### Upgrading an existing database
+
+Re-run `supabase/schema.sql`. It is safe to run again. It adds `goal_milestones.done_at` and allows the new repeat rules on `tasks.recurrence`.
+
+## Repeats, snooze and undo
+
+- **The calendar shows upcoming repeats** of a repeating task as faded, dashed items. Only the current one is a real task; the next is created when you complete it.
+- **Task panel buttons:** **Tomorrow** and **Next week** move a task. **Skip this one** jumps a repeating task to its next date.
+- **Overdue list:** **Move all to today** moves every overdue task.
+- **Undo:** completing, deleting, skipping, snoozing and moving all show a toast with **Undo**. It lasts about 6 seconds.
+
+## Date and time format
+
+In Settings → Calendar and time, choose:
+
+- **Date order:** `4 Dec` or `Dec 4`. This also decides whether `12/1` in quick add means 12 Jan or 1 Dec.
+- **Time format:** 24-hour or 12-hour.
+
+The choice is saved on each device, like the theme.
+
+## Install as an app
+
+- **Chrome, Edge, Android:** Settings → **Install app**, or the browser's menu → Install.
+- **iPhone, iPad:** Safari → Share → **Add to Home Screen**.
+
+Pages you have opened work offline. Signing out clears the saved copies.
+
+## Reminders (push notifications)
+
+Tasks with a time remind you at that time by default. Change it under **Remind me** in the task panel, from 5 min to 1 day before, or none. You also get a morning summary of today's tasks, overdue tasks and habits.
+
+1. **Make keys:** run `npm run vapid` once. Put the two keys in `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`.
+2. **Set the rest:** set `CRON_SECRET` to a long random string. Optionally set `VAPID_SUBJECT` (`mailto:you@example.com`) and `REMINDER_DIGEST_HOUR` (default `8`, or `off`). Redeploy.
+3. **Schedule it every minute.** Vercel's free plan only runs cron jobs once a day, so use Supabase's scheduler instead (free):
+   1. In Supabase → Database → Extensions, enable **pg_cron** and **pg_net**.
+   2. Run the commented `cron.schedule` lines at the end of `supabase/schema.sql`, with your app URL and `CRON_SECRET` filled in.
+   3. Any other scheduler that calls `GET /api/cron/reminders` with `Authorization: Bearer <CRON_SECRET>` works too.
+4. **Turn on each device:** Settings → Notifications → **Turn on for this device**, then **Send test**. On iPhone and iPad, install the app to the Home Screen first; Apple only allows web push for installed apps.
+
+Reminders more than 3 hours late (for example after downtime) are dropped instead of sent.
