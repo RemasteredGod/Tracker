@@ -175,7 +175,8 @@ export function buildMcpServer(caller: Caller): McpServer {
   /**
    * Registers one tool from TOOL_META: it supplies the annotations and
    * decides whether this caller sees the tool at all, so a read-only caller
-   * gets a tools/list without the write tools and cannot call them either.
+   * gets a tools/list without the write tools. The same table also guards the
+   * call itself, so access never depends on what was listed.
    */
   function tool<A extends ZodRawShape>(
     name: ToolName,
@@ -183,7 +184,11 @@ export function buildMcpServer(caller: Caller): McpServer {
     handler: ToolCallback<A>,
   ): void {
     if (!toolAllowed(name, caller.scopes)) return;
-    server.registerTool(name, { ...config, annotations: TOOL_META[name].annotations }, handler);
+    const guarded = ((...a: Parameters<ToolCallback<A>>) => {
+      if (!toolAllowed(name, caller.scopes)) return fail("This connection isn't allowed to make changes.");
+      return (handler as (...args: unknown[]) => unknown)(...a);
+    }) as ToolCallback<A>;
+    server.registerTool(name, { ...config, annotations: TOOL_META[name].annotations }, guarded);
   }
 
   // ── Read ───────────────────────────────────────────────────────────

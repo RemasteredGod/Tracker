@@ -141,6 +141,7 @@ export async function AiConnections() {
             ))}
           </ul>
         )}
+        <span className="text-xs text-dim">The last 50 changes. Entries older than 90 days are deleted.</span>
       </div>
 
       <details className="text-xs text-dim">

@@ -18,6 +18,16 @@
  *
  * Never point it at the real database or a production URL: it creates and
  * deletes clients, tasks and journal rows.
+ *
+ * The security-header checks (group 18) need a production build for the CSP
+ * and HSTS, so also run:
+ *
+ *   npm run build && npx next start -p 3100
+ *   SMOKE_PROD=1 node scripts/oauth-mcp-smoke.mjs
+ *
+ * OAUTH_CIMD_ALLOW_INSECURE lets a metadata document be served over http from
+ * localhost. It exists for this script only, is refused when
+ * NODE_ENV=production, and is deliberately absent from .env.example.
  */
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
@@ -182,6 +192,16 @@ const cimdServer = createServer((req, res) => {
 });
 
 await new Promise((resolve) => cimdServer.listen(CIMD_PORT, "127.0.0.1", resolve));
+
+// Repeatable runs: the in-memory stand-in offers a reset. A real PostgREST
+// answers 404 and the run continues against whatever is already there.
+try {
+  await fetch(`${(process.env.SUPABASE_URL ?? "http://127.0.0.1:54330").replace(/\/+$/, "")}/__reset`, {
+    signal: AbortSignal.timeout(2000),
+  });
+} catch {
+  // Nothing to reset.
+}
 
 console.log(`Smoke test against ${BASE}\n`);
 
@@ -794,7 +814,9 @@ await check("deleting the app row makes its next call 401", async () => {
 // ── 15. Registration limits ────────────────────────────────────────
 group = "15 limits";
 await check("the sixth registration from one IP is 429 with Retry-After", async () => {
-  const ip = "198.51.100.7";
+  // A fresh address each run: the limit is per IP per hour, and the counter
+  // outlives a single run.
+  const ip = `198.51.100.${1 + Math.floor(Math.random() * 250)}`;
   for (let i = 0; i < 5; i++) {
     const { res } = await register({ client_name: `Flood ${i}` }, ip);
     eq(res.status, 201, `registration ${i + 1}`);
@@ -857,6 +879,51 @@ await check("the pages the task refactor sits under still render", async () => {
     eq(res.status, 200, `status for ${path}`);
   }
 });
+
+// ── 18. Security headers (the COOP split) ──────────────────────────
+/*
+ * The headers() source pattern that relaxes COOP for the sign-in pages is a
+ * regex, and a mistake in it would silently drop the CSP, X-Frame-Options or
+ * HSTS from every page: neither typecheck nor build would notice. The CSP and
+ * HSTS are production-only, so run with SMOKE_PROD=1 against
+ * `next build && next start` to check them.
+ */
+group = "18 headers";
+const PROD = process.env.SMOKE_PROD === "1";
+const headersOf = async (path) => {
+  const res = await fetch(`${BASE}${path}`, { headers: { cookie }, redirect: "manual" });
+  return res.headers;
+};
+
+await check("the sign-in pages relax COOP but keep every other header", async () => {
+  for (const path of ["/login", `/oauth/authorize?${authQuery({ code_challenge: pkce().challenge })}`]) {
+    const h = await headersOf(path);
+    eq(h.get("cross-origin-opener-policy"), "unsafe-none", `COOP on ${path}`);
+    eq(h.get("x-frame-options"), "DENY", `X-Frame-Options on ${path}`);
+    eq(h.get("x-content-type-options"), "nosniff", `X-Content-Type-Options on ${path}`);
+    eq(h.get("referrer-policy"), "same-origin", `Referrer-Policy on ${path}`);
+    if (PROD) {
+      assert((h.get("content-security-policy") ?? "").includes("frame-ancestors 'none'"), `CSP on ${path}: ${h.get("content-security-policy")}`);
+      assert((h.get("strict-transport-security") ?? "").includes("max-age="), `HSTS on ${path}`);
+    }
+  }
+});
+await check("every other route keeps COOP same-origin", async () => {
+  for (const path of ["/", "/today", "/settings", "/api/mcp"]) {
+    const h = await headersOf(path);
+    eq(h.get("cross-origin-opener-policy"), "same-origin", `COOP on ${path}`);
+    eq(h.get("x-frame-options"), "DENY", `X-Frame-Options on ${path}`);
+    if (PROD) assert((h.get("content-security-policy") ?? "").includes("default-src 'self'"), `CSP on ${path}`);
+  }
+});
+await check("no response carries two COOP headers", async () => {
+  // A duplicate header arrives as one comma-joined value.
+  for (const path of ["/login", "/oauth/authorize", "/", "/settings", "/api/mcp"]) {
+    const value = (await headersOf(path)).get("cross-origin-opener-policy") ?? "";
+    assert(!value.includes(","), `two COOP values on ${path}: ${value}`);
+  }
+});
+if (!PROD) skip("the CSP and HSTS are present", "dev server; re-run with SMOKE_PROD=1 against next start");
 
 // ── Report ──────────────────────────────────────────────────────────
 cimdServer.close();
