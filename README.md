@@ -101,3 +101,21 @@ Tasks with a time remind you at that time by default. Change it under **Remind m
 4. **Turn on each device:** Settings → Notifications → **Turn on for this device**, then **Send test**. On iPhone and iPad, install the app to the Home Screen first; Apple only allows web push for installed apps.
 
 Reminders more than 3 hours late (for example after downtime) are dropped instead of sent.
+
+## AI connectors (Claude, ChatGPT and other MCP apps)
+
+The app is also an [MCP](https://modelcontextprotocol.io) server at `/api/mcp`, so AI apps can read and change your tracker. They can list, add, update, complete and delete tasks, check off habits, update goals and write the journal.
+
+1. **Database:** re-run `supabase/schema.sql`. It adds `oauth_clients`, `oauth_codes`, `oauth_tokens` and `agent_activity`.
+2. **Connect an app:** copy the connector URL from **Settings → AI connections** (`https://<your-site>/api/mcp`).
+   - **Claude** (claude.ai, desktop, Cowork): Settings → Connectors → **Add custom connector** → paste the URL.
+   - **ChatGPT:** Settings → Connectors → Advanced → turn on **Developer mode**, then **Create** a connector with the URL and OAuth authentication.
+   
+   The app opens your tracker's sign-in page. Sign in, then click **Allow**.
+3. **See what they did:** Settings → AI connections lists every connected app (with **Disconnect**) and every change each one made.
+
+Sign-in uses OAuth 2.1 with PKCE. Apps register themselves, but can't do anything until you approve them while signed in. Access tokens last an hour and refresh tokens 90 days; disconnecting an app deletes all of its tokens.
+
+### Morning check-in
+
+The connector offers a **morning_checkin** prompt. It reviews yesterday's unfinished tasks, plans today, checks off habits and saves a journal entry with your mood. To have Claude Cowork start it every morning, create a scheduled task (for example weekdays at 8:00) with the prompt text shown under **Settings → AI connections → Morning check-in prompt**.

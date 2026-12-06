@@ -6,10 +6,17 @@ import { SESSION_COOKIE, verifySessionToken } from "./session";
 /**
  * Defence in depth: proxy.ts already guards every route, but server actions
  * and data loaders check the session again before touching the database.
+ *
+ * `/api/mcp` is the one exception, by design: it authenticates an AI app with
+ * an OAuth bearer token instead and never reads this cookie.
  */
-export async function requireSession(): Promise<void> {
+export async function hasSession(): Promise<boolean> {
   const store = await cookies();
-  if (!(await verifySessionToken(store.get(SESSION_COOKIE)?.value))) {
+  return verifySessionToken(store.get(SESSION_COOKIE)?.value);
+}
+
+export async function requireSession(): Promise<void> {
+  if (!(await hasSession())) {
     redirect("/login");
   }
 }

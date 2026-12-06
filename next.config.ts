@@ -44,16 +44,47 @@ const securityHeaders = [
   ...(isProd ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }] : []),
 ];
 
+/*
+ * Claude and ChatGPT run the connector sign-in in a popup, and COOP
+ * `same-origin` severs window.opener, which can leave the client waiting for
+ * ever after the callback. So /login and /oauth/* get the same headers with
+ * `unsafe-none` instead. Those two pages embed nothing third-party, keep
+ * X-Frame-Options: DENY and CSP frame-ancestors 'none', and hold no data
+ * beyond the form. See SECURITY.md.
+ */
+const popupHeaders = securityHeaders.map((h) =>
+  h.key === "Cross-Origin-Opener-Policy" ? { key: h.key, value: "unsafe-none" } : h,
+);
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Dev only: let `next dev -H 0.0.0.0` be opened from 127.0.0.1 and from a
   // phone or tablet on the same Wi-Fi (private LAN addresses). No effect on Vercel.
   allowedDevOrigins: ["127.0.0.1", "192.168.*.*", "10.*.*.*", "172.*.*.*"],
+  // OAuth discovery for the MCP connector. Clients try both the plain and the
+  // path-suffixed forms (e.g. /.well-known/oauth-protected-resource/api/mcp);
+  // the suffix is passed on as ?res= so the route can refuse to claim a
+  // resource that doesn't exist.
+  async rewrites() {
+    return [
+      { source: "/.well-known/oauth-protected-resource", destination: "/api/oauth/resource" },
+      { source: "/.well-known/oauth-protected-resource/:path*", destination: "/api/oauth/resource?res=:path*" },
+      { source: "/.well-known/oauth-authorization-server", destination: "/api/oauth/metadata" },
+      { source: "/.well-known/oauth-authorization-server/:path*", destination: "/api/oauth/metadata" },
+      { source: "/.well-known/openid-configuration", destination: "/api/oauth/metadata" },
+      { source: "/.well-known/openid-configuration/:path*", destination: "/api/oauth/metadata" },
+    ];
+  },
   async headers() {
     return [
-      { source: "/:path*", headers: securityHeaders },
+      // Everything except the two pages a connector may open in a popup.
+      { source: "/((?!login$|oauth/).*)", headers: securityHeaders },
+      { source: "/login", headers: popupHeaders },
+      { source: "/oauth/:path*", headers: popupHeaders },
       // Personal data: never store pages or exports in shared caches.
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      // Discovery documents carry the issuer, which depends on the request host.
+      { source: "/.well-known/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
       // The service worker must always be re-checked so fixes roll out.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
     ];

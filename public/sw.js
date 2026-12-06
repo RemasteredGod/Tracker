@@ -5,7 +5,7 @@
  *  - Push: shows reminders sent by /api/cron/reminders.
  * Registered as /sw.js?dev=1 in development, where caching is turned off.
  */
-const VERSION = "v2";
+const VERSION = "v3";
 const PAGES = `tracker-pages-${VERSION}`;
 const ASSETS = `tracker-assets-${VERSION}`;
 const DEV = new URL(self.location.href).searchParams.has("dev");
@@ -34,7 +34,7 @@ self.addEventListener("fetch", (event) => {
   if (DEV || req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname === "/login") return;
+  if (url.pathname.startsWith("/api/") || url.pathname === "/login" || url.pathname.startsWith("/oauth/")) return;
 
   // Hashed build assets never change: cache-first.
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {

@@ -10,6 +10,7 @@ import { SESSION_COOKIE } from "@/lib/session";
 import { db, must } from "@/lib/supabase";
 import { decodeJwt } from "jose";
 import { listSubscriptions, vapidPublicKey } from "@/lib/push";
+import { AiConnections } from "./ai-connections";
 import { InstallApp, NotificationsPanel } from "./notifications";
 import { CalendarRefresh, ClockPicker, DateOrderPicker, LayoutPicker, TagChip, ThemePicker } from "./settings-client";
 
@@ -146,6 +147,11 @@ export default async function SettingsPage() {
             <span key={c} className="rounded-md bg-raised px-2.5 py-1 text-[13px] text-muted">{c[0].toUpperCase() + c.slice(1)}</span>
           ))}
         </div>
+      </Card>
+
+      <Card label="AI connections" className="p-5">
+        <h2 className="pb-4 text-base font-semibold">AI connections</h2>
+        <AiConnections />
       </Card>
 
       <Card label="Data" className="p-5">
