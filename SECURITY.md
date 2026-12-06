@@ -96,6 +96,29 @@ A task titled `=HYPERLINK("http://…")` would become a live formula when the CS
 
 The service worker now opens only URLs on the app's own origin, whatever a push payload says.
 
+## Public landing page and booking (added Dec 2026, F-001)
+
+The public page (`/` when signed out, `/today`, `/public`) is the only thing an anonymous visitor can reach, and `bookSlot` (`app/today/book-actions.ts`) is the only server action that runs without a session.
+
+- **What's shown.** The page shows task titles, times, priority and done state for today and the next 13 days. Google events show only as "Busy" and bookings as "Booked": their titles and visitor details are never sent to the page.
+- **Captcha.** Every booking needs a captcha, checked on the server:
+  - **Cloudflare Turnstile** when `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY` are set. The CSP then allows `https://challenges.cloudflare.com` for script, frame and connect, and nothing else.
+  - **Built-in fallback** otherwise:
+    - an arithmetic question, HMAC-signed with `SESSION_SECRET`, that expires after 10 minutes;
+    - a honeypot field;
+    - a 3-second minimum fill time.
+    - It stops casual scripts but not a targeted bot, which is why Turnstile is recommended.
+  - Each solve can be used for one booking only: `captcha_ref` is unique.
+- **IP tracking.**
+  - Each booking stores the client IP (first `x-forwarded-for` hop), a salted hash of it and the user agent. The owner sees the IP on Calendar.
+  - Limits: 2 bookings per IP per 24 h, 1 upcoming booking per IP, 20 bookings per 24 h globally.
+  - 10 failed captchas from one IP lock it out of booking for an hour (`login_attempts` key `book:<hash>`).
+- **Validation.**
+  - Every input is re-checked on the server: the date (today to +13 days), and that the slot is on the 30-minute grid, inside `BOOKING_HOURS` and still free.
+  - Name, email and note have length limits and are stripped of control characters.
+  - A unique partial index on `(date, start_min)` stops two visitors from booking the same slot in a race.
+- **Storage.** The `bookings` table has RLS on and no policies, like every other table. Cancelling is owner-only (`requireSession()`).
+
 ## Things checked and found fine
 
 - **Server actions:** every exported action calls `requireSession()` (`logout` doesn't need to). Next.js rejects server action calls whose `Origin` doesn't match the host, and the session cookie is `SameSite=Lax`, `HttpOnly` and `Secure` in production.
@@ -128,7 +151,8 @@ The service worker now opens only URLs on the app's own origin, whatever a push 
 6. **Offline copies.** The service worker keeps the pages you opened in the device's cache. They're cleared when the login page loads (on sign-out or session expiry). Don't use "Remember me" on shared devices.
 7. **No per-device sign-out.** Changing `APP_PASSWORD` or `SESSION_SECRET` signs out everything. Sessions last 12 hours, or 30 days with "Remember me".
 8. **The iCal "secret address"** is a bearer link. If it leaks, reset it in Google Calendar settings and update the env var.
-9. **Backups.** Supabase's free plan has no point-in-time recovery. Use Settings → Export regularly.
+9. **Stored IP addresses.** Bookings keep visitors' raw IPs and emails, which is personal data. Cancelled bookings are kept for the record; delete old rows from Supabase if you don't need them.
+10. **Backups.** Supabase's free plan has no point-in-time recovery. Use Settings → Export regularly.
 
 ## Launch checklist
 

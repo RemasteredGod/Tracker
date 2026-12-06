@@ -16,7 +16,12 @@ export async function proxy(request: NextRequest) {
 
   // Public read-only view of today's tasks: shown at "/" to signed-out visitors.
   if (pathname === "/today" || pathname === "/public") return NextResponse.next();
-  if (!signedIn && pathname === "/") return NextResponse.rewrite(new URL("/today", request.url));
+  if (!signedIn && pathname === "/") {
+    // Keep the query (?date=) so the landing page's day picker works at "/".
+    const url = request.nextUrl.clone();
+    url.pathname = "/today";
+    return NextResponse.rewrite(url);
+  }
 
   if (!signedIn) {
     const url = new URL("/login", request.url);

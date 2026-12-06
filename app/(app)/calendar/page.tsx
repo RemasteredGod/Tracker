@@ -14,6 +14,7 @@ import {
 import { occurrencesBetween } from "@/lib/recurrence";
 import { SetupError, db, must } from "@/lib/supabase";
 import type { TaskRow } from "@/lib/types";
+import { cancelBooking } from "@/app/booking-actions";
 
 export const metadata = { title: "Calendar · Tracker" };
 
@@ -22,7 +23,7 @@ type View = (typeof VIEWS)[number];
 
 interface Item {
   key: string;
-  kind: "task" | "event";
+  kind: "task" | "event" | "booking";
   title: string;
   start: number; // minutes
   end: number;
@@ -36,9 +37,55 @@ interface Item {
 
 type CalTask = TaskRow & { ghost?: boolean };
 
+/** A slot booked by a visitor on the public page. */
+interface OwnerBooking {
+  id: string;
+  date: ISODate;
+  start_min: number;
+  end_min: number;
+  name: string;
+  email: string;
+  note: string | null;
+  ip: string;
+  created_at: string;
+}
+
+function BookingList({ bookings }: { bookings: OwnerBooking[] }) {
+  return (
+    <section id="bookings" aria-label="Upcoming bookings" className="flex scroll-mt-4 flex-col rounded-xl border border-edge bg-card px-4 py-3">
+      <h2 className="flex items-center gap-2 pb-1 text-[13px] font-semibold">
+        <span className="size-2 rounded-[2px] bg-med" />
+        Upcoming bookings
+      </h2>
+      {bookings.length ? (
+        bookings.map((b, idx) => (
+          <div key={b.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 ${idx < bookings.length - 1 ? "border-b border-rule" : ""}`}>
+            <span className="w-[150px] shrink-0 font-mono text-xs text-muted">
+              {formatShortDate(b.date)} · {formatClock(b.start_min)}
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate">
+                {b.name} · <a href={`mailto:${b.email}`} className="text-accent hover:text-accent-hover">{b.email}</a>
+              </span>
+              {b.note && <span className="break-words text-xs text-muted">{b.note}</span>}
+              <span className="font-mono text-[10px] text-dim">IP {b.ip}</span>
+            </div>
+            <form action={cancelBooking}>
+              <input type="hidden" name="id" value={b.id} />
+              <button type="submit" className={`${btn.danger} h-8 px-2.5 text-xs`}>Cancel</button>
+            </form>
+          </div>
+        ))
+      ) : (
+        <p className="py-2 text-[13px] text-dim">No upcoming bookings.</p>
+      )}
+    </section>
+  );
+}
+
 const HOUR_PX = 48;
 
-function itemsByDay(days: ISODate[], events: Awaited<ReturnType<typeof getCalendarEvents>>["events"], tasks: CalTask[]) {
+function itemsByDay(days: ISODate[], events: Awaited<ReturnType<typeof getCalendarEvents>>["events"], tasks: CalTask[], bookings: OwnerBooking[] = []) {
   const map = new Map<ISODate, Item[]>();
   for (const d of days) {
     const items: Item[] = [];
@@ -55,6 +102,10 @@ function itemsByDay(days: ISODate[], events: Awaited<ReturnType<typeof getCalend
         key: t.ghost ? `${t.id}:${d}` : t.id, kind: "task", title: t.title, start: m ?? 0, end: (m ?? 0) + 30, allDay: m === null,
         done: t.status === "done", location: null, href: `/tasks?task=${t.id}`, ghost: t.ghost,
       });
+    }
+    for (const b of bookings) {
+      if (b.date !== d) continue;
+      items.push({ key: `booking:${b.id}`, kind: "booking", title: `Booked: ${b.name}`, start: b.start_min, end: b.end_min, allDay: false, done: false, location: b.email, href: "#bookings" });
     }
     items.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start);
     map.set(d, items);
@@ -89,7 +140,7 @@ function layoutLanes(items: Item[]): (Item & { lane: number; lanes: number })[] 
 
 function Swatch({ kind, ghost }: { kind: Item["kind"]; ghost?: boolean }) {
   if (ghost) return <span className="size-[7px] shrink-0 rounded-[2px] border border-accent/70" />;
-  return <span className={`size-[7px] shrink-0 rounded-[2px] ${kind === "event" ? "bg-gcal" : "bg-accent"}`} />;
+  return <span className={`size-[7px] shrink-0 rounded-[2px] ${kind === "event" ? "bg-gcal" : kind === "booking" ? "bg-med" : "bg-accent"}`} />;
 }
 
 function ItemTitle({ item, className = "" }: { item: Item; className?: string }) {
@@ -180,14 +231,14 @@ function TimeGrid({ days, items, today, nowMin, addHref }: { days: ISODate[]; it
                 const height = Math.max(22, y(i.end) - top - 2);
                 const style = { top: top + 1, height, left: `calc(${(i.lane / i.lanes) * 100}% + 3px)`, width: `calc(${100 / i.lanes}% - 6px)` };
                 const cls = `absolute overflow-hidden rounded-md px-2 py-1 text-xs ${
-                  i.kind === "event" ? "bg-gcal/18 text-ink" : i.ghost ? "border border-dashed border-accent/40 bg-card/60 text-muted" : "border border-accent/45 bg-card"
+                  i.kind === "event" ? "bg-gcal/18 text-ink" : i.kind === "booking" ? "bg-med/15 text-ink" : i.ghost ? "border border-dashed border-accent/40 bg-card/60 text-muted" : "border border-accent/45 bg-card"
                 } ${i.done || (d < today || (d === today && i.end <= nowMin)) ? "opacity-60" : ""}`;
                 const body = (
                   <>
                     <span className={`block truncate font-medium ${i.done ? "line-through" : ""}`}>{i.title}</span>
                     {height >= 38 && (
                       <span className="block truncate font-mono text-[10px] text-muted">
-                        {formatClock(i.start)}{i.kind === "event" ? ` – ${formatClock(i.end)}` : ""}{i.location ? ` · ${i.location}` : ""}
+                        {formatClock(i.start)}{i.kind !== "task" ? ` – ${formatClock(i.end)}` : ""}{i.location ? ` · ${i.location}` : ""}
                       </span>
                     )}
                   </>
@@ -244,7 +295,7 @@ function MonthGrid({ anchor, items, today, addHref }: { anchor: ISODate; items: 
               {/* Phone: dots only */}
               <div className="pointer-events-none relative flex flex-wrap gap-0.5 px-1 sm:hidden">
                 {list.slice(0, 4).map((i) => (
-                  <span key={i.key} className={`size-1.5 rounded-full ${i.kind === "event" ? "bg-gcal" : "bg-accent"}`} />
+                  <span key={i.key} className={`size-1.5 rounded-full ${i.kind === "event" ? "bg-gcal" : i.kind === "booking" ? "bg-med" : "bg-accent"}`} />
                 ))}
               </div>
               <div className="pointer-events-none relative hidden flex-col gap-0.5 text-[11px] sm:flex">
@@ -280,7 +331,7 @@ function AgendaList({ days, items, today, nowMin }: { days: ISODate[]; items: Ma
                 return (
                   <div key={i.key} className={`flex min-h-11 items-center gap-3 ${idx < list.length - 1 ? "border-b border-rule" : ""} ${past || i.done ? "opacity-55" : ""}`}>
                     <span className="w-[104px] shrink-0 font-mono text-xs text-muted sm:w-[150px]">
-                      {i.allDay ? (i.kind === "task" ? "Any time" : "All day") : i.kind === "event" ? `${formatClock(i.start)} – ${formatClock(i.end)}` : formatClock(i.start)}
+                      {i.allDay ? (i.kind === "task" ? "Any time" : "All day") : i.kind !== "task" ? `${formatClock(i.start)} – ${formatClock(i.end)}` : formatClock(i.start)}
                     </span>
                     <ItemTitle item={i} className="flex-1" />
                     {i.location && <span className="hidden truncate text-xs text-dim sm:inline">{i.location}</span>}
@@ -368,9 +419,20 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   tasks = [...tasks, ...ghosts];
   const { events, status } = await getCalendarEvents(loadFrom, loadTo, tz);
 
+  // Visitor bookings: those in range for the grid, plus every upcoming one for the list.
+  let bookings: OwnerBooking[] = [];
+  try {
+    const start = loadFrom < today ? loadFrom : today;
+    bookings = must<OwnerBooking[]>(
+      await db().from("bookings").select("id,date,start_min,end_min,name,email,note,ip,created_at")
+        .eq("status", "booked").gte("date", start).order("date").order("start_min"),
+    );
+  } catch {} // Table not created yet: no bookings.
+  const upcoming = bookings.filter((b) => b.date > today || (b.date === today && b.end_min > now.minutes));
+
   const allDays: ISODate[] = [];
   for (let d = loadFrom; d <= loadTo; d = addDays(d, 1)) allDays.push(d);
-  const items = itemsByDay(allDays, events, tasks);
+  const items = itemsByDay(allDays, events, tasks, bookings);
 
   const viewDays: ISODate[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) viewDays.push(d);
@@ -423,6 +485,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           <span className="flex items-center gap-1.5"><span className="size-2 rounded-[2px] bg-accent" />Tasks</span>
           <span className="flex items-center gap-1.5"><span className="size-2 rounded-[2px] border border-accent/70" />Repeats</span>
           <span className="flex items-center gap-1.5"><span className="size-2 rounded-[2px] bg-gcal" />Google · read-only</span>
+          <span className="flex items-center gap-1.5"><span className="size-2 rounded-[2px] bg-med" />Bookings</span>
         </div>
         <Link href={addHref(date < today ? today : date)} scroll={false} className={`${btn.primary} ml-auto sm:order-last sm:ml-0`}>
           <IconPlus size={15} strokeWidth={2.4} /> Add task
@@ -463,6 +526,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       )}
 
       {footnote}
+      <BookingList bookings={upcoming} />
       {addDate && <CalendarAddSheet key={`${addDate}${addTime}`} date={addDate} time={addTime} closeHref={href({})} />}
     </Page>
   );

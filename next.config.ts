@@ -9,17 +9,23 @@ const isProd = process.env.NODE_ENV === "production";
  * nonce setup); everything else is locked to 'self'. Production only, because
  * the dev server needs eval and a websocket.
  */
+// The booking captcha (Cloudflare Turnstile) is the one exception, and only
+// when its keys are set; otherwise the built-in captcha keeps everything 'self'.
+const turnstile = process.env.TURNSTILE_SITE_KEY?.trim() && process.env.TURNSTILE_SECRET_KEY?.trim()
+  ? " https://challenges.cloudflare.com"
+  : "";
+
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline'${turnstile}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self'${turnstile}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "frame-ancestors 'none'",
-  "frame-src 'none'",
+  turnstile ? `frame-src${turnstile}` : "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

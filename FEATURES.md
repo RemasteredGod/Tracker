@@ -169,7 +169,7 @@ Because there is a single user, no `user_id` columns are needed.
 /login              Login page (public)
 /                   Dashboard
 /tasks              Tasks (list / today / upcoming / kanban)
-/calendar           Calendar (month / week / day / agenda)
+/calendar           Calendar (month / week / day / agenda) + visitor bookings
 /goals              Goals list
 /goals/[id]         Goal detail + milestones + linked tasks
 /tracker            Habits + numeric trackers + heatmap
