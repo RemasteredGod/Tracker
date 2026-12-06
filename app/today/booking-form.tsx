@@ -77,20 +77,24 @@ export function BookingForm({
   return (
     <form action={action} className="flex flex-col gap-4 rounded-xl border border-edge bg-card p-4">
       <input type="hidden" name="date" value={date} />
+      {/* A hidden input, not radios: React resets the form after each attempt, which would uncheck a radio. */}
+      {picked !== null && <input type="hidden" name="start" value={picked} />}
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-[13px] font-medium text-muted">Free 30-minute slots · {dayLabel}</legend>
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
           {slots.map((s) => (
-            <label
+            <button
               key={s.start}
-              className={`flex h-9 cursor-pointer items-center justify-center rounded-lg border font-mono text-xs tabular-nums has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${
+              type="button"
+              aria-pressed={picked === s.start}
+              onClick={() => setPicked(s.start)}
+              className={`flex h-9 items-center justify-center rounded-lg border font-mono text-xs tabular-nums focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
                 picked === s.start ? "border-accent bg-accent text-accent-ink" : "border-edge-2 text-ink hover:border-accent"
               }`}
             >
-              <input type="radio" name="start" value={s.start} required className="sr-only" checked={picked === s.start} onChange={() => setPicked(s.start)} />
               {s.label}
-            </label>
+            </button>
           ))}
         </div>
       </fieldset>
