@@ -186,3 +186,26 @@ create table if not exists login_attempts (
   locked_until timestamptz
 );
 alter table login_attempts enable row level security;
+
+-- ── Public "book a slot" (landing page) ─────────────────────────────
+-- Visitors book 30-minute slots. The client IP is kept so misuse can be
+-- traced and rate-limited (per IP and globally, see lib/booking.ts).
+create table if not exists bookings (
+  id          uuid primary key default gen_random_uuid(),
+  date        date not null,                                  -- in APP_TIMEZONE
+  start_min   int  not null check (start_min between 0 and 1439),
+  end_min     int  not null check (end_min between 1 and 1440 and end_min > start_min),
+  name        text not null check (char_length(name) <= 80),
+  email       text not null check (char_length(email) <= 120),
+  note        text check (char_length(note) <= 500),
+  ip          text not null,
+  ip_hash     text not null,
+  user_agent  text,
+  captcha_ref text not null unique,                           -- one booking per captcha solve
+  status      text not null default 'booked' check (status in ('booked', 'cancelled')),
+  created_at  timestamptz not null default now()
+);
+create unique index if not exists bookings_slot_uniq on bookings(date, start_min) where status = 'booked';
+create index if not exists bookings_ip_idx on bookings(ip_hash, created_at);
+create index if not exists bookings_created_idx on bookings(created_at);
+alter table bookings enable row level security;

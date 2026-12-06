@@ -17,9 +17,16 @@ A private, single-user tracker for tasks, calendar, goals, habits and growth. It
 
 Changing `APP_USER_ID` or `APP_PASSWORD` signs out every device.
 
-## Public "today" page
+## Public landing page (day calendar and booking)
 
-Visitors who aren't signed in see a read-only list of today's tasks at `/` (also at `/public` and `/today`): how many are done and pending, a progress bar, and each task's title, time and priority. It never shows notes, tags, goals, habits or calendar events. The heading uses `APP_DISPLAY_NAME` and never shows the login ID. Everything else still needs a login; use **Sign in** in the corner.
+Visitors who aren't signed in land on a public day calendar at `/` (also at `/public` and `/today`):
+
+- **Day calendar.** An hour-by-hour timeline of your tasks for the day, including upcoming repeats of recurring tasks, with done/pending counts and a progress bar. Visitors can step through today and the next 13 days (`?date=YYYY-MM-DD`). Google Calendar events show only as **Busy**, without titles. Notes, tags, goals and habits are never shown. The heading uses `APP_DISPLAY_NAME` and never shows the login ID.
+- **Book a slot.** Visitors pick a free 30-minute slot inside `BOOKING_HOURS` (default `10-18`, in `APP_TIMEZONE`; set `off` to disable) and enter a name, an email and an optional note. A slot is free when it starts at least an hour ahead and doesn't overlap a timed task, a timed Google event or another booking. You get a push notification for each booking. Bookings show on **Calendar** (yellow), with the visitor's details, IP and a **Cancel** button.
+- **Captcha.** Set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` (free at Cloudflare → Turnstile) to use Cloudflare Turnstile. Without them, a built-in arithmetic captcha is used, which is weaker. Redeploy after setting the keys, because the CSP is built at build time.
+- **IP tracking and limits.** Each booking stores the visitor's IP and browser. Each IP can make 2 bookings per 24 hours and hold 1 upcoming booking. There are 20 bookings per 24 hours in total. 10 failed captchas lock that IP out of booking for an hour.
+
+Run the `bookings` section of `supabase/schema.sql` once to turn booking on. Until then the page shows "Booking isn't available right now". Everything else still needs a login: use **Sign in** in the corner.
 
 ## Layouts
 
