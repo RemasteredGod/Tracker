@@ -139,6 +139,14 @@ Other layout features:
 - Week start day (Mon/Sun) and timezone.
 - Manage tags and goal categories.
 - **Export all data** as JSON or CSV for backup.
+- **AI connections**: the connector URL with a Copy button, every connected AI app (name, domain, connected and last-used dates) with **Disconnect**, **Disconnect all**, an "add an app manually" form, and the recent changes AI apps made.
+
+### 5.8 AI connectors (MCP)
+- The app is an **MCP server** at `/api/mcp` (Streamable HTTP, stateless), so Claude (web, desktop, mobile, Claude Code), ChatGPT (developer mode), the Gemini app and Gemini CLI, Codex, Cursor, VS Code and other MCP agents can work with the tracker.
+- **Tools:** `get_day_overview`, `list_tasks`, `add_task` (quick-add text or explicit fields), `update_task`, `complete_task` (spawns the next repeat), `delete_task`, `move_overdue_to_today`, `list_habits`, `set_habit`, `list_goals`, `update_goal_progress`, `set_milestone`, `get_journal`, `save_journal` (with mood) and `get_recent_ai_activity`, plus a `morning_checkin` prompt. Each tool says whether it is read-only, destructive or idempotent.
+- **One sign-in:** a small OAuth 2.1 server for the single owner. Apps identify themselves with a Client ID Metadata Document or register themselves (RFC 7591). You approve each one on a consent page behind the normal login, with **Allow** or **Deny**. PKCE (S256), `resource` binding (RFC 8707), `iss` in the response (RFC 9207), and refresh tokens that rotate on every use.
+- **Revoke any time:** Settings → AI connections → **Disconnect** (or **Disconnect all**). Every MCP call re-checks its token in the database, so the app's next call is refused.
+- AI apps never see calendar events or visitor bookings.
 
 ---
 
@@ -157,6 +165,10 @@ Because there is a single user, no `user_id` columns are needed.
 | `metric_logs` | id, metric_id, date, value |
 | `journal_entries` | id, date (unique), went_well, improve, notes |
 | `weekly_reviews` | id, week_start, summary_json, reflection |
+| `oauth_clients` | id (registered id or metadata URL), name, redirect_uris[], secret_hash, kind, client_uri, approved_at, last_used_at |
+| `oauth_codes` | code_hash, client_id, redirect_uri, code_challenge, expires_at |
+| `oauth_tokens` | token_hash, client_id, kind (access/refresh), expires_at |
+| `agent_activity` | id, client_id, client_name, tool, summary, created_at |
 
 - **Row Level Security is ON with no public policies.** The anon key can't read anything, and only the server, using the service role key, can access the data.
 - An SQL migration file (`supabase/schema.sql`) will be provided so you paste it once into the Supabase SQL editor.
@@ -174,8 +186,16 @@ Because there is a single user, no `user_id` columns are needed.
 /goals/[id]         Goal detail + milestones + linked tasks
 /tracker            Habits + numeric trackers + heatmap
 /growth             Charts, weekly review, journal
-/settings           Preferences + export
-/api/*              Server routes (all protected by session cookie)
+/settings           Preferences + export + AI connections
+/oauth/authorize    Consent page for an AI app (behind the login)
+/api/mcp            MCP server for AI apps (OAuth bearer token, never the cookie)
+/api/oauth/*        OAuth endpoints: token, register, revoke (public);
+                    decide (the consent decision, needs the session cookie)
+/.well-known/oauth-protected-resource[/api/mcp]   Discovery (public)
+/.well-known/oauth-authorization-server           Discovery (public)
+/.well-known/openid-configuration                 Same document (public)
+/api/cron/*         Cron jobs (CRON_SECRET)
+/api/*              Other server routes (session cookie)
 ```
 
 ---

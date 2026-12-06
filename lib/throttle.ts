@@ -18,7 +18,20 @@ const GLOBAL_WINDOW_MIN = 15;
 
 interface Row { key: string; failures: number; window_start: string; locked_until: string | null }
 
+/**
+ * One row of the shared `login_attempts` counter table. Key prefixes in use:
+ * `ip:` and `global` (login), `book:` (booking captcha), `oauth:` (client
+ * registration). A new caller must pick a prefix that can't collide.
+ */
+export type AttemptRow = Row;
+
 const memory = new Map<string, Row>();
+
+/** Hashes a value into a counter key, salted with SESSION_SECRET. */
+export function attemptKey(prefix: string, value: string): string {
+  const salt = process.env.SESSION_SECRET ?? "";
+  return `${prefix}${createHash("sha256").update(`${salt}|${prefix}|${value}`).digest("hex").slice(0, 32)}`;
+}
 
 async function clientKey(): Promise<string> {
   const h = await headers();
@@ -28,7 +41,7 @@ async function clientKey(): Promise<string> {
   return `ip:${createHash("sha256").update(`${salt}|${ip}`).digest("hex").slice(0, 32)}`;
 }
 
-async function read(keys: string[]): Promise<Map<string, Row>> {
+export async function readAttempts(keys: string[]): Promise<Map<string, Row>> {
   try {
     const { data, error } = await db().from("login_attempts").select("key,failures,window_start,locked_until").in("key", keys);
     if (error) throw error;
@@ -38,12 +51,15 @@ async function read(keys: string[]): Promise<Map<string, Row>> {
   }
 }
 
-async function write(row: Row): Promise<void> {
+export async function writeAttempt(row: Row): Promise<void> {
   memory.set(row.key, row);
   try {
     await db().from("login_attempts").upsert(row, { onConflict: "key" });
   } catch {}
 }
+
+const read = readAttempts;
+const write = writeAttempt;
 
 /** Seconds until this client may try again, or 0. */
 export async function loginLockedFor(): Promise<number> {

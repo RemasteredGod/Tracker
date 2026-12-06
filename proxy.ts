@@ -3,11 +3,29 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
 /**
  * Every route except /login, /today and /public (public view of today's tasks), static
- * assets and the cron endpoint (which checks CRON_SECRET) requires a valid
+ * assets, the cron endpoint (CRON_SECRET) and the MCP/OAuth API (OAuth tokens) requires a valid
  * session cookie. Signed-out visitors to "/" see /today instead of the login.
  */
+
+/*
+ * Routes that carry their own credentials, so the session cookie is not read
+ * for them. The policy lives here rather than in the matcher regex, where
+ * `api/mcp` would also have exempted a future /api/mcp-anything route.
+ *
+ * /oauth/authorize is deliberately *not* on this list: the consent page sits
+ * behind the login, so a signed-out owner is sent to /login?next=… and comes
+ * back with every query parameter intact.
+ */
+const CARRIES_OWN_CREDENTIALS = (p: string) =>
+  p === "/api/mcp" ||                 // checks its own OAuth bearer token
+  p.startsWith("/api/oauth/") ||      // public OAuth endpoints; /decide checks the session itself
+  p.startsWith("/.well-known/");      // discovery documents are public by design
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  if (CARRIES_OWN_CREDENTIALS(pathname)) return NextResponse.next();
+
   const signedIn = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
 
   if (pathname === "/login") {

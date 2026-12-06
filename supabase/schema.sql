@@ -209,3 +209,68 @@ create unique index if not exists bookings_slot_uniq on bookings(date, start_min
 create index if not exists bookings_ip_idx on bookings(ip_hash, created_at);
 create index if not exists bookings_created_idx on bookings(created_at);
 alter table bookings enable row level security;
+
+-- ── AI connectors (MCP + OAuth) ─────────────────────────────────────
+-- Apps like Claude, ChatGPT or Gemini identify themselves with a Client ID
+-- Metadata Document (an https client_id URL) or register themselves here,
+-- then you approve them on /oauth/authorize. Registering is not approval:
+-- approved_at is null until you press Allow, and unapproved rows are deleted
+-- after a day. Codes and tokens are stored as SHA-256 hashes only.
+create table if not exists oauth_clients (
+  id                 text primary key,                 -- DCR: trk_client_<hex>; CIMD: the https metadata URL
+  name               text not null,                    -- "Claude", "ChatGPT"…
+  redirect_uris      text[] not null,
+  secret_hash        text,                             -- only for apps that asked for a secret
+  created_at         timestamptz not null default now(),
+  last_used_at       timestamptz
+);
+-- Added after the first version of this table; safe on an existing database.
+alter table oauth_clients add column if not exists kind text not null default 'dcr';
+alter table oauth_clients add column if not exists client_uri text;
+alter table oauth_clients add column if not exists approved_at timestamptz;
+alter table oauth_clients add column if not exists metadata_fetched_at timestamptz;
+alter table oauth_clients add column if not exists metadata_expires_at timestamptz;
+alter table oauth_clients drop constraint if exists oauth_clients_kind_check;
+alter table oauth_clients add constraint oauth_clients_kind_check check (kind in ('dcr', 'cimd', 'manual'));
+create index if not exists oauth_clients_pending_idx on oauth_clients(created_at) where approved_at is null;
+alter table oauth_clients enable row level security;
+
+create table if not exists oauth_codes (
+  code_hash      text primary key,
+  client_id      text not null references oauth_clients(id) on delete cascade,
+  redirect_uri   text not null,
+  code_challenge text not null,                        -- PKCE S256
+  expires_at     timestamptz not null,
+  created_at     timestamptz not null default now()
+);
+alter table oauth_codes enable row level security;
+
+-- Deleting a client cascades to its tokens: that is what makes Disconnect
+-- take effect on the app's next request.
+create table if not exists oauth_tokens (
+  token_hash text primary key,
+  client_id  text not null references oauth_clients(id) on delete cascade,
+  kind       text not null check (kind in ('access', 'refresh')),
+  expires_at timestamptz not null,
+  revoked    boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists oauth_tokens_client_idx on oauth_tokens(client_id);
+alter table oauth_tokens enable row level security;
+-- A database that ran the first version of these tables has no approved_at:
+-- an app that holds tokens was approved then, so mark it, or the daily
+-- clean-up would remove it as never approved. Only ever touches such rows.
+update oauth_clients c set approved_at = coalesce(c.last_used_at, c.created_at)
+where c.approved_at is null and exists (select 1 from oauth_tokens t where t.client_id = c.id);
+
+-- Every change an AI app makes, shown under Settings → AI connections.
+create table if not exists agent_activity (
+  id          uuid primary key default gen_random_uuid(),
+  client_id   text,                                    -- kept after the app is removed
+  client_name text not null,
+  tool        text not null,
+  summary     text not null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists agent_activity_created_idx on agent_activity(created_at desc);
+alter table agent_activity enable row level security;
