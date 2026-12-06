@@ -12,10 +12,11 @@ A private, single-user tracker for tasks, calendar, goals, habits and growth. It
    - `SESSION_SECRET`: generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
    - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`: from Supabase → Project Settings → API. The key is server-only.
    - `GOOGLE_CALENDAR_ICS_URL` (optional): from Google Calendar → Settings → your calendar → *Secret address in iCal format*.
+   - `APP_URL` (production): your public URL, e.g. `https://tracker.example.com`, with no trailing slash. AI apps use it to sign in (see [AI connectors](#ai-connectors-claude-chatgpt-gemini-and-other-mcp-apps)). Leave it empty locally.
 3. **Run locally:** `npm install`, then `npm run dev`, then open http://localhost:3000.
 4. **Deploy:** push to GitHub, import the repo in Vercel, and add the same env vars under Project → Settings → Environment Variables.
 
-Changing `APP_USER_ID` or `APP_PASSWORD` signs out every device.
+Changing `APP_USER_ID` or `APP_PASSWORD` signs out every device. It does not disconnect AI apps: use **Settings → AI connections → Disconnect all** for that.
 
 ## Public landing page (day calendar and booking)
 
@@ -102,19 +103,55 @@ Tasks with a time remind you at that time by default. Change it under **Remind m
 
 Reminders more than 3 hours late (for example after downtime) are dropped instead of sent.
 
-## AI connectors (Claude, ChatGPT and other MCP apps)
+## AI connectors (Claude, ChatGPT, Gemini and other MCP apps)
 
-The app is also an [MCP](https://modelcontextprotocol.io) server at `/api/mcp`, so AI apps can read and change your tracker. They can list, add, update, complete and delete tasks, check off habits, update goals and write the journal.
+The app is also an [MCP](https://modelcontextprotocol.io) server at `/api/mcp`, so AI apps can read and change your tracker. They can see your day, list, add, update, complete and delete tasks, move overdue tasks to today, check off habits, update goals and milestones, and read and write the journal (with mood). They can't see your calendar events or anyone's bookings.
 
-1. **Database:** re-run `supabase/schema.sql`. It adds `oauth_clients`, `oauth_codes`, `oauth_tokens` and `agent_activity`.
-2. **Connect an app:** copy the connector URL from **Settings → AI connections** (`https://<your-site>/api/mcp`).
-   - **Claude** (claude.ai, desktop, Cowork): Settings → Connectors → **Add custom connector** → paste the URL.
-   - **ChatGPT:** Settings → Connectors → Advanced → turn on **Developer mode**, then **Create** a connector with the URL and OAuth authentication.
-   
-   The app opens your tracker's sign-in page. Sign in, then click **Allow**.
-3. **See what they did:** Settings → AI connections lists every connected app (with **Disconnect**) and every change each one made.
+Every app connects the same way: you give it the connector URL, it opens your tracker's sign-in page, you sign in (if you aren't already) and press **Allow**. You can disconnect any of them at any time.
 
-Sign-in uses OAuth 2.1 with PKCE. Apps register themselves, but can't do anything until you approve them while signed in. Access tokens last an hour and refresh tokens 90 days; disconnecting an app deletes all of its tokens.
+### Set up once
+
+1. **Database:** re-run `supabase/schema.sql`. It adds `oauth_clients`, `oauth_codes`, `oauth_tokens` and `agent_activity`, and is safe to run again.
+2. **`APP_URL`:** set it in Vercel to your public URL, e.g. `https://tracker.example.com` (no trailing slash), and redeploy. AI apps compare this address character for character. Without it the Vercel production URL is used, and Settings shows a warning. Preview deployments refuse AI sign-ins on purpose (`404 wrong_host`).
+3. **Connector URL:** copy it from **Settings → AI connections** (it's `https://<your-site>/api/mcp`).
+
+### Connect an app
+
+Menu names change from time to time; look for "custom connector", "MCP server" or "developer mode".
+
+- **Claude (web, desktop and mobile):** on claude.ai, **Settings → Connectors → Add custom connector**, paste the URL, then **Connect**. Connectors you add on the web also show up in the desktop and mobile apps. On a Team or Enterprise plan an owner may have to add it first.
+- **Claude Code:** `claude mcp add --transport http tracker https://<your-site>/api/mcp`, then inside Claude Code run `/mcp`, pick **tracker** and **Authenticate**.
+- **ChatGPT:** **Settings → Apps & Connectors → Advanced settings**, turn on **Developer mode**, then **Create** a connector with the URL and **OAuth** authentication.
+- **Gemini app:** add a custom app (developer mode) with the URL. If it asks for an **OAuth Client ID and secret** (under *Additional settings → Show more*), its own registration didn't work: create them under **Settings → AI connections → Add an app manually**, with the redirect URI Gemini shows and *This app needs a client secret* ticked, and paste them into Gemini. If Gemini stops after you press Allow and never finishes, remove the app in Gemini and try again.
+- **Gemini CLI:** `gemini mcp add --transport http tracker https://<your-site>/api/mcp`, then inside Gemini CLI run `/mcp auth tracker`. If sign-in fails with an error about redirect URIs, run `/mcp auth tracker` again.
+- **Codex:** `codex mcp add tracker --url https://<your-site>/api/mcp`, then `codex mcp login tracker`.
+- **Cursor:** add `{ "mcpServers": { "tracker": { "url": "https://<your-site>/api/mcp" } } }` to `~/.cursor/mcp.json` (or **Settings → MCP → Add**), then click **Connect** next to it.
+- **VS Code:** run **MCP: Add Server… → HTTP**, paste the URL and name it `tracker` (or add `{ "servers": { "tracker": { "type": "http", "url": "https://<your-site>/api/mcp" } } }` to `.vscode/mcp.json`), then **Start** it and allow the sign-in.
+- **Any other MCP agent:** use Streamable HTTP with OAuth and the same URL.
+
+On the consent page, check the app's name and where it returns to. Apps that publish their own metadata (Claude, ChatGPT) are marked **verified**, with their domain. Self-registered apps show the name they chose, and the page warns you if a well-known name returns somewhere unexpected or only to this computer. Press **Allow** only for an app you just started connecting.
+
+### See and revoke
+
+**Settings → AI connections** shows:
+- every connected app, with its domain, when it was connected and when it was last used;
+- **Disconnect** for each app, and **Disconnect all**. The app's next request is refused and it has to ask you again. Nothing in your tracker is deleted;
+- the recent changes AI apps made, each labelled with the app's name.
+
+AI tokens are separate from your browser login: **changing your password does not disconnect AI apps.** After a password change or a suspected leak, press **Disconnect all**. If you change `APP_URL`'s host, also press **Disconnect all** and reconnect each app.
+
+Sign-in uses OAuth 2.1 with PKCE. Access tokens last an hour and refresh tokens 90 days (each refresh gives a new one); only hashes are stored. Once connected, the app's provider (Anthropic, OpenAI, Google…) receives the tracker data the AI reads. See [SECURITY.md](SECURITY.md#ai-connectors-mcp-and-oauth-added-dec-2026-f-002).
+
+### Troubleshooting
+
+- **"Can't connect this app" on the consent page:** the app sent an unknown client ID or a return address it didn't register. Remove the connector in the app and add it again.
+- **`{"error":"wrong_host"}`:** you're on a different address than `APP_URL`. Use the connector URL from Settings.
+- **The app says it's unauthorized after working before:** it was disconnected, or hasn't been used for 90 days. Connect it again.
+- **Test the server yourself:** `npx @modelcontextprotocol/inspector`, choose *Streamable HTTP*, paste the URL and run the OAuth flow.
+
+### Local test scripts
+
+`scripts/oauth-mcp-smoke.mjs` runs the whole flow (discovery, registration, consent, tokens, every tool, refresh, revoke, disconnect, limits) against `next dev` and an in-memory database stand-in (`scripts/mock-postgrest.mjs`). The header of the script shows how to start both. `npm run session-cookie` prints a session cookie for your `.env.local`, for testing with `curl`. Never point these at your real database.
 
 ### Morning check-in
 
