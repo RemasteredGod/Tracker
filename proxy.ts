@@ -18,6 +18,7 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
  */
 const CARRIES_OWN_CREDENTIALS = (p: string) =>
   p === "/api/mcp" ||                 // checks its own OAuth bearer token
+  p.startsWith("/api/mobile/") ||     // mobile app: own bearer token, checked in each route
   p.startsWith("/api/oauth/") ||      // public OAuth endpoints; /decide checks the session itself
   p.startsWith("/.well-known/");      // discovery documents are public by design
 

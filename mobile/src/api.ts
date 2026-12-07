@@ -1,0 +1,182 @@
+import * as SecureStore from "expo-secure-store";
+
+// https only: Android blocks cleartext traffic in release builds.
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://reachify.quest";
+const SESSION_KEY = "reachify_session";
+
+export type Priority = "low" | "med" | "high";
+export type HabitCell = "done" | "missed" | "future" | "off";
+
+export interface TaskView {
+  id: string;
+  title: string;
+  tags: string[];
+  priority: Priority;
+  done: boolean;
+  overdue: boolean;
+  dueDate: string | null;
+  dueLabel: string;
+  dueShort: string;
+  goalTitle: string | null;
+  subtasks: { done: number; total: number } | null;
+  status?: "todo" | "doing" | "done";
+}
+
+/** Raw row from /tasks (the Tasks tab). */
+export interface TaskRow {
+  id: string;
+  title: string;
+  notes: string | null;
+  due_date: string | null;
+  due_time: string | null;
+  priority: Priority;
+  status: "todo" | "doing" | "done";
+  tags: string[];
+}
+
+export interface HabitView {
+  id: string;
+  name: string;
+  shortName: string;
+  frequencyLabel: string | null;
+  week: HabitCell[];
+  todayIndex: number;
+  todayDone: boolean;
+  scheduledToday: boolean;
+  streakLabel: string;
+  bestLabel: string;
+}
+
+export interface AgendaItem {
+  key: string;
+  kind: "task" | "event";
+  title: string;
+  startMin: number;
+  endMin: number | null;
+  location: string | null;
+  done: boolean;
+  taskId?: string;
+}
+export interface DayAgenda {
+  allDay: { key: string; title: string }[];
+  timed: AgendaItem[];
+  anytime: AgendaItem[];
+}
+
+export interface TodayData {
+  name: string;
+  greeting: string;
+  today: string;
+  todayLong: string;
+  overdue: TaskView[];
+  todayTasks: TaskView[];
+  tomorrowTasks: TaskView[];
+  week: { label: string; done: number; total: number; habitsPct: number };
+  habits: HabitView[];
+  habitsDoneToday: number;
+  habitsScheduledToday: number;
+  topStreak: { name: string; days: number } | null;
+  agenda: DayAgenda;
+  tomorrowAgenda: DayAgenda;
+  calendar: { configured: boolean; syncedMinutesAgo: number | null; error: string | null };
+}
+
+export interface GoalCard {
+  id: string;
+  title: string;
+  category: string;
+  timeframe: string;
+  status: "active" | "paused" | "completed" | "dropped";
+  pct: number;
+  progress: string;
+  target: string | null;
+  daysLeft: number | null;
+}
+
+export class AuthError extends Error {}
+
+export const getSession = () => SecureStore.getItemAsync(SESSION_KEY);
+export const clearSession = () => SecureStore.deleteItemAsync(SESSION_KEY);
+
+async function call<T>(path: string, init: RequestInit = {}, auth = true): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (auth) {
+    const stored = await getSession();
+    if (!stored) throw new AuthError("Signed out");
+    headers.Authorization = `Bearer ${stored}`;
+  }
+  let res: Response;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15000);
+  try {
+    res = await fetch(`${API_URL}/api/mobile${path}`, { ...init, headers, signal: ctl.signal });
+  } catch {
+    throw new Error("No connection. Check your internet and try again.");
+  } finally {
+    clearTimeout(timer);
+  }
+  if (res.status === 401 && auth) {
+    await clearSession();
+    throw new AuthError("Session expired");
+  }
+  const data = (await res.json().catch(() => null)) ?? {};
+  if (!res.ok) throw new Error(String(data.error ?? `Request failed (${res.status})`).slice(0, 200));
+  return data as T;
+}
+const send = (method: string, body?: unknown): RequestInit => ({
+  method,
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
+export async function login(id: string, password: string): Promise<void> {
+  const res = await call<{ token: string }>("/login", send("POST", { id, password }), false);
+  await SecureStore.setItemAsync(SESSION_KEY, res.token);
+}
+
+export const getToday = () => call<TodayData>("/today");
+export const listTasks = (status: "open" | "done" | "all" = "open") =>
+  call<{ tasks: TaskRow[] }>(`/tasks?status=${encodeURIComponent(status)}`).then((r) => r.tasks);
+export const quickAdd = (text: string) => call<{ id: string; title: string; when: string }>("/tasks", send("POST", { text }));
+export const setDone = (id: string, done: boolean) => call(`/tasks/${encodeURIComponent(id)}`, send("POST", { done }));
+export const updateTask = (
+  id: string,
+  patch: Partial<Pick<TaskRow, "title" | "notes" | "due_date" | "due_time" | "priority">>,
+) => call(`/tasks/${encodeURIComponent(id)}`, send("PATCH", patch));
+export const deleteTask = (id: string) => call(`/tasks/${encodeURIComponent(id)}`, send("DELETE"));
+export const setHabit = (id: string, done: boolean) => call(`/habits/${encodeURIComponent(id)}`, send("POST", { done }));
+export const listGoals = () => call<{ goals: GoalCard[] }>("/goals").then((r) => r.goals);
+
+export interface HabitRaw {
+  id: string;
+  name: string;
+  short_name: string | null;
+  days: number[] | null;
+  target_per_week: number | null;
+}
+export interface HabitInput {
+  name: string;
+  short_name?: string | null;
+  days?: number[];
+  target_per_week?: number | null;
+}
+export const listHabits = () => call<{ habits: HabitRaw[] }>("/habits").then((r) => r.habits);
+export const createHabit = (b: HabitInput) => call("/habits", send("POST", b));
+export const updateHabit = (id: string, b: HabitInput) => call(`/habits/${encodeURIComponent(id)}`, send("PATCH", b));
+export const deleteHabit = (id: string) => call(`/habits/${encodeURIComponent(id)}`, send("DELETE"));
+
+export interface GoalRaw {
+  id: string;
+  title: string;
+  category: string;
+  timeframe: string;
+  status: "active" | "paused" | "completed" | "dropped";
+  target_date: string | null;
+  target_value: number | null;
+  current_value: number;
+  unit: string | null;
+}
+export type GoalInput = Partial<Omit<GoalRaw, "id">>;
+export const getGoal = (id: string) => call<{ goal: GoalRaw }>(`/goals/${encodeURIComponent(id)}`).then((r) => r.goal);
+export const createGoal = (b: GoalInput & { title: string }) => call("/goals", send("POST", b));
+export const updateGoal = (id: string, b: GoalInput) => call(`/goals/${encodeURIComponent(id)}`, send("PATCH", b));
+export const deleteGoal = (id: string) => call(`/goals/${encodeURIComponent(id)}`, send("DELETE"));

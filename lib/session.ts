@@ -55,3 +55,32 @@ export async function verifySessionToken(token: string | undefined): Promise<boo
     return false;
   }
 }
+
+/*
+ * Mobile app tokens. Same secret and credential fingerprint, but a different
+ * subject, so a mobile bearer token is never accepted as a web cookie and a
+ * stolen web cookie is never accepted as a mobile token.
+ */
+const MOBILE_DAYS = 60 * 60 * 24 * 30;
+
+export async function createMobileToken(): Promise<{ token: string; expiresIn: number }> {
+  const token = await new SignJWT({ v: await credentialFingerprint() })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject("owner-mobile")
+    .setAudience("reachify-mobile")
+    .setIssuedAt()
+    .setExpirationTime(Math.floor(Date.now() / 1000) + MOBILE_DAYS)
+    .sign(secretKey());
+  return { token, expiresIn: MOBILE_DAYS };
+}
+
+export async function verifyMobileToken(authorization: string | null): Promise<boolean> {
+  const m = /^Bearer\s+(\S+)$/i.exec(authorization ?? "");
+  if (!m) return false;
+  try {
+    const { payload } = await jwtVerify(m[1], secretKey(), { algorithms: ["HS256"], audience: "reachify-mobile" });
+    return payload.sub === "owner-mobile" && payload.v === (await credentialFingerprint());
+  } catch {
+    return false;
+  }
+}
