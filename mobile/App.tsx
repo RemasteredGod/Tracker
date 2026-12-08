@@ -32,9 +32,11 @@ function Main() {
   const inset = useSafeAreaInsets();
   const [tab, setTab] = useState<TabKey>("today");
   const [stack, setStack] = useState<Route[]>([]);
+  // Bumped when a pushed screen closes, so the tab under it loads again and shows what changed (goal %, status).
+  const [rev, setRev] = useState(0);
   const Active = TABS.find((x) => x.key === tab)!.C;
   const top = stack.at(-1);
-  const nav = useMemo(() => ({ push: (r: Route) => setStack((s) => [...s, r]), pop: () => setStack((s) => s.slice(0, -1)), goTab: (key: string) => { setStack([]); setTab(key); } }), []);
+  const nav = useMemo(() => ({ push: (r: Route) => setStack((s) => [...s, r]), pop: () => { setStack((s) => s.slice(0, -1)); setRev((r) => r + 1); }, goTab: (key: string) => { setStack([]); setTab(key); } }), []);
 
   // Back closes a pushed screen, then goes to Dashboard, then leaves the app.
   useEffect(() => {
@@ -52,7 +54,7 @@ function Main() {
     <NavContext.Provider value={nav}>
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        <View style={{ flex: 1, display: top ? "none" : "flex" }}><Active key={tab} /></View>
+        <View style={{ flex: 1, display: top ? "none" : "flex" }}><Active key={`${tab}-${rev}`} /></View>
         {top?.name === "growth" ? <Growth /> : null}
         {top?.name === "goal" ? <GoalDetail id={top.id} /> : null}
         {top?.name === "settings" ? <View style={{ flex: 1 }}><PushedHeader /><Settings /></View> : null}
