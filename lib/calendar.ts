@@ -32,12 +32,44 @@ export interface CalendarStatus {
 const TTL_MS = 10 * 60 * 1000;
 const MAX_OCCURRENCES_PER_EVENT = 20_000;
 
-let cache: { url: string; fetchedAt: number; events: ICAL.Event[] } | null = null;
+/** After a failed fetch, do not try again for this long: every request used to wait the full timeout. */
+const FAIL_BACKOFF_MS = 60 * 1000;
+const FETCH_TIMEOUT_MS = 5000;
 
+let cache: { url: string; fetchedAt: number; events: ICAL.Event[] } | null = null;
+let failure: { url: string; at: number; error: unknown } | null = null;
+let inflight: { url: string; promise: Promise<{ events: ICAL.Event[]; fetchedAt: number }> } | null = null;
+/** Expanded events per date range, valid for the feed copy they came from (recurring events are slow to expand). */
+const expanded = new Map<string, { fetchedAt: number; events: CalEvent[] }>();
+
+/**
+ * Feed copy for `url`: fresh cache, else one shared download (parallel requests wait on the same fetch).
+ * When the download fails the last good copy is served (stale) and the failure is remembered for a minute.
+ */
 async function loadFeed(url: string): Promise<{ events: ICAL.Event[]; fetchedAt: number }> {
   if (cache && cache.url === url && Date.now() - cache.fetchedAt < TTL_MS) return cache;
+  const stale = cache && cache.url === url ? cache : null;
+  if (failure && failure.url === url && Date.now() - failure.at < FAIL_BACKOFF_MS) {
+    if (stale) return stale;
+    throw failure.error;
+  }
+  if (!inflight || inflight.url !== url) {
+    const promise = downloadFeed(url).finally(() => { inflight = null; });
+    inflight = { url, promise };
+  }
+  try {
+    const feed = await inflight.promise;
+    failure = null;
+    return feed;
+  } catch (error) {
+    failure = { url, at: Date.now(), error };
+    if (stale) return stale;
+    throw error;
+  }
+}
 
-  const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+async function downloadFeed(url: string): Promise<{ events: ICAL.Event[]; fetchedAt: number }> {
+  const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`Google Calendar feed returned ${res.status}`);
   const root = new ICAL.Component(ICAL.parse(await res.text()));
 
@@ -96,6 +128,10 @@ export async function getCalendarEvents(
 
   try {
     const feed = await loadFeed(url);
+    const key = `${fromISO}|${toISO}|${tz}`;
+    const hit = expanded.get(key);
+    const status = { configured: true, syncedMinutesAgo: Math.floor((Date.now() - feed.fetchedAt) / 60_000), error: null };
+    if (hit && hit.fetchedAt === feed.fetchedAt) return { events: hit.events, status };
     // Pad the window by 2 days on each side to absorb timezone offsets, then filter exactly.
     const from = ICAL.Time.fromJSDate(new Date(parseISO(addDays(fromISO, -2)).getTime()), true);
     const to = ICAL.Time.fromJSDate(new Date(parseISO(addDays(toISO, 2)).getTime()), true);
@@ -124,10 +160,9 @@ export async function getCalendarEvents(
     }
 
     out.sort((a, b) => (a.startISO === b.startISO ? a.startMin - b.startMin : a.startISO < b.startISO ? -1 : 1));
-    return {
-      events: out,
-      status: { configured: true, syncedMinutesAgo: Math.floor((Date.now() - feed.fetchedAt) / 60_000), error: null },
-    };
+    if (expanded.size >= 20) expanded.clear();
+    expanded.set(key, { fetchedAt: feed.fetchedAt, events: out });
+    return { events: out, status };
   } catch (err) {
     console.error("[calendar]", err);
     return {
@@ -149,4 +184,6 @@ export function eventOnDay(ev: CalEvent, day: ISODate): { start: number; end: nu
 
 export function clearCalendarCache(): void {
   cache = null;
+  failure = null;
+  expanded.clear();
 }
