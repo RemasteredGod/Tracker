@@ -5,7 +5,14 @@ import { MIN_TAP, type, useTheme } from "../theme";
 /** Short confirmation message at the bottom of the screen (Android). */
 export const toast = (msg: string) => { if (Platform.OS === "android") ToastAndroid.show(msg, ToastAndroid.SHORT); };
 
-export type IconName = "search" | "filter" | "today" | "dashboard" | "calendar" | "tracker" | "growth" | "back" | "tasks" | "habits" | "goals" | "settings" | "plus" | "check";
+export type IconName = "eye" | "eyeoff" | "lock" | "alert" | "flame" | "trend" | "wifioff" | "refresh" | "checksq" | "search" | "filter" | "today" | "dashboard" | "calendar" | "tracker" | "growth" | "back" | "tasks" | "habits" | "goals" | "settings" | "plus" | "check";
+
+/** A straight line between two points inside an icon box. */
+function Seg({ x1, y1, x2, y2, w, color }: { x1: number; y1: number; x2: number; y2: number; w: number; color: string }) {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+  return <View style={{ position: "absolute", left: (x1 + x2) / 2 - len / 2, top: (y1 + y2) / 2 - w / 2, width: len, height: w, borderRadius: w, backgroundColor: color, transform: [{ rotate: `${ang}deg` }] }} />;
+}
 
 /** Small icons drawn with plain views, so no icon library is needed. */
 export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {
@@ -13,6 +20,71 @@ export function Icon({ name, color, size = 22 }: { name: IconName; color: string
   const w = Math.max(2, Math.round(s / 11));
   const box = { width: s, height: s, alignItems: "center", justifyContent: "center" } as const;
   switch (name) {
+    case "eye":
+    case "eyeoff":
+      return (
+        <View style={box}>
+          <View style={{ width: s, height: s * 0.62, borderRadius: s * 0.4, borderWidth: w, borderColor: color }} />
+          <View style={{ position: "absolute", width: s * 0.26, height: s * 0.26, borderRadius: s * 0.13, borderWidth: w, borderColor: color }} />
+          {name === "eyeoff" ? <Seg x1={s * 0.1} y1={s * 0.9} x2={s * 0.9} y2={s * 0.1} w={w} color={color} /> : null}
+        </View>
+      );
+    case "lock":
+      return (
+        <View style={box}>
+          <View style={{ position: "absolute", top: s * 0.06, width: s * 0.44, height: s * 0.5, borderTopLeftRadius: s * 0.22, borderTopRightRadius: s * 0.22, borderWidth: w, borderBottomWidth: 0, borderColor: color }} />
+          <View style={{ position: "absolute", bottom: s * 0.06, width: s * 0.72, height: s * 0.5, borderRadius: s * 0.1, borderWidth: w, borderColor: color }} />
+        </View>
+      );
+    case "alert":
+      return (
+        <View style={box}>
+          <View style={{ width: s - 2, height: s - 2, borderRadius: s / 2, borderWidth: w, borderColor: color }} />
+          <View style={{ position: "absolute", top: s * 0.26, width: w, height: s * 0.28, backgroundColor: color }} />
+          <View style={{ position: "absolute", top: s * 0.62, width: w + 0.5, height: w + 0.5, borderRadius: w, backgroundColor: color }} />
+        </View>
+      );
+    case "flame":
+      return (
+        <View style={box}>
+          <View style={{ width: s * 0.58, height: s * 0.58, borderRadius: s * 0.29, borderTopRightRadius: 0, borderWidth: w, borderColor: color, transform: [{ rotate: "-45deg" }, { translateY: s * 0.06 }] }} />
+        </View>
+      );
+    case "trend":
+      return (
+        <View style={box}>
+          <Seg x1={s * 0.05} y1={s * 0.75} x2={s * 0.38} y2={s * 0.42} w={w} color={color} />
+          <Seg x1={s * 0.38} y1={s * 0.42} x2={s * 0.55} y2={s * 0.58} w={w} color={color} />
+          <Seg x1={s * 0.55} y1={s * 0.58} x2={s * 0.92} y2={s * 0.2} w={w} color={color} />
+          <Seg x1={s * 0.92} y1={s * 0.2} x2={s * 0.72} y2={s * 0.2} w={w} color={color} />
+          <Seg x1={s * 0.92} y1={s * 0.2} x2={s * 0.92} y2={s * 0.4} w={w} color={color} />
+        </View>
+      );
+    case "wifioff":
+      return (
+        <View style={box}>
+          {[1, 0.66, 0.33].map((f) => (
+            <View key={f} style={{ position: "absolute", bottom: s * 0.2, width: s * f, height: s * f, borderRadius: s * f / 2, borderWidth: w, borderColor: "transparent", borderTopColor: color }} />
+          ))}
+          <View style={{ position: "absolute", bottom: s * 0.14, width: w + 1, height: w + 1, borderRadius: w, backgroundColor: color }} />
+          <Seg x1={s * 0.08} y1={s * 0.08} x2={s * 0.92} y2={s * 0.92} w={w} color={color} />
+        </View>
+      );
+    case "refresh":
+      return (
+        <View style={box}>
+          <View style={{ width: s * 0.8, height: s * 0.8, borderRadius: s * 0.4, borderWidth: w, borderColor: color, borderTopColor: "transparent", transform: [{ rotate: "20deg" }] }} />
+          <Seg x1={s * 0.62} y1={s * 0.08} x2={s * 0.84} y2={s * 0.26} w={w} color={color} />
+          <Seg x1={s * 0.84} y1={s * 0.26} x2={s * 0.58} y2={s * 0.3} w={w} color={color} />
+        </View>
+      );
+    case "checksq":
+      return (
+        <View style={box}>
+          <View style={{ width: s - 2, height: s - 2, borderRadius: s * 0.22, borderWidth: w, borderColor: color }} />
+          <View style={{ position: "absolute" }}><Icon name="check" color={color} size={s * 0.7} /></View>
+        </View>
+      );
     case "search":
       return (
         <View style={box}>
