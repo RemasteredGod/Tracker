@@ -107,7 +107,7 @@ export function Settings() {
         <View style={{ padding: 18, ...divider }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 12 }}>
             <Text style={{ color: t.text, fontSize: 18 }}>Layout</Text>
-            <Text style={{ color: t.sub, fontSize: type.small }}>Saved on this device {"\u00b7"} not used yet</Text>
+            <Text style={{ color: t.sub, fontSize: type.small }}>Saved on this device {"\u00b7"} Auto follows rotation</Text>
           </View>
           <Seg<Prefs["layout"]> label="Layout" value={prefs.layout} onPick={(v) => setPref("layout", v)}
             options={[{ v: "auto", label: "Auto" }, { v: "vertical", label: "Vertical" }, { v: "horizontal", label: "Horizontal" }]} />
