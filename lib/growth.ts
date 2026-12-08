@@ -56,14 +56,16 @@ export async function loadGrowth(range: RangeKey) {
   const earliest = prevFrom < addDays(weekStart, -7 * 12) ? prevFrom : addDays(weekStart, -7 * 12);
 
   const sb = db();
-  const [tasks, habits, logs, goals, milestones, journal, review] = await Promise.all([
+  const [tasks, habits, logs, goals, milestones, journal, journalDates, review] = await Promise.all([
     allRows<Task>(() => sb.from("tasks").select("id,due_date,status,completed_at,goal_id,parent_id")
       .or(`due_date.gte.${earliest},completed_at.gte.${zonedMidnight(earliest, tz).toISOString()}`)),
     sb.from("habits").select("id,name,short_name,days,target_per_week,created_at").eq("archived", false).order("sort_order").then(must<HabitRow[]>),
     allRows<{ habit_id: string; date: string }>(() => sb.from("habit_logs").select("habit_id,date").gte("date", earliest)),
     sb.from("goals").select("id,title,type,target_value,current_value,status").eq("status", "active").then(must<{ id: string; title: string; type: string; target_value: number | null; current_value: number; status: string }[]>),
     sb.from("goal_milestones").select("goal_id,done,done_at").then(must<{ goal_id: string; done: boolean; done_at: string | null }[]>),
-    sb.from("journal_entries").select("date,went_well,improve,notes").gte("date", addDays(today, -400)).order("date", { ascending: false }).then(must<{ date: string; went_well: string | null; improve: string | null; notes: string | null }[]>),
+    // Text only for the 6 newest entries (today + 5 recent); the streak needs just the dates.
+    sb.from("journal_entries").select("date,went_well,improve,notes").gte("date", addDays(today, -400)).order("date", { ascending: false }).limit(6).then(must<{ date: string; went_well: string | null; improve: string | null; notes: string | null }[]>),
+    sb.from("journal_entries").select("date").gte("date", addDays(today, -400)).order("date", { ascending: false }).limit(1000).then(must<{ date: string }[]>),
     sb.from("weekly_reviews").select("reflection").eq("week_start", weekStart).limit(1).then(must<{ reflection: string | null }[]>),
   ]);
 
@@ -159,7 +161,7 @@ export async function loadGrowth(range: RangeKey) {
   };
 
   // ── Journal ─────────────────────────────────────────────────────
-  const entryDates = new Set(journal.map((j) => j.date));
+  const entryDates = new Set(journalDates.map((j) => j.date));
   let streak = 0;
   for (let d = entryDates.has(today) ? today : addDays(today, -1); entryDates.has(d); d = addDays(d, -1)) streak++;
   const todayEntry = journal.find((j) => j.date === today) ?? null;
