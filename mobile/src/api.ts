@@ -64,6 +64,8 @@ export interface DayAgenda {
 }
 
 export interface TodayData {
+  /** Checklist flags for the first-launch screen. */
+  setup?: { calendarLinked: boolean; hasTask: boolean; hasGoal: boolean; hasHabit: boolean };
   name: string;
   greeting: string;
   today: string;

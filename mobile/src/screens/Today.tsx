@@ -2,14 +2,16 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { getToday, setDone, setHabit, type AgendaItem, type TaskView } from "../api";
 import { useAct, useLoad } from "../hooks";
+import { useNav } from "../nav";
 import { MIN_TAP, type, useTheme } from "../theme";
-import { Bar, Check, Empty, ErrorBanner, fmtMin, Loading, Screen, Section, toast } from "../ui/kit";
+import { Bar, Check, Empty, ErrorBanner, fmtMin, Icon, Loading, Screen, Section, toast } from "../ui/kit";
 import { TaskItem } from "../ui/TaskItem";
 
 export default function Today() {
   const t = useTheme();
   const { data, error, loading, refreshing, reload } = useLoad(getToday);
   const act = useAct();
+  const nav = useNav();
   const [msg, setMsg] = useState<string | null>(null);
 
   const toggleTask = async (task: TaskView) => {
@@ -45,7 +47,15 @@ export default function Today() {
   const scheduled = data ? data.habits.filter((h) => h.scheduledToday) : [];
 
   return (
-    <Screen title={data ? `${data.greeting}, ${data.name}` : "Today"} subtitle={data?.todayLong} refreshing={refreshing} onRefresh={reload}>
+    <Screen title={data ? `${data.greeting}, ${data.name}` : "Today"} subtitle={data?.todayLong} refreshing={refreshing} onRefresh={reload}
+      right={<View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Pressable onPress={() => nav.push({ name: "growth" })} accessibilityRole="button" accessibilityLabel="Growth"
+          style={{ width: MIN_TAP, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Icon name="growth" color={t.sub} size={22} /></Pressable>
+        <Pressable onPress={() => nav.push({ name: "settings" })} accessibilityRole="button" accessibilityLabel="Settings"
+          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.accentSoft, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: t.accent, fontWeight: "700", fontSize: type.body }}>{(data?.name ?? "?").slice(0, 1).toUpperCase()}</Text>
+        </Pressable>
+      </View>}>
       <ErrorBanner text={error} onRetry={reload} />
       <ErrorBanner text={msg} />
       {!data ? (loading ? <Loading /> : null) : (

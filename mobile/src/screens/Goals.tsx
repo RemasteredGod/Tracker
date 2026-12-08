@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { createGoal, deleteGoal, getGoal, listGoals, updateGoal, type GoalRaw } from "../api";
 import { useAct, useLoad } from "../hooks";
+import { useNav } from "../nav";
 import { type, useTheme } from "../theme";
 import { Chips, Field, FormModal } from "../ui/Form";
 import { Bar, Btn, Empty, ErrorBanner, Loading, Pill, Screen, Section, toast } from "../ui/kit";
@@ -72,6 +73,7 @@ function GoalForm({ id, onClose, onSaved }: { id: string | null; onClose: () => 
 
 export default function Goals() {
   const t = useTheme();
+  const nav = useNav();
   const { data, error, loading, refreshing, reload } = useLoad(listGoals);
   const [form, setForm] = useState<{ id: string | null } | null>(null);
 
@@ -81,7 +83,7 @@ export default function Goals() {
       {!data ? (loading ? <Loading /> : null) : (
         <Section title="Goals" count={data.length}>
           {data.length === 0 ? <Empty icon="goals" text="No goals yet" hint="Tap + New to set one." /> : data.map((g, i) => (
-            <Pressable key={g.id} onPress={() => setForm({ id: g.id })} accessibilityRole="button" accessibilityLabel={`Edit ${g.title}`}
+            <Pressable key={g.id} onPress={() => nav.push({ name: "goal", id: g.id })} onLongPress={() => setForm({ id: g.id })} accessibilityRole="button" accessibilityLabel={`Edit ${g.title}`}
               style={{ padding: 16, minHeight: 48, borderBottomWidth: i === data.length - 1 ? 0 : 1, borderColor: t.line }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4, gap: 8 }}>
                 <Text style={{ flex: 1, color: t.text, fontSize: type.body, fontWeight: "700" }}>{g.title}</Text>

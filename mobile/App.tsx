@@ -3,8 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, BackHandler, Pressable, Text, useColorScheme, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { getSession } from "./src/api";
+import { NavContext, type Route } from "./src/nav";
+import Calendar from "./src/screens/Calendar";
 import Goals from "./src/screens/Goals";
 import Habits from "./src/screens/Habits";
+import { GoalDetail, Growth, PushedHeader } from "./src/screens/Pushed";
 import { Login } from "./src/screens/Login";
 import { Settings } from "./src/screens/Settings";
 import Tasks from "./src/screens/Tasks";
@@ -13,11 +16,11 @@ import { AuthContext, MIN_TAP, useTheme } from "./src/theme";
 import { Icon, type IconName } from "./src/ui/kit";
 
 const TABS = [
-  { key: "today", label: "Today", icon: "today", C: Today },
+  { key: "today", label: "Dashboard", icon: "dashboard", C: Today },
   { key: "tasks", label: "Tasks", icon: "tasks", C: Tasks },
-  { key: "habits", label: "Habits", icon: "habits", C: Habits },
+  { key: "calendar", label: "Calendar", icon: "calendar", C: Calendar },
   { key: "goals", label: "Goals", icon: "goals", C: Goals },
-  { key: "settings", label: "Settings", icon: "settings", C: Settings },
+  { key: "habits", label: "Tracker", icon: "tracker", C: Habits },
 ] as { key: string; label: string; icon: IconName; C: () => React.JSX.Element }[];
 type TabKey = string;
 
@@ -25,26 +28,37 @@ function Main() {
   const t = useTheme();
   const inset = useSafeAreaInsets();
   const [tab, setTab] = useState<TabKey>("today");
+  const [stack, setStack] = useState<Route[]>([]);
   const Active = TABS.find((x) => x.key === tab)!.C;
+  const top = stack.at(-1);
+  const nav = useMemo(() => ({ push: (r: Route) => setStack((s) => [...s, r]), pop: () => setStack((s) => s.slice(0, -1)) }), []);
 
-  // Back goes to Today first, then leaves the app.
+  // Back closes a pushed screen, then goes to Dashboard, then leaves the app.
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (stack.length) { nav.pop(); return true; }
       if (tab === "today") return false;
       setTab("today");
       return true;
     });
     return () => sub.remove();
-  }, [tab]);
+  }, [tab, stack, nav]);
 
+  // The active tab stays mounted (hidden) under a pushed screen, so its data survives.
   return (
+    <NavContext.Provider value={nav}>
     <View style={{ flex: 1 }}>
-      <View style={{ flex: 1 }}><Active key={tab} /></View>
-      <View style={{ flexDirection: "row", backgroundColor: t.card, borderTopWidth: 1, borderColor: t.line, paddingBottom: inset.bottom }}>
+      <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, display: top ? "none" : "flex" }}><Active key={tab} /></View>
+        {top?.name === "growth" ? <Growth /> : null}
+        {top?.name === "goal" ? <GoalDetail id={top.id} /> : null}
+        {top?.name === "settings" ? <View style={{ flex: 1 }}><PushedHeader /><Settings /></View> : null}
+      </View>
+      <View style={{ flexDirection: "row", backgroundColor: t.nav, borderTopWidth: 1, borderColor: t.line, paddingBottom: inset.bottom }}>
         {TABS.map((x) => {
           const on = tab === x.key;
           return (
-            <Pressable key={x.key} onPress={() => setTab(x.key)} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: on }}
+            <Pressable key={x.key} onPress={() => { setStack([]); setTab(x.key); }} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: on }}
               android_ripple={{ color: t.line, borderless: true }}
               style={{ flex: 1, minHeight: 60, paddingTop: 8, paddingBottom: 6, alignItems: "center", justifyContent: "center" }}>
               <View style={{ width: 56, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.accentSoft : "transparent" }}>
@@ -56,6 +70,7 @@ function Main() {
         })}
       </View>
     </View>
+    </NavContext.Provider>
   );
 }
 
