@@ -12,7 +12,7 @@ type Tab = "today" | "upcoming" | "list" | "board";
 const TABS: { key: Tab; label: string }[] = [
   { key: "today", label: "Today" }, { key: "upcoming", label: "Upcoming" }, { key: "list", label: "List" }, { key: "board", label: "Board" },
 ];
-interface TabData { overdue: TaskRow[]; main: TaskRow[]; done: TaskRow[]; next: TaskRow | null; today: string | null }
+interface TabData { tab: Tab; overdue: TaskRow[]; main: TaskRow[]; done: TaskRow[]; next: TaskRow | null; today: string | null }
 
 async function fetchTab(tab: Tab, tag?: string): Promise<TabData> {
   // The server decides what "today" is (APP_TIMEZONE); remember it so labels match the data, whatever zone the phone is in.
@@ -22,11 +22,11 @@ async function fetchTab(tab: Tab, tag?: string): Promise<TabData> {
   if (tab === "today") {
     const [overdue, main, done] = await Promise.all([q("overdue"), q("today"), q("done_today")]);
     const next = !overdue.length && !main.length ? (await q("upcoming"))[0] ?? null : null;
-    return { overdue, main, done, next, today };
+    return { tab, overdue, main, done, next, today };
   }
-  if (tab === "upcoming") { const main = await q("upcoming"); return { overdue: [], main, done: [], next: null, today }; }
+  if (tab === "upcoming") { const main = await q("upcoming"); return { tab, overdue: [], main, done: [], next: null, today }; }
   const main = await run({ status: "open", tag });
-  return { overdue: [], main, done: tab === "board" ? await q("done_today") : [], next: null, today };
+  return { tab, overdue: [], main, done: tab === "board" ? await q("done_today") : [], next: null, today };
 }
 
 const localISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -101,7 +101,8 @@ export default function Tasks() {
   const boxOpen = focus || !!text;
 
   let body: React.ReactNode = null;
-  if (!data) body = loading ? <Loading /> : null;
+  // Rows from the previous tab stay in `data` until the new request ends; do not show (or let a swipe act on) them.
+  if (!data || data.tab !== tab) body = error && !data ? null : <Loading />;
   else if (tab === "board") {
     const cols = [
       { title: "To do", rows: main.filter((r) => r.status === "todo") },
