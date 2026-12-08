@@ -5,7 +5,7 @@ import { getCalendar, type CalendarItem } from "../api";
 import { useLoad } from "../hooks";
 import { usePrefs } from "../prefs";
 import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
-import { Loading , ErrorBanner, Segmented } from "../ui/kit";
+import { Icon, Loading, ErrorBanner, Segmented } from "../ui/kit";
 
 type View_ = "agenda" | "day" | "week" | "month";
 const VIEWS: { key: View_; label: string }[] = [{ key: "agenda", label: "Agenda" }, { key: "day", label: "Day" }, { key: "week", label: "Week" }, { key: "month", label: "Month" }];
@@ -92,12 +92,7 @@ export default function Calendar() {
     return (
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 16, marginBottom: 6 }}>
         <Text style={{ color: t.sub, fontSize: type.small, fontWeight: "700", letterSpacing: 1 }}>{rel ? `${rel} \u00b7 ${longDay(iso)}` : longDay(iso)}</Text>
-        {view === "agenda" && iso === sel ? (
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: t.accent, marginRight: 6 }} /><Text style={{ color: t.sub, fontSize: type.small, marginRight: 14 }}>Task</Text>
-            <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: t.info, marginRight: 6 }} /><Text style={{ color: t.sub, fontSize: type.small }}>Google</Text>
-          </View>
-        ) : null}
+
       </View>
     );
   };
@@ -249,7 +244,7 @@ export default function Calendar() {
       body = (
         <View>
           <View style={{ flexDirection: "row", marginTop: 6 }}>
-            {WD.map((w) => <Text key={w} style={{ flex: 1, textAlign: "center", color: t.faint, fontSize: type.small }}>{w}</Text>)}
+            {WD.map((w) => <Text key={w} style={{ flex: 1, textAlign: "center", color: t.faint, fontFamily: mono, fontSize: 11, textTransform: "uppercase" }}>{w}</Text>)}
           </View>
           {Array.from({ length: 6 }, (_, r) => (
             <View key={r} style={{ flexDirection: "row" }}>
@@ -260,10 +255,10 @@ export default function Calendar() {
                 const inMonth = fromISO(d).getMonth() === month;
                 return (
                   <Pressable hitSlop={HIT} key={d} onPress={() => setSel(d)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${fromISO(d).getDate()} ${MONTHS[fromISO(d).getMonth()]}, ${n} items`}
-                    style={{ flex: 1, height: 58, alignItems: "center", justifyContent: "center", borderRadius: 12, margin: 1, backgroundColor: on ? t.accent : "transparent", borderWidth: d === todayIso && !on ? 1 : 0, borderColor: t.accent }}>
-                    <Text style={{ color: on ? t.onAccent : inMonth ? t.text : t.faint, fontFamily: mono, fontSize: 17 }}>{fromISO(d).getDate()}</Text>
+                    style={{ flex: 1, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 12, margin: 1, backgroundColor: on ? t.accent : "transparent", borderWidth: d === todayIso && !on ? 1 : 0, borderColor: t.accent }}>
+                    <Text style={{ color: on ? t.onAccent : inMonth ? t.text : t.ring, fontFamily: mono, fontSize: 17 }}>{fromISO(d).getDate()}</Text>
                     <View style={{ flexDirection: "row", alignItems: "center", height: 12, marginTop: 2 }}>
-                      {dc.slice(0, 3).map((c, k) => <View key={k} style={{ width: 6, height: 6, borderRadius: 3, marginHorizontal: 1, backgroundColor: on ? t.onAccent : c }} />)}
+                      {dc.slice(0, 3).map((c, k) => <View key={k} style={{ width: 5, height: 5, borderRadius: 3, marginHorizontal: 1, backgroundColor: on ? t.onAccent : c }} />)}
                     </View>
                   </Pressable>
                 );
@@ -279,16 +274,16 @@ export default function Calendar() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: LIST_BOTTOM }}
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: LIST_BOTTOM + 56 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
-        <View style={{ flexDirection: "row", alignItems: "center", minHeight: 56 }}>
-          <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48 }}>
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>
             {MONTHS[dm.getMonth()]} <Text style={{ color: t.sub }}>{dm.getFullYear()}</Text>
           </Text>
-          <Pressable onPress={() => setSel(monthGrid ? addMonths(sel, -1) : addDays(sel, -7))} accessibilityRole="button" accessibilityLabel={monthGrid ? "Previous month" : "Previous week"} style={{ width: 40, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.sub, fontSize: 24 }}>{"\u2039"}</Text></Pressable>
-          <Pressable onPress={() => setSel(monthGrid ? addMonths(sel, 1) : addDays(sel, 7))} accessibilityRole="button" accessibilityLabel={monthGrid ? "Next month" : "Next week"} style={{ width: 40, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.sub, fontSize: 24 }}>{"\u203A"}</Text></Pressable>
-          <Pressable onPress={() => setSel(todayIso)} accessibilityRole="button" accessibilityLabel="Go to today" style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: t.line, justifyContent: "center", marginLeft: 4 }}>
-            <Text style={{ color: t.text, fontSize: type.body, fontWeight: "600" }}>Today</Text>
+          <Pressable onPress={() => setSel(monthGrid ? addMonths(sel, -1) : addDays(sel, -7))} accessibilityRole="button" accessibilityLabel={monthGrid ? "Previous month" : "Previous week"} style={{ width: 40, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Icon name="back" color={t.sub} size={22} /></Pressable>
+          <Pressable onPress={() => setSel(monthGrid ? addMonths(sel, 1) : addDays(sel, 7))} accessibilityRole="button" accessibilityLabel={monthGrid ? "Next month" : "Next week"} style={{ width: 40, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Icon name="forward" color={t.sub} size={22} /></Pressable>
+          <Pressable onPress={() => setSel(todayIso)} accessibilityRole="button" accessibilityLabel="Go to today" style={{ height: 36, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: t.line, justifyContent: "center", marginLeft: 4 }}>
+            <Text style={{ color: t.text, fontSize: 14, fontWeight: "500" }}>Today</Text>
           </Pressable>
         </View>
 
@@ -300,23 +295,29 @@ export default function Calendar() {
             const dc = dot(iso);
             return (
               <Pressable hitSlop={HIT} key={iso} onPress={() => setSel(iso)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${WD[i]} ${fromISO(iso).getDate()}`}
-                style={{ width: 48, height: 72, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.accent : "transparent" }}>
-                <Text style={{ color: on ? t.onAccent : t.sub, fontSize: type.small }}>{WD[i]}</Text>
-                <Text style={{ color: on ? t.onAccent : t.text, fontSize: 22, fontFamily: mono, marginVertical: 2 }}>{fromISO(iso).getDate()}</Text>
-                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dc ? (on ? t.onAccent : dc) : "transparent" }} />
+                style={{ flex: 1, height: 64, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.accent : "transparent" }}>
+                <Text style={{ color: on ? t.onAccent : t.faint, fontSize: 12 }}>{WD[i]}</Text>
+                <Text style={{ color: on ? t.onAccent : t.text, fontSize: 18, fontWeight: "500", marginVertical: 2 }}>{fromISO(iso).getDate()}</Text>
+                <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: dc ? (on ? t.onAccent : dc) : "transparent" }} />
               </Pressable>
             );
           })}
         </View>
 
+        {monthGrid ? null : (
+          <View accessibilityLabel="Legend" style={{ flexDirection: "row", alignItems: "center", marginTop: 12 }}>
+            <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: t.accent, marginRight: 6 }} /><Text style={{ color: t.faint, fontSize: 12, marginRight: 14 }}>Task</Text>
+            <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: t.info, marginRight: 6 }} /><Text style={{ color: t.faint, fontSize: 12 }}>Google</Text>
+          </View>
+        )}
         {error ? (
           <ErrorBanner title="Couldn't load calendar" text={error} onRetry={reload} />
         ) : null}
         {body}
       </ScrollView>
       {data ? (
-        <View style={{ borderTopWidth: 1, borderColor: t.line, paddingVertical: 14, alignItems: "center" }}>
-          <Text style={{ color: t.sub, fontSize: type.small }}>{"\uD83D\uDD12"} {synced}</Text>
+        <View style={{ borderTopWidth: 1, borderColor: t.line, height: 40, flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
+          <Icon name="lock" color={t.faint} size={14} /><Text style={{ color: t.faint, fontSize: 12, marginLeft: 6 }}>{synced}</Text>
         </View>
       ) : null}
     </View>

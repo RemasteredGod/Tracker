@@ -113,17 +113,22 @@ export default function Tasks() {
     body = (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 16, marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
         {cols.map((c) => (
-          <View key={c.title} style={{ width: 250, marginRight: 12 }}>
-            <Text style={{ color: t.sub, fontSize: type.small, fontWeight: "700", letterSpacing: 1, marginBottom: 8 }}>{c.title.toUpperCase()}  <Text style={{ fontFamily: mono }}>{c.rows.length}</Text></Text>
-            {c.rows.map((r) => (
-              <Pressable key={r.id} onPress={() => setEditing(r)} accessibilityRole="button" accessibilityLabel={`Edit ${r.title}`}
-                style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 14, padding: 14, marginBottom: 10 }}>
-                <Text style={{ color: r.status === "done" ? t.faint : t.text, fontSize: type.body, textDecorationLine: r.status === "done" ? "line-through" : "none" }}>{r.title}</Text>
-                <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginTop: 6 }}>
-                  {[r.due_date ? dayLabel(r.due_date) : null, ...(r.tags ?? []).map((x) => `#${x}`)].filter(Boolean).join("  \u00b7  ")}
-                </Text>
-              </Pressable>
-            ))}
+          <View key={c.title} style={{ width: 280, marginRight: 12 }}>
+            <Text style={{ color: t.faint, fontFamily: mono, fontSize: 11, fontWeight: "500", letterSpacing: 0.8, marginBottom: 8 }}>{c.title.toUpperCase()}  {c.rows.length}</Text>
+            {c.rows.map((r) => {
+              const meta = [r.due_date ? dayLabel(r.due_date) : null, ...(r.tags ?? []).map((x) => `#${x}`)].filter(Boolean);
+              return (
+                <Pressable key={r.id} onPress={() => setEditing(r)} accessibilityRole="button" accessibilityLabel={`Edit ${r.title}`}
+                  style={{ alignSelf: "stretch", backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 14, padding: 14, marginBottom: 8 }}>
+                  <Text numberOfLines={3} style={{ color: r.status === "done" ? t.faint : t.text, fontSize: 16, fontWeight: "500", textDecorationLine: r.status === "done" ? "line-through" : "none" }}>{r.title}</Text>
+                  {meta.length ? (
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
+                      {meta.map((m) => <Text key={m} style={{ color: t.faint, fontFamily: mono, fontSize: 12 }}>{m}</Text>)}
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })}
           </View>
         ))}
       </ScrollView>
@@ -212,12 +217,12 @@ export default function Tasks() {
         </Pressable>
       ) : null}
 
-      <View style={{ borderWidth: 1, borderColor: boxOpen ? t.accent : t.line, backgroundColor: t.card, borderRadius: 16, paddingHorizontal: 16, paddingTop: 6, paddingBottom: boxOpen && parsed ? 14 : 6, marginTop: 4 }}>
+      <View style={{ borderWidth: 1, borderColor: boxOpen ? t.accent : t.line, backgroundColor: t.card, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 0, paddingBottom: boxOpen && parsed ? 12 : 0, marginTop: 4 }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Text style={{ color: boxOpen ? t.accent : t.sub, fontSize: 26, marginRight: 14 }}>+</Text>
           <TextInput ref={input} value={text} onChangeText={setText} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onSubmitEditing={add} returnKeyType="done" maxLength={300}
-            accessibilityLabel="New task" placeholder={"Add a task \u2014 \u201CCall home sun 6pm\u201D"} placeholderTextColor={t.faint} selectionColor={t.accent}
-            style={{ flex: 1, minHeight: 52, color: t.text, fontSize: 18 }} />
+            accessibilityLabel="New task" placeholder={focus ? "Add a task \u2014 \u201CCall home sun 6pm\u201D" : "Add a task"} placeholderTextColor={t.faint} selectionColor={t.accent}
+            style={{ flex: 1, height: 48, paddingVertical: 12, color: t.text, fontSize: 16 }} />
         </View>
         {text.trim() && parsed ? (
           <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", rowGap: 8 }}>
