@@ -10,8 +10,8 @@ function toCSV(rows: Record<string, unknown>[]): string {
   const cell = (v: unknown) => {
     if (v === null || v === undefined) return "";
     let s = typeof v === "object" ? JSON.stringify(v) : String(v);
-    // Spreadsheet apps run cells starting with = + - @ as formulas; neutralise them.
-    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    // Spreadsheet apps run text cells starting with = + - @ as formulas; neutralise them. Real numbers (a negative delta) stay numbers.
+    if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [cols.join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\r\n");
