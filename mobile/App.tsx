@@ -17,6 +17,7 @@ import Tasks from "./src/screens/Tasks";
 import Today from "./src/screens/Today";
 import { PrefsProvider } from "./src/prefs";
 import { AuthContext, MIN_TAP, useIsLight, useTheme } from "./src/theme";
+import { ScreenBoundary } from "./src/ui/ScreenBoundary";
 import { Icon, type IconName } from "./src/ui/kit";
 
 const TABS = [
@@ -55,10 +56,10 @@ function Main() {
     <NavContext.Provider value={nav}>
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        <View style={{ flex: 1, display: top ? "none" : "flex" }}><Active key={`${tab}-${rev}`} /></View>
-        {top?.name === "growth" ? <Growth /> : null}
-        {top?.name === "goal" ? <GoalDetail id={top.id} /> : null}
-        {top?.name === "settings" ? <View style={{ flex: 1 }}><PushedHeader /><Settings /></View> : null}
+        <View style={{ flex: 1, display: top ? "none" : "flex" }}><ScreenBoundary key={`${tab}-${rev}`}><Active /></ScreenBoundary></View>
+        {top?.name === "growth" ? <ScreenBoundary key="growth"><Growth /></ScreenBoundary> : null}
+        {top?.name === "goal" ? <ScreenBoundary key={`goal-${top.id}`}><GoalDetail id={top.id} /></ScreenBoundary> : null}
+        {top?.name === "settings" ? <View style={{ flex: 1 }}><PushedHeader /><ScreenBoundary key="settings"><Settings /></ScreenBoundary></View> : null}
       </View>
       <View style={{ flexDirection: "row", backgroundColor: t.nav, borderTopWidth: 1, borderColor: t.line, paddingBottom: inset.bottom }}>
         {TABS.map((x) => {
@@ -97,7 +98,7 @@ function Root() {
       <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: inset.top }}>
         <StatusBar style={useIsLight() ? "dark" : "light"} />
         {!ready ? <ActivityIndicator color={t.accent} size="large" style={{ marginTop: 48 }} />
-          : signedIn ? <Main /> : <Login onDone={() => setSignedIn(true)} />}
+          : signedIn ? <ScreenBoundary><Main /></ScreenBoundary> : <Login onDone={() => setSignedIn(true)} />}
       </View>
     </AuthContext.Provider>
   );
