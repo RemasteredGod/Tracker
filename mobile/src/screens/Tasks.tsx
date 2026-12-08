@@ -21,8 +21,13 @@ async function fetchTab(tab: Tab, tag?: string): Promise<TabData> {
   const run = async (query: Parameters<typeof queryTasks>[0]) => { const r = await queryTasks(query); today = r.today; return r.tasks; };
   const q = (view: "overdue" | "today" | "upcoming" | "done_today") => run({ view, tag });
   if (tab === "today") {
-    const [overdue, main, done] = await Promise.all([q("overdue"), q("today"), q("done_today")]);
-    const next = !overdue.length && !main.length ? (await q("upcoming"))[0] ?? null : null;
+    // Today's list is the one that must load. Overdue, done-today and "next up" are extras: if one fails the list still shows.
+    const [mainR, overdueR, doneR] = await Promise.allSettled([q("today"), q("overdue"), q("done_today")]);
+    if (mainR.status === "rejected") throw mainR.reason;
+    const main = mainR.value;
+    const overdue = overdueR.status === "fulfilled" ? overdueR.value : [];
+    const done = doneR.status === "fulfilled" ? doneR.value : [];
+    const next = !overdue.length && !main.length ? (await q("upcoming").catch(() => []))[0] ?? null : null;
     return { tab, overdue, main, done, next, today };
   }
   if (tab === "upcoming") { const main = await q("upcoming"); return { tab, overdue: [], main, done: [], next: null, today }; }
