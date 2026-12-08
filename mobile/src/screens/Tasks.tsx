@@ -12,18 +12,21 @@ type Tab = "today" | "upcoming" | "list" | "board";
 const TABS: { key: Tab; label: string }[] = [
   { key: "today", label: "Today" }, { key: "upcoming", label: "Upcoming" }, { key: "list", label: "List" }, { key: "board", label: "Board" },
 ];
-interface TabData { overdue: TaskRow[]; main: TaskRow[]; done: TaskRow[]; next: TaskRow | null }
+interface TabData { overdue: TaskRow[]; main: TaskRow[]; done: TaskRow[]; next: TaskRow | null; today: string | null }
 
 async function fetchTab(tab: Tab, tag?: string): Promise<TabData> {
-  const q = (view: "overdue" | "today" | "upcoming" | "done_today") => queryTasks({ view, tag });
+  // The server decides what "today" is (APP_TIMEZONE); remember it so labels match the data, whatever zone the phone is in.
+  let today: string | null = null;
+  const run = async (query: Parameters<typeof queryTasks>[0]) => { const r = await queryTasks(query); today = r.today; return r.tasks; };
+  const q = (view: "overdue" | "today" | "upcoming" | "done_today") => run({ view, tag });
   if (tab === "today") {
     const [overdue, main, done] = await Promise.all([q("overdue"), q("today"), q("done_today")]);
     const next = !overdue.length && !main.length ? (await q("upcoming"))[0] ?? null : null;
-    return { overdue, main, done, next };
+    return { overdue, main, done, next, today };
   }
-  if (tab === "upcoming") return { overdue: [], main: await q("upcoming"), done: [], next: null };
-  const main = await queryTasks({ status: "open", tag });
-  return { overdue: [], main, done: tab === "board" ? await q("done_today") : [], next: null };
+  if (tab === "upcoming") { const main = await q("upcoming"); return { overdue: [], main, done: [], next: null, today }; }
+  const main = await run({ status: "open", tag });
+  return { overdue: [], main, done: tab === "board" ? await q("done_today") : [], next: null, today };
 }
 
 const localISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -88,7 +91,7 @@ export default function Tasks() {
     <SwipeTask key={r.id} task={r} overdue={o.overdue} showDate={o.showDate} onDone={() => toggle(r)} onOpen={() => setEditing(r)} />
   );
 
-  const todayIso = localISO();
+  const todayIso = data?.today ?? localISO();
   const chip = (label: string, key: string, color = t.sub, bg = t.raised) => (
     <View key={key} style={{ backgroundColor: bg, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, marginRight: 8 }}>
       <Text style={{ color, fontFamily: mono, fontSize: type.small }}>{label}</Text>

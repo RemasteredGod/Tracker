@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { getCalendar, type CalendarItem } from "../api";
 import { useLoad } from "../hooks";
@@ -26,13 +26,21 @@ const longDay = (iso: string) => `${WD_SUN[fromISO(iso).getDay()].toUpperCase()}
 
 export default function Calendar() {
   const t = useTheme();
-  const todayIso = toISO(new Date());
-  const [sel, setSel] = useState(todayIso);
+  // "Today" is the server day (APP_TIMEZONE), taken from the first response. The phone date is used only until then.
+  const [serverToday, setServerToday] = useState<string | null>(null);
+  const todayIso = serverToday ?? toISO(new Date());
+  const [picked, setSel] = useState<string | null>(null);
+  const sel = picked ?? todayIso;
   const [view, setView] = useState<View_>("agenda");
   const sunday = usePrefs().prefs.weekStart === "sun";
   const WD = sunday ? WD_SUN : WD_MON;
   const start = weekStartOf(sel, sunday);
   const { data, error, loading, refreshing, reload } = useLoad(() => getCalendar(start, addDays(start, RANGE_DAYS - 1)), [start]);
+
+  const loadedAt = useRef(Date.now());
+  const [, setTick] = useState(0);
+  useEffect(() => { if (data) { loadedAt.current = Date.now(); setServerToday(data.today); } }, [data]);
+  useEffect(() => { const i = setInterval(() => setTick((n) => n + 1), 60000); return () => clearInterval(i); }, []);
 
   const byDay = useMemo(() => {
     const m = new Map<string, CalendarItem[]>();
@@ -40,8 +48,8 @@ export default function Calendar() {
     return m;
   }, [data]);
 
-  const now = new Date();
-  const nowMin = now.getHours() * 60 + now.getMinutes();
+  // Minutes now on the server clock: its value at load plus the time since, re-read every minute.
+  const nowMin = data ? Math.min(1439, data.nowMin + Math.floor((Date.now() - loadedAt.current) / 60000)) : new Date().getHours() * 60 + new Date().getMinutes();
   const strip = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const dot = (iso: string) => {
     const items = byDay.get(iso) ?? [];

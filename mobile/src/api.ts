@@ -170,7 +170,7 @@ export const queryTasks = (q: { view?: TaskView_; status?: "open" | "done" | "al
   if (q.view) p.set("view", q.view);
   if (q.status) p.set("status", q.status);
   if (q.tag) p.set("tag", q.tag);
-  return call<{ tasks: TaskRow[] }>(`/tasks?${p.toString()}`).then((r) => r.tasks);
+  return call<{ tasks: TaskRow[]; today: string }>(`/tasks?${p.toString()}`);
 };
 export const listTags = () => call<{ tags: { tag: string; count: number }[] }>("/tags").then((r) => r.tags);
 export interface ParsedTaskPreview { title: string; due_date: string | null; due_time: string | null; tags: string[]; repeat: string | null }
