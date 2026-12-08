@@ -38,12 +38,13 @@ export async function PATCH(req: Request, ctx: Ctx) {
   if (!Object.keys(v).length) return bad("Nothing to update.");
   const note = typeof b.note === "string" ? b.note.trim().slice(0, 500) || null : null;
   const sb = db();
-  // Stamp completion when status flips; clear it when the goal is re-opened.
-  if (v.status === "completed") v.completed_at = new Date().toISOString();
-  else if (v.status) v.completed_at = null;
   let prev: number | null = null;
-  if (typeof v.current_value === "number") {
-    prev = Number(must<{ current_value: number }>(await sb.from("goals").select("current_value").eq("id", id).single()).current_value);
+  if (typeof v.current_value === "number" || v.status) {
+    const cur = must<{ current_value: number; status: string }>(await sb.from("goals").select("current_value,status").eq("id", id).single());
+    if (typeof v.current_value === "number") prev = Number(cur.current_value);
+    // Stamp completion only when the status flips, so re-sending "completed" keeps the real time. Re-opening clears it.
+    if (v.status === "completed") { if (cur.status !== "completed") v.completed_at = new Date().toISOString(); }
+    else if (v.status) v.completed_at = null;
   }
   must(await sb.from("goals").update(v).eq("id", id));
   if (prev !== null && v.current_value !== prev) {
