@@ -1,13 +1,13 @@
 import { createContext, useContext } from "react";
-import { useColorScheme } from "react-native";
+import { Platform, useColorScheme } from "react-native";
 
 // Dark values are sampled from the Tracker phone screens design (04 Dashboard.png). Light is unchanged (not in the design; info is a guess).
 const light = {
-  bg: "#f4f5f7", card: "#ffffff", raised: "#eef0f3", text: "#15181c", sub: "#4b525a", faint: "#69717a", line: "#e2e5e9", divider: "#ebedf0", nav: "#ffffff", info: "#2f6fd6",
+  bg: "#f4f5f7", card: "#ffffff", raised: "#eef0f3", text: "#15181c", sub: "#4b525a", faint: "#69717a", line: "#e2e5e9", divider: "#ebedf0", warnSoft: "#fbeee4", nav: "#ffffff", info: "#2f6fd6",
   accent: "#12874e", accentSoft: "#dcf3e6", onAccent: "#ffffff", danger: "#c62828", ok: "#17a35f", warn: "#b0501f", med: "#9a7a12",
 };
 const dark = {
-  bg: "#0b0c0e", card: "#121418", raised: "#1a1e23", text: "#e6e8ea", sub: "#a1a7ae", faint: "#858c94", line: "#1f2328", divider: "#1a1d22", nav: "#0e1013", info: "#6aa8ff",
+  bg: "#0b0c0e", card: "#121418", raised: "#1a1e23", text: "#e6e8ea", sub: "#a1a7ae", faint: "#858c94", line: "#1f2328", divider: "#1a1d22", warnSoft: "#1e1713", nav: "#0e1013", info: "#6aa8ff",
   accent: "#3dd68c", accentSoft: "#16271e", onAccent: "#06140d", danger: "#ff7a7a", ok: "#3dd68c", warn: "#ff9a5c", med: "#e8cd7a",
 };
 export type Theme = typeof light;
@@ -19,6 +19,8 @@ export const priorityColor = (t: Theme, p: "low" | "med" | "high") => (p === "hi
 /** Type scale and spacing, used everywhere so screens stay consistent. */
 export const type = { title: 28, h2: 20, body: 16, small: 13, tiny: 12 } as const;
 export const MIN_TAP = 48;
+/** Times and counts. The design uses a mono font; this is the platform monospace until one is chosen. */
+export const mono = Platform.select({ android: "monospace", default: "Menlo" });
 
 /** Lets any screen sign the user out when the server rejects the session. */
 export const AuthContext = createContext<{ signOut: () => void }>({ signOut: () => {} });

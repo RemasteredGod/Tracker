@@ -96,6 +96,12 @@ export interface GoalCard {
 }
 
 export class AuthError extends Error {}
+/** The server answered with an error. `retryAfter` is the lockout in seconds, when the login route sends one. */
+export class ApiError extends Error {
+  constructor(message: string, readonly retryAfter?: number) { super(message); }
+}
+/** No answer from the server (offline, timeout, DNS). */
+export class OfflineError extends Error {}
 
 export const getSession = () => SecureStore.getItemAsync(SESSION_KEY);
 export const clearSession = () => SecureStore.deleteItemAsync(SESSION_KEY);
@@ -113,7 +119,7 @@ async function call<T>(path: string, init: RequestInit = {}, auth = true): Promi
   try {
     res = await fetch(`${API_URL}/api/mobile${path}`, { ...init, headers, signal: ctl.signal });
   } catch {
-    throw new Error("No connection. Check your internet and try again.");
+    throw new OfflineError("No connection. Check your internet and try again.");
   } finally {
     clearTimeout(timer);
   }
@@ -122,7 +128,10 @@ async function call<T>(path: string, init: RequestInit = {}, auth = true): Promi
     throw new AuthError("Session expired");
   }
   const data = (await res.json().catch(() => null)) ?? {};
-  if (!res.ok) throw new Error(String(data.error ?? `Request failed (${res.status})`).slice(0, 200));
+  if (!res.ok) {
+    const wait = typeof data.retryAfter === "number" && data.retryAfter > 0 ? Math.ceil(data.retryAfter) : undefined;
+    throw new ApiError(String(data.error ?? `Request failed (${res.status})`).slice(0, 200), wait);
+  }
   return data as T;
 }
 const send = (method: string, body?: unknown): RequestInit => ({
@@ -130,8 +139,8 @@ const send = (method: string, body?: unknown): RequestInit => ({
   body: body === undefined ? undefined : JSON.stringify(body),
 });
 
-export async function login(id: string, password: string): Promise<void> {
-  const res = await call<{ token: string }>("/login", send("POST", { id, password }), false);
+export async function login(id: string, password: string, remember = true): Promise<void> {
+  const res = await call<{ token: string }>("/login", send("POST", { id, password, remember }), false);
   await SecureStore.setItemAsync(SESSION_KEY, res.token);
 }
 
