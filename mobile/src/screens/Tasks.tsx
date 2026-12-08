@@ -1,10 +1,11 @@
 import { ComponentRef, useEffect, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Text, TextInput } from "../ui/Text";
 import { listTags, parseTask, queryTasks, quickAdd, setDone, type ParsedTaskPreview, type TaskRow } from "../api";
 import { useAct, useLoad } from "../hooks";
-import { MIN_TAP, mono, type, useTheme } from "../theme";
+import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 import { Chips, FormModal } from "../ui/Form";
-import { Icon, Loading, toast } from "../ui/kit";
+import { Icon, Loading, toast, ErrorBanner, Segmented } from "../ui/kit";
 import { dayLabel, SwipeTask } from "../ui/SwipeTask";
 import { TaskEditor } from "../ui/TaskEditor";
 
@@ -20,8 +21,13 @@ async function fetchTab(tab: Tab, tag?: string): Promise<TabData> {
   const run = async (query: Parameters<typeof queryTasks>[0]) => { const r = await queryTasks(query); today = r.today; return r.tasks; };
   const q = (view: "overdue" | "today" | "upcoming" | "done_today") => run({ view, tag });
   if (tab === "today") {
-    const [overdue, main, done] = await Promise.all([q("overdue"), q("today"), q("done_today")]);
-    const next = !overdue.length && !main.length ? (await q("upcoming"))[0] ?? null : null;
+    // Today's list is the one that must load. Overdue, done-today and "next up" are extras: if one fails the list still shows.
+    const [mainR, overdueR, doneR] = await Promise.allSettled([q("today"), q("overdue"), q("done_today")]);
+    if (mainR.status === "rejected") throw mainR.reason;
+    const main = mainR.value;
+    const overdue = overdueR.status === "fulfilled" ? overdueR.value : [];
+    const done = doneR.status === "fulfilled" ? doneR.value : [];
+    const next = !overdue.length && !main.length ? (await q("upcoming").catch(() => []))[0] ?? null : null;
     return { tab, overdue, main, done, next, today };
   }
   if (tab === "upcoming") { const main = await q("upcoming"); return { tab, overdue: [], main, done: [], next: null, today }; }
@@ -46,7 +52,7 @@ export default function Tasks() {
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [tab, setTab] = useState<Tab>("today");
   const [tag, setTag] = useState<string | undefined>();
-  const { data, error, loading, refreshing, reload } = useLoad(() => fetchTab(tab, tag), [tab, tag]);
+  const { data, error, loading, refreshing, reload, pull } = useLoad(() => fetchTab(tab, tag), [tab, tag]);
   const [text, setText] = useState("");
   const [focus, setFocus] = useState(false);
   const [parsed, setParsed] = useState<ParsedTaskPreview | null>(null);
@@ -112,17 +118,22 @@ export default function Tasks() {
     body = (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 16, marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
         {cols.map((c) => (
-          <View key={c.title} style={{ width: 250, marginRight: 12 }}>
-            <Text style={{ color: t.sub, fontSize: type.small, fontWeight: "700", letterSpacing: 1, marginBottom: 8 }}>{c.title.toUpperCase()}  <Text style={{ fontFamily: mono }}>{c.rows.length}</Text></Text>
-            {c.rows.map((r) => (
-              <Pressable key={r.id} onPress={() => setEditing(r)} accessibilityRole="button" accessibilityLabel={`Edit ${r.title}`}
-                style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 14, padding: 14, marginBottom: 10 }}>
-                <Text style={{ color: r.status === "done" ? t.faint : t.text, fontSize: type.body, textDecorationLine: r.status === "done" ? "line-through" : "none" }}>{r.title}</Text>
-                <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginTop: 6 }}>
-                  {[r.due_date ? dayLabel(r.due_date) : null, ...(r.tags ?? []).map((x) => `#${x}`)].filter(Boolean).join("  \u00b7  ")}
-                </Text>
-              </Pressable>
-            ))}
+          <View key={c.title} style={{ width: 280, marginRight: 12 }}>
+            <Text style={{ color: t.faint, fontFamily: mono, fontSize: 11, fontWeight: "500", letterSpacing: 0.8, marginBottom: 8 }}>{c.title.toUpperCase()}  {c.rows.length}</Text>
+            {c.rows.map((r) => {
+              const meta = [r.due_date ? dayLabel(r.due_date) : null, ...(r.tags ?? []).map((x) => `#${x}`)].filter(Boolean);
+              return (
+                <Pressable key={r.id} onPress={() => setEditing(r)} accessibilityRole="button" accessibilityLabel={`Edit ${r.title}`}
+                  style={{ alignSelf: "stretch", backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 14, padding: 14, marginBottom: 8 }}>
+                  <Text numberOfLines={3} style={{ color: r.status === "done" ? t.faint : t.text, fontSize: 16, fontWeight: "500", textDecorationLine: r.status === "done" ? "line-through" : "none" }}>{r.title}</Text>
+                  {meta.length ? (
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
+                      {meta.map((m) => <Text key={m} style={{ color: t.faint, fontFamily: mono, fontSize: 12 }}>{m}</Text>)}
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })}
           </View>
         ))}
       </ScrollView>
@@ -159,7 +170,7 @@ export default function Tasks() {
             </View>
             {done.length ? (
               <View style={{ alignSelf: "stretch", marginTop: 56, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 14, overflow: "hidden" }}>
-                <Pressable onPress={() => setDoneOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: doneOpen }} accessibilityLabel={`Done today, ${done.length}`}
+                <Pressable hitSlop={HIT} onPress={() => setDoneOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: doneOpen }} accessibilityLabel={`Done today, ${done.length}`}
                   style={{ flexDirection: "row", alignItems: "center", minHeight: 56, paddingHorizontal: 14 }}>
                   <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.line, alignItems: "center", justifyContent: "center" }}><Icon name="check" color={t.sub} size={14} /></View>
                   <Text style={{ color: t.text, fontSize: type.body, marginLeft: 12, flex: 1 }}>Done today</Text>
@@ -193,10 +204,10 @@ export default function Tasks() {
   );
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }} keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 56 }}>
-        <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: 32, fontWeight: "700", letterSpacing: -0.5 }}>Tasks</Text>
+        <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>Tasks</Text>
         {iconBtn("search", "Search tasks", search !== null, () => setSearch((s) => (s === null ? "" : null)))}
         {iconBtn("filter", "Filter by tag", !!tag, () => setFilter({ draft: tag ?? "" }))}
       </View>
@@ -206,17 +217,17 @@ export default function Tasks() {
           style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, color: t.text, paddingHorizontal: 14, fontSize: type.body, marginBottom: 12 }} />
       ) : null}
       {tag ? (
-        <Pressable onPress={() => setTag(undefined)} accessibilityRole="button" accessibilityLabel={`Clear tag filter ${tag}`} style={{ alignSelf: "flex-start", marginBottom: 10 }}>
+        <Pressable hitSlop={HIT} onPress={() => setTag(undefined)} accessibilityRole="button" accessibilityLabel={`Clear tag filter ${tag}`} style={{ alignSelf: "flex-start", marginBottom: 10 }}>
           {chip(`#${tag}  \u00d7`, "tagf", t.accent, t.accentSoft)}
         </Pressable>
       ) : null}
 
-      <View style={{ borderWidth: 1, borderColor: boxOpen ? t.accent : t.line, backgroundColor: t.card, borderRadius: 16, paddingHorizontal: 16, paddingTop: 6, paddingBottom: boxOpen && parsed ? 14 : 6, marginTop: 4 }}>
+      <View style={{ borderWidth: 1, borderColor: boxOpen ? t.accent : t.line, backgroundColor: t.card, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 0, paddingBottom: boxOpen && parsed ? 12 : 0, marginTop: 4 }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Text style={{ color: boxOpen ? t.accent : t.sub, fontSize: 26, marginRight: 14 }}>+</Text>
           <TextInput ref={input} value={text} onChangeText={setText} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onSubmitEditing={add} returnKeyType="done" maxLength={300}
-            accessibilityLabel="New task" placeholder={"Add a task \u2014 \u201CCall home sun 6pm\u201D"} placeholderTextColor={t.faint} selectionColor={t.accent}
-            style={{ flex: 1, minHeight: 52, color: t.text, fontSize: 18 }} />
+            accessibilityLabel="New task" placeholder={focus ? "Add a task \u2014 \u201CCall home sun 6pm\u201D" : "Add a task"} placeholderTextColor={t.faint} selectionColor={t.accent}
+            style={{ flex: 1, height: 48, paddingVertical: 12, color: t.text, fontSize: 16 }} />
         </View>
         {text.trim() && parsed ? (
           <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", rowGap: 8 }}>
@@ -228,20 +239,10 @@ export default function Tasks() {
         ) : null}
       </View>
 
-      <View style={{ flexDirection: "row", borderWidth: 1, borderColor: t.line, borderRadius: 16, padding: 6, marginTop: 14 }}>
-        {TABS.map((x) => (
-          <Pressable key={x.key} onPress={() => setTab(x.key)} accessibilityRole="tab" accessibilityState={{ selected: tab === x.key }}
-            style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 11, backgroundColor: tab === x.key ? t.seg : "transparent" }}>
-            <Text style={{ color: tab === x.key ? t.text : t.sub, fontSize: type.body, fontWeight: tab === x.key ? "600" : "400" }}>{x.label}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <Segmented items={TABS} value={tab} onChange={setTab} style={{ marginTop: 14 }} />
 
       {error ? (
-        <Pressable onPress={reload} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 14 }}>
-          <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
-          <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
-        </Pressable>
+        <ErrorBanner title="Couldn't load tasks" text={error} onRetry={reload} />
       ) : null}
       {msg ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: type.small, marginTop: 12 }}>{msg}</Text> : null}
       {body}

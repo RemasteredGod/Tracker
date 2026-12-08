@@ -19,6 +19,7 @@ export function db(): SupabaseClient {
 
 const PAGE_SIZE = 1000;
 const MAX_ROWS = 200_000;
+const PAGE_BATCH = 4;
 
 /**
  * Reads every matching row in pages of 1000. A Supabase project's "max rows" API setting (1000 by default)
@@ -29,10 +30,17 @@ const MAX_ROWS = 200_000;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function allRows<T = any>(build: () => any): Promise<T[]> {
   const out: T[] = [];
-  for (let from = 0; from < MAX_ROWS; from += PAGE_SIZE) {
-    const page = must<T[]>(await build().order("id", { ascending: true }).range(from, from + PAGE_SIZE - 1));
-    out.push(...page);
-    if (page.length < PAGE_SIZE) break;
+  // Pages are asked for 4 at a time, so up to 4000 rows cost one round trip to the database instead of four in a row.
+  for (let from = 0; from < MAX_ROWS; from += PAGE_SIZE * PAGE_BATCH) {
+    const pages = await Promise.all(Array.from({ length: PAGE_BATCH }, (_, i) =>
+      Promise.resolve(build().order("id", { ascending: true }).range(from + i * PAGE_SIZE, from + (i + 1) * PAGE_SIZE - 1)).then((r) => must<T[]>(r)),
+    ));
+    let more = true;
+    for (const page of pages) {
+      out.push(...page);
+      if (page.length < PAGE_SIZE) { more = false; break; }
+    }
+    if (!more) break;
   }
   return out;
 }

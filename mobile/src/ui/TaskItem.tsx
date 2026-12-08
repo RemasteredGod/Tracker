@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "./Text";
 import { MIN_TAP, priorityColor, type, useTheme } from "../theme";
 import type { Priority } from "../api";
 import { Check } from "./kit";

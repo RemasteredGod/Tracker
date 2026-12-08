@@ -1,10 +1,11 @@
-import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Text, TextInput } from "../ui/Text";
 import { addMilestone, deleteGoal, deleteMilestone, getGoalDetail, setMilestone, updateGoal, type GoalDetailData } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { useNav } from "../nav";
-import { MIN_TAP, mono, type, useTheme, type Theme } from "../theme";
-import { Bar, Icon, Loading, toast } from "../ui/kit";
+import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme, type Theme } from "../theme";
+import { Bar, Icon, Loading, toast , ErrorBanner } from "../ui/kit";
 import { GoalForm } from "./Goals";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -93,7 +94,7 @@ function UpdateSheet({ d, onClose, onSave }: { d: GoalDetailData; onClose: () =>
 
           <View style={{ flexDirection: "row", marginTop: 18, gap: 10 }}>
             {[2, 5].map((n) => (
-              <Pressable key={n} onPress={() => set(val + n)} accessibilityRole="button" accessibilityLabel={`Add ${n}`}
+              <Pressable hitSlop={HIT} key={n} onPress={() => set(val + n)} accessibilityRole="button" accessibilityLabel={`Add ${n}`}
                 style={{ flex: 1, minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ color: t.text, fontSize: type.body }}>+{n}</Text>
               </Pressable>
@@ -126,7 +127,7 @@ export function GoalDetail({ id }: { id: string }) {
   const t = useTheme();
   const nav = useNav();
   const act = useAct();
-  const { data, error, loading, refreshing, reload } = useLoad(() => getGoalDetail(id), [id]);
+  const { data, error, loading, refreshing, reload, pull } = useLoad(() => getGoalDetail(id), [id]);
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [edit, setEdit] = useState(false);
@@ -134,6 +135,13 @@ export function GoalDetail({ id }: { id: string }) {
   const [reflect, setReflect] = useState<string | null>(null);
   const [later, setLater] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  // Set when saving a value completes the goal: the value before, so Undo can put it back (C11).
+  const [undo, setUndo] = useState<number | null>(null);
+  useEffect(() => {
+    if (undo === null) return;
+    const timer = setTimeout(() => setUndo(null), 6000);
+    return () => clearTimeout(timer);
+  }, [undo]);
 
   const run = async (fn: () => Promise<unknown>) => { const e = await act(fn); setMsg(e); await reload(); return e === null; };
   const g = data?.goal;
@@ -143,13 +151,15 @@ export function GoalDetail({ id }: { id: string }) {
   async function saveValue(v: number, note: string): Promise<string | null> {
     // The server completes the goal when the value reaches the target and tells us so.
     let finish = false;
+    const before = Number(g?.current_value) || 0;
     const e = await act(async () => { finish = !!(await updateGoal(id, { current_value: v, ...(note ? { note } : {}) })).completed; });
     if (e) return e;
     setSheet(false);
-    toast(finish ? "Goal completed" : "Progress saved");
+    if (finish) setUndo(before); else toast("Progress saved");
     await reload();
     return null;
   }
+  const undoComplete = async () => { const prev = undo; setUndo(null); if (prev !== null) await run(() => updateGoal(id, { current_value: prev, status: "active" })); };
   const setStatus = (status: "active" | "paused" | "completed") => { setMenu(false); run(() => updateGoal(id, { status })); };
   const remove = () => { setMenu(false); Alert.alert("Delete goal?", g?.title ?? "", [
     { text: "Cancel", style: "cancel" },
@@ -188,13 +198,10 @@ export function GoalDetail({ id }: { id: string }) {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         {error ? (
-          <Pressable onPress={reload} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 8 }}>
-            <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
-            <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
-          </Pressable>
+          <ErrorBanner title="Couldn't load goal" text={error} onRetry={reload} />
         ) : null}
         {msg ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: type.small, marginTop: 8 }}>{msg}</Text> : null}
         {!data || !g ? (loading ? <Loading /> : null) : (
@@ -203,7 +210,7 @@ export function GoalDetail({ id }: { id: string }) {
               <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: t.accentSoft, borderWidth: 1, borderColor: t.accent + "88", borderRadius: 16, padding: 16, marginTop: 8 }}>
                 <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", marginRight: 14 }}><Icon name="check" color={t.onAccent} size={24} /></View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: t.accent, fontSize: 20, fontWeight: "700" }}>Goal completed</Text>
+                  <Text style={{ color: t.accent, fontSize: type.h2, fontWeight: "600" }}>Goal completed</Text>
                   {completedDay ? (
                     <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginTop: 2 }}>
                       {dm(completedDay)}{early !== null ? ` \u00b7 ${early >= 0 ? `${early} days before target` : `${-early} days after target`}` : ""}
@@ -238,7 +245,7 @@ export function GoalDetail({ id }: { id: string }) {
                   ))}
                 </View>
                 <View style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 18, padding: 18, marginTop: 20 }}>
-                  <Text style={{ color: t.text, fontSize: 20, fontWeight: "700" }}>Reflection</Text>
+                  <Text style={{ color: t.text, fontSize: type.h2, fontWeight: "600" }}>Reflection</Text>
                   {g.reflection && reflect === null ? (
                     <>
                       <Text style={{ color: t.text, fontSize: type.body, lineHeight: 24, marginTop: 8 }}>{g.reflection}</Text>
@@ -363,6 +370,14 @@ export function GoalDetail({ id }: { id: string }) {
             </View>
           </Pressable>
         </Modal>
+      ) : null}
+      {undo !== null ? (
+        <View accessibilityLiveRegion="polite" style={{ position: "absolute", left: 20, right: 20, bottom: 20, minHeight: 52, borderRadius: 14, backgroundColor: t.seg, borderWidth: 1, borderColor: t.line, flexDirection: "row", alignItems: "center", paddingLeft: 16 }}>
+          <Text style={{ flex: 1, color: t.text, fontSize: type.body }}>Goal completed</Text>
+          <Pressable onPress={undoComplete} hitSlop={HIT} accessibilityRole="button" accessibilityLabel="Undo goal completed" style={{ minHeight: MIN_TAP, paddingHorizontal: 16, justifyContent: "center" }}>
+            <Text style={{ color: t.accent, fontSize: type.body, fontWeight: "600" }}>Undo</Text>
+          </Pressable>
+        </View>
       ) : null}
     </View>
   );

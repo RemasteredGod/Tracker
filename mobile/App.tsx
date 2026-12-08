@@ -1,6 +1,11 @@
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
+import { JetBrainsMono_400Regular, JetBrainsMono_500Medium } from "@expo-google-fonts/jetbrains-mono";
+import { useFonts } from "expo-font";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, BackHandler, Pressable, Text, View } from "react-native";
+import { BackHandler, Pressable, View } from "react-native";
+import { Text } from "./src/ui/Text";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { getSession } from "./src/api";
 import { wipeExportFiles } from "./src/exports";
@@ -19,6 +24,8 @@ import { PrefsProvider } from "./src/prefs";
 import { AuthContext, MIN_TAP, useIsLight, useTheme } from "./src/theme";
 import { ScreenBoundary } from "./src/ui/ScreenBoundary";
 import { Icon, type IconName } from "./src/ui/kit";
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const TABS = [
   { key: "today", label: "Dashboard", icon: "dashboard", C: Today },
@@ -86,6 +93,12 @@ function Root() {
   const inset = useSafeAreaInsets();
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  // The splash stays up until the fonts load, so text never flashes in the system font. A font error also lifts it (system font is the fallback).
+  const [fonts, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, JetBrainsMono_400Regular, JetBrainsMono_500Medium });
+  const fontsDone = fonts || !!fontError;
+  useEffect(() => {
+    if (fontsDone && ready) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsDone, ready]);
   useEffect(() => {
     wipeExportFiles();
     getSession().catch(() => null).then((v) => { setSignedIn(!!v); setReady(true); });
@@ -97,7 +110,7 @@ function Root() {
     <AuthContext.Provider value={ctx}>
       <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: inset.top }}>
         <StatusBar style={useIsLight() ? "dark" : "light"} />
-        {!ready ? <ActivityIndicator color={t.accent} size="large" style={{ marginTop: 48 }} />
+        {!ready || !fontsDone ? null
           : signedIn ? <ScreenBoundary><Main /></ScreenBoundary> : <Login onDone={() => setSignedIn(true)} />}
       </View>
     </AuthContext.Provider>

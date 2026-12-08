@@ -1,7 +1,8 @@
 import { ComponentRef, useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
+import { Text, TextInput } from "../ui/Text";
 import { ApiError, login } from "../api";
-import { MIN_TAP, mono, type, useTheme } from "../theme";
+import { HIT, MIN_TAP, mono, type, useTheme } from "../theme";
 import { Icon } from "../ui/kit";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -58,12 +59,12 @@ export function Login({ onDone }: { onDone: () => void }) {
         <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", marginBottom: 28 }}>
           <Icon name="check" color={t.onAccent} size={24} />
         </View>
-        <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: "700", color: t.text, letterSpacing: -0.4 }}>Sign in to Tracker</Text>
+        <Text accessibilityRole="header" style={{ fontSize: type.title, fontWeight: "700", color: t.text, letterSpacing: -0.3 }}>Sign in to Reachify</Text>
         <Text style={{ color: t.sub, fontSize: type.body, marginTop: 8 }}>Your tasks, calendar and goals on every device.</Text>
 
         {error ? (
           <View accessibilityRole="alert" style={{ flexDirection: "row", borderWidth: 1, borderColor: t.warn + "55", backgroundColor: t.warnSoft, borderRadius: 14, padding: 14, marginTop: 28 }}>
-            <View style={{ marginRight: 12, marginTop: 2 }}><Icon name="alert" color={t.warn} size={20} /></View>
+            <View style={{ marginRight: 12, marginTop: 2 }}><Icon name={locked ? "alert" : "circlealert"} color={t.warn} size={20} /></View>
             <Text style={{ color: t.warn, fontSize: type.body, flex: 1 }}>{locked ? `${error.replace(/\.$/, "")}. Try again in a few seconds.` : error}</Text>
           </View>
         ) : null}
@@ -78,14 +79,14 @@ export function Login({ onDone }: { onDone: () => void }) {
           <TextInput ref={pw} style={{ ...field(focus === "pw", !!error), paddingRight: 64 }} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false} maxLength={256}
             value={password} onChangeText={setPassword} onFocus={() => setFocus("pw")} onBlur={() => setFocus(null)}
             returnKeyType="go" onSubmitEditing={submit} accessibilityLabel="Password" selectionColor={t.accent} />
-          <Pressable onPress={() => setShow((s) => !s)} accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"}
+          <Pressable hitSlop={HIT} onPress={() => setShow((s) => !s)} accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"}
             style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 64, alignItems: "center", justifyContent: "center" }}>
             <Icon name={show ? "eyeoff" : "eye"} color={t.sub} size={22} />
           </Pressable>
         </View>
         {error ? <Text style={{ color: t.sub, fontSize: type.small, marginTop: 8 }}>Each wrong try adds a short wait.</Text> : null}
 
-        <Pressable onPress={() => setRemember((r) => !r)} accessibilityRole="checkbox" accessibilityState={{ checked: remember }} accessibilityLabel="Remember me"
+        <Pressable hitSlop={HIT} onPress={() => setRemember((r) => !r)} accessibilityRole="checkbox" accessibilityState={{ checked: remember }} accessibilityLabel="Remember me"
           style={{ flexDirection: "row", alignItems: "center", minHeight: MIN_TAP, marginTop: 20 }}>
           <View style={{ width: 20, height: 20, borderRadius: 5, backgroundColor: remember ? t.accent : "transparent", borderWidth: remember ? 0 : 1.5, borderColor: t.faint, alignItems: "center", justifyContent: "center" }}>
             {remember ? <Icon name="check" color={t.onAccent} size={14} /> : null}

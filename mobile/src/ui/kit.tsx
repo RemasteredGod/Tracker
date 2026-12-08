@@ -1,174 +1,25 @@
-import { ReactNode } from "react";
-import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, ToastAndroid, View } from "react-native";
-import { MIN_TAP, type, useTheme } from "../theme";
+import { ReactNode, useEffect, useState } from "react";
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, ToastAndroid, View, type ViewStyle } from "react-native";
+import { Text } from "./Text";
+import { Activity, Calendar, Check as CheckIcon, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock, Download, Ellipsis, Eye, EyeOff, Flame, LayoutGrid, ListChecks, ListFilter, Lock, LogOut, Minus, Pause, Pencil, Play, Plus, Repeat, RefreshCw, RotateCcw, Search, Share2, SlidersHorizontal, SquareCheck, Target, Trash2, TriangleAlert, TrendingUp, WifiOff, X } from "lucide-react-native";
+import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 
 /** Short confirmation message at the bottom of the screen (Android). */
 export const toast = (msg: string) => { if (Platform.OS === "android") ToastAndroid.show(msg, ToastAndroid.SHORT); };
 
-export type IconName = "eye" | "eyeoff" | "lock" | "alert" | "flame" | "trend" | "wifioff" | "refresh" | "checksq" | "search" | "filter" | "today" | "dashboard" | "calendar" | "tracker" | "growth" | "back" | "tasks" | "habits" | "goals" | "settings" | "plus" | "check";
+const ICONS = {
+  eye: Eye, eyeoff: EyeOff, lock: Lock, alert: TriangleAlert, circlealert: CircleAlert, flame: Flame, trend: TrendingUp, wifioff: WifiOff, refresh: RefreshCw,
+  checksq: SquareCheck, search: Search, filter: ListFilter, today: Calendar, calendar: Calendar, dashboard: LayoutGrid, tracker: Activity, habits: Activity,
+  growth: TrendingUp, back: ChevronLeft, forward: ChevronRight, down: ChevronDown, tasks: SquareCheck, goals: Target, settings: SlidersHorizontal,
+  plus: Plus, minus: Minus, check: CheckIcon, more: Ellipsis, close: X, clock: Clock, repeat: Repeat, subtasks: ListChecks, logout: LogOut, edit: Pencil,
+  trash: Trash2, pause: Pause, play: Play, reopen: RotateCcw, done: CircleCheck, download: Download, share: Share2,
+} as const;
+export type IconName = keyof typeof ICONS;
 
-/** A straight line between two points inside an icon box. */
-function Seg({ x1, y1, x2, y2, w, color }: { x1: number; y1: number; x2: number; y2: number; w: number; color: string }) {
-  const len = Math.hypot(x2 - x1, y2 - y1);
-  const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
-  return <View style={{ position: "absolute", left: (x1 + x2) / 2 - len / 2, top: (y1 + y2) / 2 - w / 2, width: len, height: w, borderRadius: w, backgroundColor: color, transform: [{ rotate: `${ang}deg` }] }} />;
-}
-
-/** Small icons drawn with plain views, so no icon library is needed. */
+/** Icons from lucide (stroke 1.75). The flame is filled, like the streak chip in the design. */
 export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {
-  const s = size;
-  const w = Math.max(2, Math.round(s / 11));
-  const box = { width: s, height: s, alignItems: "center", justifyContent: "center" } as const;
-  switch (name) {
-    case "eye":
-    case "eyeoff":
-      return (
-        <View style={box}>
-          <View style={{ width: s, height: s * 0.62, borderRadius: s * 0.4, borderWidth: w, borderColor: color }} />
-          <View style={{ position: "absolute", width: s * 0.26, height: s * 0.26, borderRadius: s * 0.13, borderWidth: w, borderColor: color }} />
-          {name === "eyeoff" ? <Seg x1={s * 0.1} y1={s * 0.9} x2={s * 0.9} y2={s * 0.1} w={w} color={color} /> : null}
-        </View>
-      );
-    case "lock":
-      return (
-        <View style={box}>
-          <View style={{ position: "absolute", top: s * 0.06, width: s * 0.44, height: s * 0.5, borderTopLeftRadius: s * 0.22, borderTopRightRadius: s * 0.22, borderWidth: w, borderBottomWidth: 0, borderColor: color }} />
-          <View style={{ position: "absolute", bottom: s * 0.06, width: s * 0.72, height: s * 0.5, borderRadius: s * 0.1, borderWidth: w, borderColor: color }} />
-        </View>
-      );
-    case "alert":
-      return (
-        <View style={box}>
-          <View style={{ width: s - 2, height: s - 2, borderRadius: s / 2, borderWidth: w, borderColor: color }} />
-          <View style={{ position: "absolute", top: s * 0.26, width: w, height: s * 0.28, backgroundColor: color }} />
-          <View style={{ position: "absolute", top: s * 0.62, width: w + 0.5, height: w + 0.5, borderRadius: w, backgroundColor: color }} />
-        </View>
-      );
-    case "flame":
-      return (
-        <View style={box}>
-          <View style={{ width: s * 0.58, height: s * 0.58, borderRadius: s * 0.29, borderTopRightRadius: 0, borderWidth: w, borderColor: color, transform: [{ rotate: "-45deg" }, { translateY: s * 0.06 }] }} />
-        </View>
-      );
-    case "trend":
-      return (
-        <View style={box}>
-          <Seg x1={s * 0.05} y1={s * 0.75} x2={s * 0.38} y2={s * 0.42} w={w} color={color} />
-          <Seg x1={s * 0.38} y1={s * 0.42} x2={s * 0.55} y2={s * 0.58} w={w} color={color} />
-          <Seg x1={s * 0.55} y1={s * 0.58} x2={s * 0.92} y2={s * 0.2} w={w} color={color} />
-          <Seg x1={s * 0.92} y1={s * 0.2} x2={s * 0.72} y2={s * 0.2} w={w} color={color} />
-          <Seg x1={s * 0.92} y1={s * 0.2} x2={s * 0.92} y2={s * 0.4} w={w} color={color} />
-        </View>
-      );
-    case "wifioff":
-      return (
-        <View style={box}>
-          {[1, 0.66, 0.33].map((f) => (
-            <View key={f} style={{ position: "absolute", bottom: s * 0.2, width: s * f, height: s * f, borderRadius: s * f / 2, borderWidth: w, borderColor: "transparent", borderTopColor: color }} />
-          ))}
-          <View style={{ position: "absolute", bottom: s * 0.14, width: w + 1, height: w + 1, borderRadius: w, backgroundColor: color }} />
-          <Seg x1={s * 0.08} y1={s * 0.08} x2={s * 0.92} y2={s * 0.92} w={w} color={color} />
-        </View>
-      );
-    case "refresh":
-      return (
-        <View style={box}>
-          <View style={{ width: s * 0.8, height: s * 0.8, borderRadius: s * 0.4, borderWidth: w, borderColor: color, borderTopColor: "transparent", transform: [{ rotate: "20deg" }] }} />
-          <Seg x1={s * 0.62} y1={s * 0.08} x2={s * 0.84} y2={s * 0.26} w={w} color={color} />
-          <Seg x1={s * 0.84} y1={s * 0.26} x2={s * 0.58} y2={s * 0.3} w={w} color={color} />
-        </View>
-      );
-    case "checksq":
-      return (
-        <View style={box}>
-          <View style={{ width: s - 2, height: s - 2, borderRadius: s * 0.22, borderWidth: w, borderColor: color }} />
-          <View style={{ position: "absolute" }}><Icon name="check" color={color} size={s * 0.7} /></View>
-        </View>
-      );
-    case "search":
-      return (
-        <View style={box}>
-          <View style={{ width: s * 0.62, height: s * 0.62, borderRadius: s * 0.31, borderWidth: w, borderColor: color, marginRight: s * 0.12, marginBottom: s * 0.12 }} />
-          <View style={{ position: "absolute", width: s * 0.34, height: w, backgroundColor: color, right: s * 0.06, bottom: s * 0.16, transform: [{ rotate: "45deg" }] }} />
-        </View>
-      );
-    case "filter":
-      return (
-        <View style={[box, { gap: s * 0.17 }]}>
-          {[1, 0.66, 0.33].map((f, i) => <View key={i} style={{ width: (s - 2) * f, height: w, borderRadius: w, backgroundColor: color }} />)}
-        </View>
-      );
-    case "dashboard":
-      return (
-        <View style={[box, { flexDirection: "row", flexWrap: "wrap", gap: s * 0.12, padding: 1 }]}>
-          {[0, 1, 2, 3].map((i) => <View key={i} style={{ width: s * 0.38, height: s * 0.38, borderRadius: 3, borderWidth: w, borderColor: color }} />)}
-        </View>
-      );
-    case "growth":
-      return (
-        <View style={box}>
-          <View style={{ width: s * 0.8, height: s * 0.8, borderLeftWidth: w, borderBottomWidth: w, borderColor: color }} />
-          <View style={{ position: "absolute", width: s * 0.7, height: w, backgroundColor: color, transform: [{ rotate: "-35deg" }] }} />
-        </View>
-      );
-    case "back":
-      return (
-        <View style={box}>
-          <View style={{ width: s * 0.45, height: s * 0.45, borderLeftWidth: w, borderBottomWidth: w, borderColor: color, transform: [{ rotate: "45deg" }, { translateX: s * 0.08 }] }} />
-        </View>
-      );
-    case "calendar":
-    case "today":
-      return (
-        <View style={box}>
-          <View style={{ width: s - 2, height: s - 4, borderWidth: w, borderColor: color, borderRadius: 4, marginTop: 2 }} />
-          <View style={{ position: "absolute", top: s * 0.36, left: 1, right: 1, height: w, backgroundColor: color }} />
-          <View style={{ position: "absolute", top: 0, left: s * 0.26, width: w, height: s * 0.2, backgroundColor: color }} />
-          <View style={{ position: "absolute", top: 0, right: s * 0.26, width: w, height: s * 0.2, backgroundColor: color }} />
-        </View>
-      );
-    case "tasks":
-      return (
-        <View style={box}>
-          <View style={{ width: s - 2, height: s - 2, borderRadius: s / 2, borderWidth: w, borderColor: color }} />
-          <View style={{ position: "absolute", width: s * 0.28, height: s * 0.5, borderRightWidth: w, borderBottomWidth: w, borderColor: color, transform: [{ rotate: "40deg" }, { translateY: -s * 0.04 }] }} />
-        </View>
-      );
-    case "tracker":
-    case "habits":
-      return (
-        <View style={[box, { flexDirection: "row", alignItems: "flex-end", gap: s * 0.12, paddingBottom: 2 }]}>
-          {[0.45, 0.75, 1].map((h, i) => <View key={i} style={{ width: s * 0.2, height: (s - 4) * h, borderRadius: 2, backgroundColor: color }} />)}
-        </View>
-      );
-    case "goals":
-      return (
-        <View style={box}>
-          <View style={{ width: s - 2, height: s - 2, borderRadius: s / 2, borderWidth: w, borderColor: color }} />
-          <View style={{ position: "absolute", width: s * 0.5, height: s * 0.5, borderRadius: s / 4, borderWidth: w, borderColor: color }} />
-          <View style={{ position: "absolute", width: s * 0.14, height: s * 0.14, borderRadius: s * 0.07, backgroundColor: color }} />
-        </View>
-      );
-    case "settings":
-      return (
-        <View style={[box, { gap: s * 0.17 }]}>
-          {[0.7, 1, 0.55].map((f, i) => <View key={i} style={{ width: (s - 2) * f, height: w, borderRadius: w, backgroundColor: color, alignSelf: i === 1 ? "flex-end" : "flex-start", marginHorizontal: 1 }} />)}
-        </View>
-      );
-    case "plus":
-      return (
-        <View style={box}>
-          <View style={{ position: "absolute", width: s * 0.7, height: w + 1, borderRadius: 2, backgroundColor: color }} />
-          <View style={{ position: "absolute", width: w + 1, height: s * 0.7, borderRadius: 2, backgroundColor: color }} />
-        </View>
-      );
-    case "check":
-      return (
-        <View style={box}>
-          <View style={{ width: s * 0.32, height: s * 0.58, borderRightWidth: w + 0.5, borderBottomWidth: w + 0.5, borderColor: color, transform: [{ rotate: "40deg" }, { translateY: -s * 0.06 }] }} />
-        </View>
-      );
-  }
+  const L = ICONS[name];
+  return <L color={color} size={size} strokeWidth={1.75} fill={name === "flame" ? color : "none"} />;
 }
 
 export function Screen({ title, subtitle, right, children, refreshing, onRefresh }: {
@@ -178,7 +29,7 @@ export function Screen({ title, subtitle, right, children, refreshing, onRefresh
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32 }}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: LIST_BOTTOM }}
       keyboardShouldPersistTaps="handled"
       refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} /> : undefined}
     >
@@ -206,32 +57,77 @@ export function Section({ title, count, children }: { title: string; count?: num
   );
 }
 
-export function Empty({ text, hint, icon }: { text: string; hint?: string; icon?: IconName }) {
+export function Empty({ text, hint, icon, action, iconSize = 40, titleSize = 16, iconColor }: {
+  text: string; hint?: string; icon?: IconName; action?: { label: string; onPress: () => void }; iconSize?: number; titleSize?: number; iconColor?: string;
+}) {
   const t = useTheme();
   return (
     <View style={{ padding: 24, alignItems: "center" }}>
-      {icon ? <View style={{ marginBottom: 8, opacity: 0.8 }}><Icon name={icon} color={t.faint} size={28} /></View> : null}
-      <Text style={{ color: t.text, fontSize: type.body, textAlign: "center", fontWeight: "600" }}>{text}</Text>
+      {icon ? <View style={{ marginBottom: 12 }}><Icon name={icon} color={iconColor ?? t.faint} size={iconSize} /></View> : null}
+      <Text style={{ color: t.text, fontSize: titleSize, textAlign: "center", fontWeight: "600" }}>{text}</Text>
       {hint ? <Text style={{ color: t.sub, fontSize: type.small, textAlign: "center", marginTop: 4 }}>{hint}</Text> : null}
+      {action ? (
+        <Pressable onPress={action.onPress} accessibilityRole="button" accessibilityLabel={action.label}
+          style={{ marginTop: 16, height: 44, paddingHorizontal: 20, borderRadius: 10, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: t.onAccent, fontSize: 14, fontWeight: "600" }}>{action.label}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
-export function ErrorBanner({ text, onRetry }: { text: string | null; onRetry?: () => void }) {
+/** Error card: icon, title, the reason, and a Try again button. Without `onRetry` it is a plain alert. */
+export function ErrorBanner({ text, onRetry, title = "Couldn't load" }: { text: string | null; onRetry?: () => void; title?: string }) {
   const t = useTheme();
   if (!text) return null;
   return (
-    <Pressable onPress={onRetry} disabled={!onRetry} accessibilityRole={onRetry ? "button" : "alert"}
-      style={{ backgroundColor: t.card, borderColor: t.danger, borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 12, minHeight: MIN_TAP, justifyContent: "center" }}>
-      <Text style={{ color: t.danger, fontSize: type.small }}>{text}</Text>
-      {onRetry ? <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text> : null}
-    </Pressable>
+    <View accessibilityRole="alert" style={{ backgroundColor: t.card, borderRadius: 14, padding: 16, marginTop: 12, marginBottom: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Icon name="alert" color={t.danger} size={20} />
+        <Text style={{ color: t.text, fontSize: 16, fontWeight: "600", marginLeft: 10, flex: 1 }}>{title}</Text>
+      </View>
+      <Text style={{ color: t.sub, fontSize: 13, marginTop: 8 }}>{text}</Text>
+      {onRetry ? (
+        <Pressable onPress={onRetry} accessibilityRole="button" accessibilityLabel="Try again"
+          style={{ marginTop: 12, height: 40, borderRadius: 10, backgroundColor: t.seg, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: t.text, fontSize: 14, fontWeight: "600" }}>Try again</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
+/** Three grey rows, shown only when a load has taken more than 200 ms, so a quick load shows nothing and nothing flashes. */
 export function Loading() {
   const t = useTheme();
-  return <ActivityIndicator color={t.accent} size="large" style={{ marginTop: 48 }} />;
+  const [show, setShow] = useState(false);
+  useEffect(() => { const id = setTimeout(() => setShow(true), 200); return () => clearTimeout(id); }, []);
+  if (!show) return null;
+  return (
+    <View accessibilityLabel="Loading" accessibilityRole="progressbar" style={{ marginTop: 16 }}>
+      {[0, 1, 2].map((i) => <View key={i} style={{ height: 52, borderRadius: 14, backgroundColor: t.raised, marginBottom: 10, opacity: 1 - i * 0.2 }} />)}
+    </View>
+  );
+}
+
+/** Segmented tabs: 36dp cells in a pill with 4dp padding, one line per label, equal widths (P6, T5, S1). */
+export function Segmented<K extends string>({ items, value, onChange, monoLabels, style }: {
+  items: { key: K; label: string }[]; value: K; onChange: (k: K) => void; monoLabels?: boolean; style?: ViewStyle;
+}) {
+  const t = useTheme();
+  return (
+    <View accessibilityRole="tablist" style={[{ flexDirection: "row", borderWidth: 1, borderColor: t.line, borderRadius: 10, padding: 4 }, style]}>
+      {items.map((x) => {
+        const on = x.key === value;
+        return (
+          <Pressable key={x.key} hitSlop={HIT} onPress={() => onChange(x.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}
+            style={{ flex: 1, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: on ? t.seg : "transparent", paddingHorizontal: 4 }}>
+            <Text numberOfLines={1} style={{ color: on ? t.text : t.sub, fontSize: 14, fontWeight: on ? "600" : "500", fontFamily: monoLabels ? mono : undefined }}>{x.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }
 
 export function Btn({ label, onPress, kind = "primary", disabled, busy, small }: {

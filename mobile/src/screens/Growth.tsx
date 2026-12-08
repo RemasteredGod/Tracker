@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Text, TextInput } from "../ui/Text";
 import { getGrowth, saveReflection, type GrowthRange } from "../api";
 import { useAct, useLoad } from "../hooks";
-import { mono, type, useTheme } from "../theme";
-import { Loading, toast } from "../ui/kit";
+import { HIT, LIST_BOTTOM, mono, type, useTheme } from "../theme";
+import { Loading, toast, ErrorBanner, Segmented } from "../ui/kit";
 import { PushedHeader } from "./Pushed";
 
 const RANGES: GrowthRange[] = ["7d", "30d", "90d", "1y"];
@@ -17,7 +18,7 @@ export function Growth() {
   const t = useTheme();
   const act = useAct();
   const [range, setRange] = useState<GrowthRange>("30d");
-  const { data, error, loading, refreshing, reload } = useLoad(() => getGrowth(range), [range]);
+  const { data, error, loading, refreshing, reload, pull } = useLoad(() => getGrowth(range), [range]);
   const [picked, setPicked] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
@@ -48,22 +49,12 @@ export function Growth() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <PushedHeader title="Growth" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
-        <View style={{ flexDirection: "row", borderWidth: 1, borderColor: t.line, borderRadius: 16, padding: 6 }}>
-          {RANGES.map((r) => (
-            <Pressable key={r} onPress={() => setRange(r)} accessibilityRole="tab" accessibilityState={{ selected: range === r }}
-              style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 11, backgroundColor: range === r ? t.seg : "transparent" }}>
-              <Text style={{ color: range === r ? t.text : t.sub, fontFamily: mono, fontSize: 18 }}>{r}</Text>
-            </Pressable>
-          ))}
-        </View>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
+        <Segmented items={RANGES.map((r) => ({ key: r, label: r }))} value={range} onChange={setRange} monoLabels />
 
         {error ? (
-          <Pressable onPress={reload} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 14 }}>
-            <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
-            <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
-          </Pressable>
+          <ErrorBanner title="Couldn't load growth" text={error} onRetry={reload} />
         ) : null}
         {!data ? (loading ? <Loading /> : null) : (
           <>

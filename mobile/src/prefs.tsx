@@ -1,10 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as ScreenOrientation from "expo-screen-orientation";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 /** Settings kept on this phone only ("Saved on this device"). */
 export interface Prefs {
   theme: "dark" | "light" | "system";
-  /** Saved, but not used yet: the app is portrait only. */
+  /** Auto follows the phone rotation, Vertical locks portrait, Horizontal locks landscape (C9). */
   layout: "auto" | "vertical" | "horizontal";
   weekStart: "mon" | "sun";
 }
@@ -22,6 +23,13 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       try { setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(raw) }); } catch { /* bad value: keep defaults */ }
     }).catch(() => {});
   }, []);
+  // Apply the Layout setting. A failure leaves the last lock in place; it must never crash the app.
+  useEffect(() => {
+    const lock = prefs.layout === "vertical" ? ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)
+      : prefs.layout === "horizontal" ? ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE)
+      : ScreenOrientation.unlockAsync();
+    lock.catch(() => {});
+  }, [prefs.layout]);
   const setPref = useCallback(<K extends keyof Prefs>(k: K, v: Prefs[K]) => {
     setPrefs((p) => {
       const next = { ...p, [k]: v };

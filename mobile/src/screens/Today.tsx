@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Text } from "../ui/Text";
 import { quickAdd, setDone, setHabit, type AgendaItem, type TaskView, type TodayData } from "../api";
 import { useAct } from "../hooks";
 import { useNav } from "../nav";
-import { MIN_TAP, mono, priorityColor, type, useTheme, type Theme } from "../theme";
+import { HIT, LIST_BOTTOM, MIN_TAP, mono, priorityColor, type, useTheme, type Theme } from "../theme";
 import { useToday } from "../today-cache";
 import { Field, FormModal } from "../ui/Form";
-import { Bar, Icon, Loading, toast } from "../ui/kit";
+import { Bar, Icon, Loading, toast, ErrorBanner, Empty } from "../ui/kit";
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -45,7 +46,7 @@ function Banner({ failed, loadedAt, nextIn, hasData, onRetry, t }: { failed: boo
       </Text>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 }}>
         <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small }}>Next try in {clock(nextIn)}</Text>
-        <Pressable onPress={onRetry} accessibilityRole="button" accessibilityLabel="Retry now"
+        <Pressable hitSlop={HIT} onPress={onRetry} accessibilityRole="button" accessibilityLabel="Retry now"
           style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: t.warn, flexDirection: "row", alignItems: "center" }}>
           <Icon name="refresh" color={t.warn} size={16} />
           <Text style={{ color: t.warn, fontSize: type.body, fontWeight: "600", marginLeft: 8 }}>Retry now</Text>
@@ -86,7 +87,7 @@ function SetupCard({ setup, goTab, t }: { setup: NonNullable<TodayData["setup"]>
         <View style={{ marginTop: 12 }}><Bar pct={(n / 4) * 100} color={t.accent} /></View>
       </View>
       {rows.map((r) => (
-        <Pressable key={r.title} disabled={r.done || !r.go} onPress={() => r.go && goTab(r.go)} accessibilityRole="button" accessibilityLabel={`${r.title}${r.done ? ", done" : ""}`}
+        <Pressable hitSlop={HIT} key={r.title} disabled={r.done || !r.go} onPress={() => r.go && goTab(r.go)} accessibilityRole="button" accessibilityLabel={`${r.title}${r.done ? ", done" : ""}`}
           style={{ flexDirection: "row", alignItems: "center", minHeight: 64, paddingHorizontal: 16, borderTopWidth: 1, borderColor: t.line }}>
           <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", marginRight: 14,
             backgroundColor: r.done ? t.accent : "transparent", borderWidth: r.done ? 0 : 1, borderStyle: "dashed", borderColor: t.faint }}>
@@ -105,7 +106,7 @@ function SetupCard({ setup, goTab, t }: { setup: NonNullable<TodayData["setup"]>
 
 export default function Today() {
   const t = useTheme();
-  const { data, loadedAt, loading, refreshing, failed, error, stale, nextIn, reload, retryNow } = useToday();
+  const { data, loadedAt, loading, refreshing, failed, error, stale, nextIn, reload, pull, retryNow } = useToday();
   const act = useAct();
   const nav = useNav();
   const [msg, setMsg] = useState<string | null>(null);
@@ -156,34 +157,36 @@ export default function Today() {
   const later = upcoming.slice(1);
 
   const rowRight = (task: TaskView) => (
-    <Text style={{ color: task.overdue ? t.warn : t.sub, fontFamily: task.overdue && !/\d/.test(task.dueShort) ? undefined : mono, fontSize: type.body }}>{task.dueShort}</Text>
+    <Text style={{ color: task.overdue ? t.warn : t.faint, fontFamily: task.overdue && !/\d/.test(task.dueShort) ? undefined : mono, fontSize: 12, textAlign: "right" }}>{task.dueShort}</Text>
   );
   const taskRow = (task: TaskView, last: boolean) => (
-    <View key={task.id} style={{ flexDirection: "row", alignItems: "center", minHeight: 56, borderBottomWidth: last ? 0 : 1, borderColor: t.divider }}>
+    <View key={task.id} style={{ flexDirection: "row", alignItems: "center", minHeight: 52, borderBottomWidth: last ? 0 : 1, borderColor: t.divider }}>
       <Pressable onPress={() => toggleTask(task)} accessibilityRole="checkbox" accessibilityState={{ checked: task.done }} accessibilityLabel={`${task.done ? "Reopen" : "Complete"} ${task.title}`}
         style={{ width: MIN_TAP, height: MIN_TAP, justifyContent: "center" }}>
-        <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: task.done ? t.ok : offline ? t.faint : task.overdue ? t.warn : priorityColor(t, task.priority),
-          backgroundColor: task.done ? t.ok : "transparent", alignItems: "center", justifyContent: "center" }}>
-          {task.done ? <Icon name="check" color={t.onAccent} size={16} /> : null}
+        <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: task.done ? 0 : 2, borderColor: offline ? t.faint : task.overdue ? t.warn : priorityColor(t, task.priority),
+          backgroundColor: task.done ? t.seg : "transparent", alignItems: "center", justifyContent: "center" }}>
+          {task.done ? <Icon name="check" color={t.sub} size={12} /> : null}
         </View>
       </Pressable>
-      <Text numberOfLines={1} style={{ flex: 1, color: task.done ? t.faint : t.text, fontSize: 17, textDecorationLine: task.done ? "line-through" : "none", marginRight: 12 }}>{task.title}</Text>
+      <Text numberOfLines={1} style={{ flex: 1, color: task.done ? t.faint : t.text, fontSize: 16, fontWeight: "500", textDecorationLine: task.done ? "line-through" : "none", marginRight: 12 }}>{task.title}</Text>
       {rowRight(task)}
     </View>
   );
 
   const habits = data ? data.habits.filter((h) => h.scheduledToday) : [];
   // Offline the design shows only today's list: no overdue row, chips, Growth or goals.
-  const openTasks = data ? (offline ? data.todayTasks : [...data.overdue, ...data.todayTasks]) : [];
+  const allToday = data ? (offline ? data.todayTasks : [...data.overdue, ...data.todayTasks]) : [];
+  const openTasks = allToday.filter((x) => !x.done).slice(0, 4);
+  const doneCount = allToday.filter((x) => x.done).length;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 120 }} keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginTop: 6 }}>{data ? dateLine(data.today) : ""}</Text>
-            <Text accessibilityRole="header" style={{ color: t.text, fontSize: 28, fontWeight: "700", letterSpacing: -0.4, marginTop: 4 }}>
+            <Text accessibilityRole="header" style={{ color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3, marginTop: 4 }}>
               {data ? `${empty ? "Welcome" : data.greeting}, ${data.name}` : "Dashboard"}
             </Text>
           </View>
@@ -199,10 +202,7 @@ export default function Today() {
 
         <Banner failed={failed} loadedAt={loadedAt} nextIn={nextIn} hasData={!!data} onRetry={retryNow} t={t} />
         {error && !failed ? (
-          <Pressable onPress={retryNow} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 16 }}>
-            <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
-            <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
-          </Pressable>
+          <ErrorBanner title="Couldn't load today" text={error} onRetry={retryNow} />
         ) : null}
         {msg ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: type.small, marginTop: 12 }}>{msg}</Text> : null}
 
@@ -262,10 +262,16 @@ export default function Today() {
               </>
             ) : (
               <>
-                <Heading title="Today" note={`${data.todayTasks.length}${data.overdue.length ? ` + ${data.overdue.length} overdue` : ""}`} link="See all" onLink={() => nav.goTab("tasks")} />
-                {openTasks.length ? openTasks.map((task, i) => taskRow(task, i === openTasks.length - 1)) : (
+                <Heading title="Today" note={`${data.todayTasks.filter((x) => !x.done).length}${data.overdue.length ? ` + ${data.overdue.length} overdue` : ""}`} link="See all" onLink={() => nav.goTab("tasks")} />
+                {openTasks.length ? openTasks.map((task, i) => taskRow(task, i === openTasks.length - 1 && !doneCount)) : (
                   <Text style={{ color: t.sub, fontSize: type.body, paddingVertical: 12 }}>Nothing due today.</Text>
                 )}
+                {doneCount ? (
+                  <Pressable onPress={() => nav.goTab("tasks")} accessibilityRole="button" accessibilityLabel={`${doneCount} done, see tasks`}
+                    style={{ minHeight: 52, justifyContent: "center", borderTopWidth: openTasks.length ? 1 : 0, borderColor: t.divider }}>
+                    <Text style={{ color: t.sub, fontSize: 13 }}>{doneCount} done</Text>
+                  </Pressable>
+                ) : null}
 
                 <Heading title="Habits" link="Tracker" onLink={() => nav.goTab("habits")} />
                 {habits.length ? (
@@ -281,12 +287,12 @@ export default function Today() {
                       </Pressable>
                     ))}
                   </View>
-                ) : <Text style={{ color: t.sub, fontSize: type.body }}>No habits today.</Text>}
+                ) : <Empty icon="tracker" text="No habits yet" hint="Small things you repeat. Start with one." action={{ label: "Add a habit", onPress: () => nav.goTab("habits") }} />}
 
                 {data.goals.length && !offline ? (
                   <>
                     <Heading title="Goals" link="All" onLink={() => nav.goTab("goals")} />
-                    {data.goals.slice(0, 4).map((g) => (
+                    {data.goals.slice(0, 3).map((g) => (
                       <Pressable key={g.id} onPress={() => nav.push({ name: "goal", id: g.id })} accessibilityRole="button" accessibilityLabel={`${g.title}, ${Math.round(g.pct)} percent`}
                         style={{ paddingVertical: 10 }}>
                         <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 8 }}>
