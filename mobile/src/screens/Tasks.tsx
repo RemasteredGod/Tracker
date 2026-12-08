@@ -1,5 +1,5 @@
 import { ComponentRef, useEffect, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from "react-native";
 import { Text, TextInput } from "../ui/Text";
 import { listTags, parseTask, queryTasks, quickAdd, setDone, type ParsedTaskPreview, type TaskRow } from "../api";
 import { useAct, useLoad } from "../hooks";
@@ -48,6 +48,7 @@ function Label({ text, count, color }: { text: string; count?: string; color: st
 
 export default function Tasks() {
   const t = useTheme();
+  const winW = useWindowDimensions().width;
   const act = useAct();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [tab, setTab] = useState<Tab>("today");
@@ -118,7 +119,7 @@ export default function Tasks() {
     body = (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 16, marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
         {cols.map((c) => (
-          <View key={c.title} style={{ width: 280, marginRight: 12 }}>
+          <View key={c.title} style={{ width: Math.min(280, winW - 124), marginRight: 12 }}>
             <Text style={{ color: t.faint, fontFamily: mono, fontSize: 11, fontWeight: "500", letterSpacing: 0.8, marginBottom: 8 }}>{c.title.toUpperCase()}  {c.rows.length}</Text>
             {c.rows.map((r) => {
               const meta = [r.due_date ? dayLabel(r.due_date) : null, ...(r.tags ?? []).map((x) => `#${x}`)].filter(Boolean);

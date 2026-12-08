@@ -160,7 +160,7 @@ export default function Today() {
     <Text style={{ color: task.overdue ? t.warn : t.faint, fontFamily: task.overdue && !/\d/.test(task.dueShort) ? undefined : mono, fontSize: 12, textAlign: "right" }}>{task.dueShort}</Text>
   );
   const taskRow = (task: TaskView, last: boolean) => (
-    <View key={task.id} style={{ flexDirection: "row", alignItems: "center", minHeight: 52, borderBottomWidth: last ? 0 : 1, borderColor: t.divider }}>
+    <View key={task.id} style={{ flexDirection: "row", alignItems: "center", minHeight: 52, paddingRight: 56, borderBottomWidth: last ? 0 : 1, borderColor: t.divider }}>
       <Pressable onPress={() => toggleTask(task)} accessibilityRole="checkbox" accessibilityState={{ checked: task.done }} accessibilityLabel={`${task.done ? "Reopen" : "Complete"} ${task.title}`}
         style={{ width: MIN_TAP, height: MIN_TAP, justifyContent: "center" }}>
         <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: task.done ? 0 : 2, borderColor: offline ? t.faint : task.overdue ? t.warn : priorityColor(t, task.priority),

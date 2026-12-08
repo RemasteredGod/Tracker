@@ -108,13 +108,13 @@ export default function Goals() {
         </Pressable>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8, marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8, marginHorizontal: -20 }} contentContainerStyle={{ paddingLeft: 20, paddingRight: 28 }}>
         {FRAMES.map((f) => {
           const on = frame === f.v;
           return (
             <Pressable hitSlop={HIT} key={f.v} onPress={() => setFrame(f.v)} accessibilityRole="button" accessibilityState={{ selected: on }}
-              style={{ height: 32, paddingHorizontal: 14, borderRadius: 16, marginRight: 8, justifyContent: "center", backgroundColor: on ? t.text : "transparent", borderWidth: on ? 0 : 1, borderColor: t.line }}>
-              <Text numberOfLines={1} style={{ color: on ? t.bg : t.sub, fontSize: 14, fontWeight: "500" }}>{f.label}</Text>
+              style={{ height: 32, paddingHorizontal: 11, borderRadius: 16, marginRight: 6, justifyContent: "center", backgroundColor: on ? t.text : "transparent", borderWidth: on ? 0 : 1, borderColor: t.line }}>
+              <Text numberOfLines={1} style={{ color: on ? t.bg : t.sub, fontSize: 13, fontWeight: "500" }}>{f.label}</Text>
             </Pressable>
           );
         })}

@@ -173,7 +173,7 @@ export default function Calendar() {
           {timed.map((it) => {
             const len = Math.max(30, (it.endMin ?? (it.startMin ?? 0) + 30) - (it.startMin ?? 0));
             return (
-              <View key={it.key} style={{ position: "absolute", left: 70, right: 0, top: y(it.startMin ?? 0), height: Math.max(28, (len / 60) * HOUR_PX - 2),
+              <View key={it.key} style={{ position: "absolute", left: 70, right: 0, top: y(it.startMin ?? 0), height: Math.max(48, (len / 60) * HOUR_PX - 2),
                 backgroundColor: it.kind === "event" ? t.infoSoft : t.accentSoft, borderLeftWidth: 3, borderLeftColor: color(it), borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
                 <Text numberOfLines={1} style={{ color: t.text, fontSize: type.small, textDecorationLine: it.done ? "line-through" : "none" }}>{it.title}</Text>
               </View>
@@ -198,7 +198,7 @@ export default function Calendar() {
       body = (
         <View style={{ flexDirection: "row", marginTop: 8 }}>
           <View style={{ width: 46 }}>
-            <View style={{ height: 44 + rows * 26 }} />
+            <View style={{ height: 44 + rows * 38 }} />
             <View style={{ height: hours.length * HOUR_PX }}>
               {hours.map((h) => <Text key={h} style={{ position: "absolute", top: (h - DAY_START) * HOUR_PX - 8, color: t.faint, fontFamily: mono, fontSize: type.tiny }}>{hhmm(h * 60)}</Text>)}
             </View>
@@ -215,7 +215,7 @@ export default function Calendar() {
                   </Pressable>
                   {Array.from({ length: rows }, (_, ri) => {
                     const it = allDay[ci][ri];
-                    return <View key={ri} style={{ height: 26, paddingHorizontal: 3 }}>{it ? <View style={{ flex: 1, borderRadius: 6, backgroundColor: it.kind === "event" ? t.infoSoft : t.accentSoft, justifyContent: "center", paddingHorizontal: 6 }}><Text numberOfLines={1} style={{ color: t.text, fontSize: type.tiny }}>{it.title}</Text></View> : null}</View>;
+                    return <View key={ri} style={{ height: 38, paddingHorizontal: 3 }}>{it ? <View style={{ flex: 1, borderRadius: 6, backgroundColor: it.kind === "event" ? t.infoSoft : t.accentSoft, justifyContent: "center", paddingHorizontal: 6 }}><Text numberOfLines={2} ellipsizeMode="tail" style={{ color: t.text, fontSize: type.tiny }}>{it.title}</Text></View> : null}</View>;
                   })}
                   <View style={{ height: hours.length * HOUR_PX }}>
                     {hours.map((h) => <View key={h} style={{ position: "absolute", top: (h - DAY_START) * HOUR_PX, left: 0, right: 0, height: 1, backgroundColor: t.divider }} />)}
@@ -223,9 +223,10 @@ export default function Calendar() {
                       const len = Math.max(30, (it.endMin ?? (it.startMin ?? 0) + 30) - (it.startMin ?? 0));
                       return (
                         <Pressable key={it.key} onPress={() => { setSel(d); setView("day"); }} accessibilityRole="button" accessibilityLabel={`${it.title}, ${hhmm(it.startMin ?? 0)}`}
-                          style={{ position: "absolute", left: 3, right: 3, top: y(it.startMin ?? 0), height: Math.max(28, (len / 60) * HOUR_PX - 2), backgroundColor: it.kind === "event" ? t.infoSoft : t.accentSoft,
+                          style={{ position: "absolute", left: 3, right: 3, top: y(it.startMin ?? 0), height: Math.max(48, (len / 60) * HOUR_PX - 2), backgroundColor: it.kind === "event" ? t.infoSoft : t.accentSoft,
                             borderLeftWidth: 3, borderLeftColor: color(it), borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, overflow: "hidden" }}>
-                          <Text numberOfLines={2} style={{ color: t.text, fontSize: type.tiny, textDecorationLine: it.done ? "line-through" : "none" }}>{it.title}</Text>
+                          <Text numberOfLines={2} ellipsizeMode="tail" style={{ color: t.text, fontSize: type.tiny, textDecorationLine: it.done ? "line-through" : "none" }}>{it.title}</Text>
+                          <Text numberOfLines={1} style={{ color: t.faint, fontFamily: mono, fontSize: 10, marginTop: 1 }}>{hhmm(it.startMin ?? 0)}</Text>
                         </Pressable>
                       );
                     })}
