@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
-import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, ToastAndroid, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, ToastAndroid, View } from "react-native";
+import { Text } from "./Text";
 import { MIN_TAP, type, useTheme } from "../theme";
 
 /** Short confirmation message at the bottom of the screen (Android). */

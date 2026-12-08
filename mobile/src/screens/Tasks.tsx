@@ -1,5 +1,6 @@
 import { ComponentRef, useEffect, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Text, TextInput } from "../ui/Text";
 import { listTags, parseTask, queryTasks, quickAdd, setDone, type ParsedTaskPreview, type TaskRow } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { MIN_TAP, mono, type, useTheme } from "../theme";
@@ -196,7 +197,7 @@ export default function Tasks() {
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 56 }}>
-        <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: 32, fontWeight: "700", letterSpacing: -0.5 }}>Tasks</Text>
+        <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>Tasks</Text>
         {iconBtn("search", "Search tasks", search !== null, () => setSearch((s) => (s === null ? "" : null)))}
         {iconBtn("filter", "Filter by tag", !!tag, () => setFilter({ draft: tag ?? "" }))}
       </View>

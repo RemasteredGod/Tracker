@@ -1,7 +1,8 @@
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { ReactNode, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Modal, Pressable, ScrollView, View } from "react-native";
+import { Text } from "../ui/Text";
 import { API_URL, AuthError, clearSession, fetchExport, getCalendar, listGoals, listTags, refreshCalendar } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { wipeExportFiles } from "../exports";
@@ -79,7 +80,7 @@ export function Settings() {
       file.create();
       file.write(out.text);
       if (!(await Sharing.isAvailableAsync())) { setSyncMsg("Sharing is not available on this device."); return; }
-      await Sharing.shareAsync(file.uri, { mimeType: format === "csv" ? "text/csv" : "application/json", dialogTitle: "Export Tracker data" });
+      await Sharing.shareAsync(file.uri, { mimeType: format === "csv" ? "text/csv" : "application/json", dialogTitle: "Export Reachify data" });
     } catch (e) {
       if (e instanceof AuthError) { signOut(); return; }
       setSyncMsg(e instanceof Error ? e.message : "Export failed");
@@ -94,7 +95,7 @@ export function Settings() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48 }}>
-      <Text accessibilityRole="header" style={{ color: t.text, fontSize: 32, fontWeight: "700", letterSpacing: -0.5, marginTop: 8 }}>Settings</Text>
+      <Text accessibilityRole="header" style={{ color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3, marginTop: 8 }}>Settings</Text>
 
       <Label text="APPEARANCE" />
       <Card>
@@ -181,7 +182,7 @@ export function Settings() {
         <Pressable style={{ flex: 1, backgroundColor: "#00000088", justifyContent: "flex-end" }} onPress={() => setLists(false)} accessibilityLabel="Close">
           <Pressable style={{ backgroundColor: t.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "75%", paddingBottom: 24 }}>
             <ScrollView contentContainerStyle={{ padding: 20 }}>
-              <Text style={{ color: t.text, fontSize: 20, fontWeight: "700" }}>Tags</Text>
+              <Text style={{ color: t.text, fontSize: type.h2, fontWeight: "600" }}>Tags</Text>
               {(tags.data ?? []).length === 0 ? <Text style={{ color: t.sub, fontSize: type.body, marginTop: 8 }}>No tags on open tasks.</Text> : (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 10 }}>
                   {(tags.data ?? []).map((x) => (
@@ -191,7 +192,7 @@ export function Settings() {
                   ))}
                 </View>
               )}
-              <Text style={{ color: t.text, fontSize: 20, fontWeight: "700", marginTop: 20 }}>Goal categories</Text>
+              <Text style={{ color: t.text, fontSize: type.h2, fontWeight: "600", marginTop: 20 }}>Goal categories</Text>
               {categories.length === 0 ? <Text style={{ color: t.sub, fontSize: type.body, marginTop: 8 }}>No goals yet.</Text> : (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 10 }}>
                   {categories.map((x) => (

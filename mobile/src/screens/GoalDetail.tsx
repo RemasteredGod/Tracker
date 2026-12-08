@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Text, TextInput } from "../ui/Text";
 import { addMilestone, deleteGoal, deleteMilestone, getGoalDetail, setMilestone, updateGoal, type GoalDetailData } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { useNav } from "../nav";
@@ -203,7 +204,7 @@ export function GoalDetail({ id }: { id: string }) {
               <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: t.accentSoft, borderWidth: 1, borderColor: t.accent + "88", borderRadius: 16, padding: 16, marginTop: 8 }}>
                 <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", marginRight: 14 }}><Icon name="check" color={t.onAccent} size={24} /></View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: t.accent, fontSize: 20, fontWeight: "700" }}>Goal completed</Text>
+                  <Text style={{ color: t.accent, fontSize: type.h2, fontWeight: "600" }}>Goal completed</Text>
                   {completedDay ? (
                     <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginTop: 2 }}>
                       {dm(completedDay)}{early !== null ? ` \u00b7 ${early >= 0 ? `${early} days before target` : `${-early} days after target`}` : ""}
@@ -238,7 +239,7 @@ export function GoalDetail({ id }: { id: string }) {
                   ))}
                 </View>
                 <View style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 18, padding: 18, marginTop: 20 }}>
-                  <Text style={{ color: t.text, fontSize: 20, fontWeight: "700" }}>Reflection</Text>
+                  <Text style={{ color: t.text, fontSize: type.h2, fontWeight: "600" }}>Reflection</Text>
                   {g.reflection && reflect === null ? (
                     <>
                       <Text style={{ color: t.text, fontSize: type.body, lineHeight: 24, marginTop: 8 }}>{g.reflection}</Text>

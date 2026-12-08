@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Text } from "../ui/Text";
 import { quickAdd, setDone, setHabit, type AgendaItem, type TaskView, type TodayData } from "../api";
 import { useAct } from "../hooks";
 import { useNav } from "../nav";
@@ -183,7 +184,7 @@ export default function Today() {
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginTop: 6 }}>{data ? dateLine(data.today) : ""}</Text>
-            <Text accessibilityRole="header" style={{ color: t.text, fontSize: 28, fontWeight: "700", letterSpacing: -0.4, marginTop: 4 }}>
+            <Text accessibilityRole="header" style={{ color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3, marginTop: 4 }}>
               {data ? `${empty ? "Welcome" : data.greeting}, ${data.name}` : "Dashboard"}
             </Text>
           </View>

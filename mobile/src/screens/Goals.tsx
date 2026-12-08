@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Text } from "../ui/Text";
 import { createGoal, deleteGoal, getGoal, listGoals, updateGoal, type GoalRaw } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { useNav } from "../nav";
@@ -100,7 +101,7 @@ export default function Goals() {
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 64 }}>
-        <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: 32, fontWeight: "700", letterSpacing: -0.5 }}>Goals</Text>
+        <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>Goals</Text>
         <Pressable onPress={() => setForm({ id: null })} accessibilityRole="button" accessibilityLabel="New goal"
           style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}>
           <Icon name="plus" color={t.onAccent} size={24} />

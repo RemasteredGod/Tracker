@@ -1,5 +1,6 @@
 import { ComponentRef, useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
+import { Text, TextInput } from "../ui/Text";
 import { ApiError, login } from "../api";
 import { MIN_TAP, mono, type, useTheme } from "../theme";
 import { Icon } from "../ui/kit";
@@ -58,7 +59,7 @@ export function Login({ onDone }: { onDone: () => void }) {
         <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", marginBottom: 28 }}>
           <Icon name="check" color={t.onAccent} size={24} />
         </View>
-        <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: "700", color: t.text, letterSpacing: -0.4 }}>Sign in to Tracker</Text>
+        <Text accessibilityRole="header" style={{ fontSize: type.title, fontWeight: "700", color: t.text, letterSpacing: -0.3 }}>Sign in to Reachify</Text>
         <Text style={{ color: t.sub, fontSize: type.body, marginTop: 8 }}>Your tasks, calendar and goals on every device.</Text>
 
         {error ? (

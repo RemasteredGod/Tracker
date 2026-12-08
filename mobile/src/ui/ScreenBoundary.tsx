@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "./Text";
 import { useTheme } from "../theme";
 
 function Card({ onRetry }: { onRetry: () => void }) {

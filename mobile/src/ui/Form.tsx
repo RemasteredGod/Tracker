@@ -1,5 +1,6 @@
-﻿import { ReactNode } from "react";
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, TextInputProps, View } from "react-native";
+import { ReactNode } from "react";
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, TextInputProps, View } from "react-native";
+import { Text, TextInput } from "./Text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MIN_TAP, type, useTheme } from "../theme";
 import { Btn } from "./kit";

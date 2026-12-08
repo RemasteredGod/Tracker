@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Text } from "../ui/Text";
 import { getCalendar, type CalendarItem } from "../api";
 import { useLoad } from "../hooks";
 import { usePrefs } from "../prefs";
@@ -226,7 +227,7 @@ export default function Calendar() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         <View style={{ flexDirection: "row", alignItems: "center", minHeight: 56 }}>
-          <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: 32, fontWeight: "700", letterSpacing: -0.5 }}>
+          <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>
             {MONTHS[dm.getMonth()]} <Text style={{ color: t.sub }}>{dm.getFullYear()}</Text>
           </Text>
           <Pressable onPress={() => setSel(monthGrid ? addMonths(sel, -1) : addDays(sel, -7))} accessibilityRole="button" accessibilityLabel={monthGrid ? "Previous month" : "Previous week"} style={{ width: 40, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.sub, fontSize: 24 }}>{"\u2039"}</Text></Pressable>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Text, TextInput } from "../ui/Text";
 import { getGrowth, saveReflection, type GrowthRange } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { mono, type, useTheme } from "../theme";

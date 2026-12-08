@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { Animated, PanResponder, Pressable, Text, View } from "react-native";
+import { Animated, PanResponder, Pressable, View } from "react-native";
+import { Text } from "./Text";
 import type { TaskRow } from "../api";
 import { MIN_TAP, mono, priorityColor, type, useTheme } from "../theme";
 import { Icon } from "./kit";

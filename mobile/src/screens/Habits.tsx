@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Alert, Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
+import { Text } from "../ui/Text";
 import { createHabit, deleteHabit, getTracker, listHabits, setHabit, updateHabit, type HabitRaw } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { MIN_TAP, mono, type, useTheme } from "../theme";
@@ -83,7 +84,7 @@ export default function Habits() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 64 }}>
         <View style={{ flex: 1 }}>
-          <Text accessibilityRole="header" style={{ color: t.text, fontSize: 32, fontWeight: "700", letterSpacing: -0.5 }}>Tracker</Text>
+          <Text accessibilityRole="header" style={{ color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>Tracker</Text>
           {sub ? <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginTop: 2 }}>{sub}</Text> : null}
         </View>
         <Pressable onPress={() => setForm({ habit: null })} accessibilityRole="button" accessibilityLabel="Add a habit"
@@ -127,7 +128,7 @@ export default function Habits() {
 
           <View style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 18, padding: 16, marginTop: 28 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-              <Text style={{ color: t.text, fontSize: 20, fontWeight: "700" }}>All habits</Text>
+              <Text style={{ color: t.text, fontSize: type.h2, fontWeight: "600" }}>All habits</Text>
               <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small }}>last 20 weeks</Text>
             </View>
             <View accessible accessibilityLabel={`Heatmap of the last 20 weeks. ${data.weekPct} percent this week, ${data.monthPct} percent this month.`} style={{ marginTop: 16 }}>
