@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { useNav } from "../nav";
 import { MIN_TAP, type, useTheme } from "../theme";
-import { Empty, Icon } from "../ui/kit";
+import { Icon } from "../ui/kit";
 
 /** Header with a back link, used by screens pushed over the tabs. */
 export function PushedHeader({ title, back = "Dashboard" }: { title?: string; back?: string }) {
@@ -18,15 +18,3 @@ export function PushedHeader({ title, back = "Dashboard" }: { title?: string; ba
     </View>
   );
 }
-
-function Placeholder({ title, back, text }: { title: string; back?: string; text: string }) {
-  const t = useTheme();
-  return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <PushedHeader title={title} back={back} />
-      <Empty text={text} hint="Coming in a later step." icon="today" />
-    </View>
-  );
-}
-
-export const Growth = () => <Placeholder title="Growth" text="Growth is not built yet" />;
