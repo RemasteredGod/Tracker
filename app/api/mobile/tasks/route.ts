@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { DEFAULT_FMT } from "@/lib/dates";
+import { appTimeZone, DEFAULT_FMT, zoned, zonedMidnight } from "@/lib/dates";
 import { bad, mobileGuard, readJson } from "@/lib/mobile-api";
 import { db, must } from "@/lib/supabase";
 import { TASK_COLS } from "@/lib/tasks";
@@ -8,14 +8,32 @@ import type { TaskRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-/** Top-level tasks. ?status=open (default) | done | all. Capped at 300. */
+/**
+ * Top-level tasks, capped at 300. Query:
+ *  status = open (default) | done | all
+ *  view   = today | overdue | upcoming | done_today (done_today = done since local midnight)
+ *  from, to = YYYY-MM-DD inclusive due-date range
+ *  tag    = only tasks carrying this tag
+ */
 export async function GET(req: Request) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
-  const status = new URL(req.url).searchParams.get("status") ?? "open";
+  const p = new URL(req.url).searchParams;
+  const view = p.get("view");
+  const status = view === "done_today" ? "done" : (p.get("status") ?? "open");
+  const tz = appTimeZone();
+  const today = zoned(new Date(), tz).iso;
   let q = db().from("tasks").select(TASK_COLS).is("parent_id", null);
   if (status === "open") q = q.neq("status", "done");
   else if (status === "done") q = q.eq("status", "done");
+  if (view === "today") q = q.eq("due_date", today);
+  else if (view === "overdue") q = q.neq("status", "done").lt("due_date", today);
+  else if (view === "upcoming") q = q.gt("due_date", today);
+  else if (view === "done_today") q = q.gte("completed_at", zonedMidnight(today, tz).toISOString());
+  const from = p.get("from"), to = p.get("to"), tag = p.get("tag");
+  if (from) { if (!isDate(from)) return bad("Bad from date."); q = q.gte("due_date", from); }
+  if (to) { if (!isDate(to)) return bad("Bad to date."); q = q.lte("due_date", to); }
+  if (tag) q = q.contains("tags", [tag.slice(0, 40)]);
   q = status === "done"
     ? q.order("completed_at", { ascending: false, nullsFirst: false })
     : q.order("due_date", { ascending: true, nullsFirst: false });
