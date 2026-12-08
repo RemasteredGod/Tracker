@@ -32,7 +32,10 @@ export function cleanGoal(b: Record<string, unknown>, requireTitle: boolean): Re
   if (typeof b.status === "string" && STATUSES.includes(b.status)) out.status = b.status;
   if (b.target_date === null || (typeof b.target_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.target_date))) out.target_date = b.target_date;
   if (b.target_value === null || (typeof b.target_value === "number" && Number.isFinite(b.target_value))) out.target_value = b.target_value;
-  if (typeof b.current_value === "number" && Number.isFinite(b.current_value)) out.current_value = b.current_value;
+  // Zero or more, and not absurd: the update sheet cannot go below 0 either.
+  if (typeof b.current_value === "number" && Number.isFinite(b.current_value) && b.current_value >= 0 && b.current_value <= 1e12) out.current_value = b.current_value;
   if (b.unit === null || typeof b.unit === "string") out.unit = typeof b.unit === "string" ? b.unit.trim().slice(0, 20) || null : null;
+  if (b.reflection === null || typeof b.reflection === "string") out.reflection = typeof b.reflection === "string" ? b.reflection.trim().slice(0, 2000) || null : null;
+  if (b.started_at === null || (typeof b.started_at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.started_at))) out.started_at = b.started_at;
   return out;
 }

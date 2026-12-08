@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { DEFAULT_FMT } from "@/lib/dates";
+import { appTimeZone, DEFAULT_FMT, zoned, zonedMidnight } from "@/lib/dates";
 import { bad, mobileGuard, readJson } from "@/lib/mobile-api";
+import { describeRule } from "@/lib/recurrence";
 import { db, must } from "@/lib/supabase";
 import { TASK_COLS } from "@/lib/tasks";
 import { createTaskRow, isDate, isTime, quickAddRow, PRIORITIES } from "@/lib/task-ops";
@@ -8,19 +9,66 @@ import type { TaskRow } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-/** Top-level tasks. ?status=open (default) | done | all. Capped at 300. */
+/**
+ * Top-level tasks, capped at 300. Query:
+ *  status = open (default) | done | all
+ *  view   = today | overdue | upcoming | done_today (done_today = done since local midnight)
+ *  from, to = YYYY-MM-DD inclusive due-date range
+ *  tag    = only tasks carrying this tag
+ */
 export async function GET(req: Request) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
-  const status = new URL(req.url).searchParams.get("status") ?? "open";
+  const p = new URL(req.url).searchParams;
+  const view = p.get("view");
+  const status = view === "done_today" ? "done" : (p.get("status") ?? "open");
+  const tz = appTimeZone();
+  const today = zoned(new Date(), tz).iso;
   let q = db().from("tasks").select(TASK_COLS).is("parent_id", null);
   if (status === "open") q = q.neq("status", "done");
   else if (status === "done") q = q.eq("status", "done");
+  if (view === "today") q = q.eq("due_date", today);
+  else if (view === "overdue") q = q.neq("status", "done").lt("due_date", today);
+  else if (view === "upcoming") q = q.gt("due_date", today);
+  else if (view === "done_today") q = q.gte("completed_at", zonedMidnight(today, tz).toISOString());
+  const from = p.get("from"), to = p.get("to"), tag = p.get("tag");
+  if (view && !["today", "overdue", "upcoming", "done_today"].includes(view)) return bad("Unknown view.");
+  if (tag && /[,{}"\\]/.test(tag)) return bad("Bad tag.");
+  if (from && to && from > to) return bad("from must not be after to.");
+  if (from) { if (!isDate(from)) return bad("Bad from date."); q = q.gte("due_date", from); }
+  if (to) { if (!isDate(to)) return bad("Bad to date."); q = q.lte("due_date", to); }
+  if (tag) q = q.contains("tags", [tag.slice(0, 40)]);
   q = status === "done"
     ? q.order("completed_at", { ascending: false, nullsFirst: false })
-    : q.order("due_date", { ascending: true, nullsFirst: false });
+    : q.order("due_date", { ascending: true, nullsFirst: false }).order("due_time", { ascending: true, nullsFirst: false });
   const rows = must<TaskRow[]>(await q.limit(300));
-  return NextResponse.json({ tasks: rows });
+
+  // Extras the Tasks screen shows: goal name, subtask progress, repeat label.
+  const sb = db();
+  const goalIds = [...new Set(rows.map((r) => r.goal_id).filter((g): g is string => !!g))];
+  const [goals, subs] = await Promise.all([
+    goalIds.length ? sb.from("goals").select("id,title").in("id", goalIds).then(must<{ id: string; title: string }[]>) : Promise.resolve([]),
+    // Ids go in the URL, so ask in chunks of 100 to stay under gateway URL limits.
+    Promise.all(Array.from({ length: Math.ceil(rows.length / 100) }, (_, i) =>
+      sb.from("tasks").select("parent_id,status").in("parent_id", rows.slice(i * 100, i * 100 + 100).map((r) => r.id)).then(must<{ parent_id: string; status: string }[]>),
+    )).then((parts) => parts.flat()),
+  ]);
+  const goalTitle = new Map(goals.map((g) => [g.id, g.title]));
+  const subCount = new Map<string, { done: number; total: number }>();
+  for (const s of subs) {
+    const c = subCount.get(s.parent_id) ?? { done: 0, total: 0 };
+    c.total++;
+    if (s.status === "done") c.done++;
+    subCount.set(s.parent_id, c);
+  }
+  const tasks = rows.map((r) => ({
+    ...r,
+    goal_title: r.goal_id ? goalTitle.get(r.goal_id) ?? null : null,
+    subtasks: subCount.get(r.id) ?? null,
+    repeat: r.recurrence ? describeRule(r.recurrence, r.due_date) : null,
+  }));
+  // `today` is the server day (APP_TIMEZONE) the views above used, so the phone can label days the same way.
+  return NextResponse.json({ tasks, today });
 }
 
 /**

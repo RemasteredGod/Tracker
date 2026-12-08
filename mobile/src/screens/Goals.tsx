@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { createGoal, deleteGoal, getGoal, listGoals, updateGoal, type GoalRaw } from "../api";
 import { useAct, useLoad } from "../hooks";
-import { useTheme } from "../theme";
+import { useNav } from "../nav";
+import { mono, type, useTheme } from "../theme";
 import { Chips, Field, FormModal } from "../ui/Form";
-import { Bar, Btn, Empty, ErrorBanner, Loading, Screen, Section } from "../ui/kit";
+import { Bar, Icon, Loading, toast } from "../ui/kit";
 
 const TIMEFRAMES = ["weekly", "monthly", "quarterly", "yearly"].map((v) => ({ v, label: v }));
 const STATUSES = ["active", "paused", "completed", "dropped"].map((v) => ({ v, label: v }));
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const num = (s: string) => (s.trim() === "" ? null : Number(s));
 
-function GoalForm({ id, onClose, onSaved }: { id: string | null; onClose: () => void; onSaved: () => void }) {
+export function GoalForm({ id, onClose, onSaved }: { id: string | null; onClose: () => void; onSaved: () => void }) {
   const act = useAct();
   const [g, setG] = useState<Partial<GoalRaw>>({ timeframe: "monthly", status: "active", category: "personal" });
   const [target, setTarget] = useState("");
@@ -42,6 +43,7 @@ function GoalForm({ id, onClose, onSaved }: { id: string | null; onClose: () => 
     const err = await act(() => (id ? updateGoal(id, body) : createGoal({ ...body, title: body.title })));
     setBusy(false);
     if (err) return setError(err);
+    toast("Goal saved");
     onSaved();
     onClose();
   }
@@ -69,30 +71,99 @@ function GoalForm({ id, onClose, onSaved }: { id: string | null; onClose: () => 
   );
 }
 
+type Frame = "all" | "yearly" | "quarterly" | "monthly" | "weekly";
+type StatusFilter = "active" | "paused" | "completed" | "all";
+const FRAMES: { v: Frame; label: string }[] = [{ v: "all", label: "All" }, { v: "yearly", label: "Year" }, { v: "quarterly", label: "Quarter" }, { v: "monthly", label: "Month" }, { v: "weekly", label: "Week" }];
+const STATUS_OPTS: { v: StatusFilter; label: string }[] = [{ v: "active", label: "Active" }, { v: "paused", label: "Paused" }, { v: "completed", label: "Completed" }, { v: "all", label: "All" }];
+const FRAME_NAME: Record<string, string> = { yearly: "Yearly", quarterly: "Quarterly", monthly: "Monthly", weekly: "Weekly" };
+
+/** The line under a goal card: kind and progress, e.g. "Milestones - 3 of 6 done". */
+export function goalDetailLine(g: { type: string; progress: string }): string {
+  if (g.type === "numeric") return `Numeric \u00b7 ${g.progress}`;
+  if (g.type === "tasks") return `Task-linked \u00b7 ${g.progress.replace("linked tasks", "tasks")}`;
+  return `Milestones \u00b7 ${g.progress.replace(" milestones", " done")}`;
+}
+
 export default function Goals() {
   const t = useTheme();
+  const nav = useNav();
   const { data, error, loading, refreshing, reload } = useLoad(listGoals);
   const [form, setForm] = useState<{ id: string | null } | null>(null);
+  const [frame, setFrame] = useState<Frame>("all");
+  const [status, setStatus] = useState<StatusFilter>("active");
+  const [menu, setMenu] = useState(false);
+
+  const count = (s: string) => (data ?? []).filter((g) => g.status === s).length;
+  const shown = (data ?? []).filter((g) => (frame === "all" || g.timeframe === frame) && (status === "all" || g.status === status));
 
   return (
-    <Screen title="Goals" refreshing={refreshing} onRefresh={reload} right={<Btn label="New" onPress={() => setForm({ id: null })} />}>
-      <ErrorBanner text={error} onRetry={reload} />
-      {!data ? (loading ? <Loading /> : null) : (
-        <Section title="Goals" count={data.length}>
-          {data.length === 0 ? <Empty text="No goals yet." /> : data.map((g) => (
-            <Pressable key={g.id} onPress={() => setForm({ id: g.id })} accessibilityRole="button" accessibilityLabel={`Edit ${g.title}`}
-              style={{ padding: 12, borderBottomWidth: 1, borderColor: t.line }}>
-              <Text style={{ color: t.text, fontSize: 16, fontWeight: "600" }}>{g.title}</Text>
-              <Text style={{ color: t.sub, fontSize: 12, marginBottom: 8 }}>
-                {g.category}  ·  {g.timeframe}  ·  {g.status}{g.daysLeft !== null ? `  ·  ${g.daysLeft} days left` : ""}
-              </Text>
-              <View><Bar pct={g.pct} color={g.status === "completed" ? t.ok : t.accent} /></View>
-              <Text style={{ color: t.sub, fontSize: 12, marginTop: 4 }}>{g.progress}{g.target ? `  ·  target ${g.target}` : ""}</Text>
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
+      <View style={{ flexDirection: "row", alignItems: "center", minHeight: 64 }}>
+        <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: 32, fontWeight: "700", letterSpacing: -0.5 }}>Goals</Text>
+        <Pressable onPress={() => setForm({ id: null })} accessibilityRole="button" accessibilityLabel="New goal"
+          style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="plus" color={t.onAccent} size={24} />
+        </Pressable>
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
+        {FRAMES.map((f) => {
+          const on = frame === f.v;
+          return (
+            <Pressable key={f.v} onPress={() => setFrame(f.v)} accessibilityRole="button" accessibilityState={{ selected: on }}
+              style={{ minHeight: 44, paddingHorizontal: 20, borderRadius: 22, marginRight: 10, justifyContent: "center", backgroundColor: on ? t.text : "transparent", borderWidth: on ? 0 : 1, borderColor: t.line }}>
+              <Text style={{ color: on ? t.bg : t.sub, fontSize: type.body, fontWeight: on ? "600" : "400" }}>{f.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 18, minHeight: 40 }}>
+        <Text style={{ color: t.sub, fontSize: type.body, flex: 1 }}>{count("active")} active {"\u00b7"} {count("paused")} paused {"\u00b7"} {count("completed")} completed</Text>
+        <Pressable onPress={() => setMenu((m) => !m)} accessibilityRole="button" accessibilityLabel={`Status filter, ${status}`} style={{ minHeight: 40, justifyContent: "center", paddingLeft: 12 }}>
+          <Text style={{ color: t.text, fontSize: type.body }}>{STATUS_OPTS.find((o) => o.v === status)!.label} {menu ? "\u2303" : "\u2304"}</Text>
+        </Pressable>
+      </View>
+      {menu ? (
+        <View style={{ alignSelf: "flex-end", backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 12, marginTop: 4, overflow: "hidden" }}>
+          {STATUS_OPTS.map((o) => (
+            <Pressable key={o.v} onPress={() => { setStatus(o.v); setMenu(false); }} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 20, justifyContent: "center", backgroundColor: o.v === status ? t.seg : "transparent" }}>
+              <Text style={{ color: t.text, fontSize: type.body }}>{o.label}</Text>
             </Pressable>
           ))}
-        </Section>
-      )}
+        </View>
+      ) : null}
+
+      {error ? (
+        <Pressable onPress={reload} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 12 }}>
+          <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
+          <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
+        </Pressable>
+      ) : null}
+
+      {!data ? (loading ? <Loading /> : null) : shown.length === 0 ? (
+        <Text style={{ color: t.sub, fontSize: type.body, textAlign: "center", marginTop: 56 }}>{data.length === 0 ? "No goals yet. Tap + to set one." : "No goals match this filter."}</Text>
+      ) : shown.map((g) => (
+        <Pressable key={g.id} onPress={() => nav.push({ name: "goal", id: g.id })} onLongPress={() => setForm({ id: g.id })} accessibilityRole="button"
+          accessibilityLabel={`${g.title}, ${Math.round(g.pct)} percent. Long press to edit.`}
+          style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 18, padding: 18, marginTop: 14 }}>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <View style={{ backgroundColor: t.seg, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}>
+              <Text style={{ color: t.sub, fontSize: type.small }}>{g.category.charAt(0).toUpperCase() + g.category.slice(1)}</Text>
+            </View>
+            <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginLeft: 12, flex: 1 }}>{FRAME_NAME[g.timeframe] ?? g.timeframe}</Text>
+            {g.target ? <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small }}>by {g.target.split(" ").slice(0, 2).join(" ")}</Text> : null}
+          </View>
+          <Text style={{ color: t.text, fontSize: 21, fontWeight: "600", marginTop: 14 }}>{g.title}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", marginTop: 12 }}>
+            <View style={{ flex: 1 }}><Bar pct={g.pct} color={g.status === "paused" ? t.faint : t.accent} /></View>
+            <Text style={{ color: t.text, fontFamily: mono, fontSize: type.body, width: 52, textAlign: "right" }}>{Math.round(g.pct)}%</Text>
+          </View>
+          <Text style={{ color: t.sub, fontSize: type.body, marginTop: 14 }}>{goalDetailLine(g)}</Text>
+        </Pressable>
+      ))}
       {form ? <GoalForm id={form.id} onClose={() => setForm(null)} onSaved={reload} /> : null}
-    </Screen>
+    </ScrollView>
   );
 }

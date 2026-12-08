@@ -3,6 +3,7 @@ import { appTimeZone, formatShortDate, formatTimeOfDay, zoned, type DateOrder, t
 import { parseQuickAdd } from "./quickadd";
 import { advanceRule, describeRule, nextDueFrom, sanitizeRule } from "./recurrence";
 import { db, must } from "./supabase";
+import { completeGoalIfDone } from "./goal-complete";
 import type { Recurrence } from "./types";
 
 /*
@@ -31,7 +32,9 @@ export interface TaskPatch {
   reminder_offset?: number | null;
 }
 
-export const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+/** A real calendar date: "2026-02-31" has the right shape but is rejected. */
+export const isDate = (v: unknown): v is string =>
+  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
 /**
  * Stricter than a bare /^\d{2}:\d{2}$/: that accepted "99:99", which Postgres
  * rejected with an error the UI showed as "Something went wrong". An invalid
@@ -137,6 +140,7 @@ export async function setTaskDoneRow(id: string, done: boolean): Promise<{ spawn
     }
     must(await sb.from("tasks").update({ status: "todo", completed_at: null, spawned_next_id: null }).eq("id", id));
   }
+  if (done && task.goal_id) await completeGoalIfDone(task.goal_id);
   return { spawnedDue };
 }
 

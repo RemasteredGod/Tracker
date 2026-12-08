@@ -1,7 +1,7 @@
 import "server-only";
 import { addDays, appTimeZone, diffDays, formatDayMonth, startOfWeek, zoned, zonedMidnight, type ISODate } from "./dates";
 import { isScheduled } from "./habits";
-import { db, must } from "./supabase";
+import { allRows, db, must } from "./supabase";
 import type { HabitRow } from "./types";
 
 export const RANGES = { "7d": 7, "30d": 30, "90d": 90, "1y": 365 } as const;
@@ -57,10 +57,10 @@ export async function loadGrowth(range: RangeKey) {
 
   const sb = db();
   const [tasks, habits, logs, goals, milestones, journal, review] = await Promise.all([
-    sb.from("tasks").select("id,due_date,status,completed_at,goal_id,parent_id")
-      .or(`due_date.gte.${earliest},completed_at.gte.${zonedMidnight(earliest, tz).toISOString()}`).limit(20_000).then(must<Task[]>),
+    allRows<Task>(() => sb.from("tasks").select("id,due_date,status,completed_at,goal_id,parent_id")
+      .or(`due_date.gte.${earliest},completed_at.gte.${zonedMidnight(earliest, tz).toISOString()}`)),
     sb.from("habits").select("id,name,short_name,days,target_per_week,created_at").eq("archived", false).order("sort_order").then(must<HabitRow[]>),
-    sb.from("habit_logs").select("habit_id,date").gte("date", earliest).limit(50_000).then(must<{ habit_id: string; date: string }[]>),
+    allRows<{ habit_id: string; date: string }>(() => sb.from("habit_logs").select("habit_id,date").gte("date", earliest)),
     sb.from("goals").select("id,title,type,target_value,current_value,status").eq("status", "active").then(must<{ id: string; title: string; type: string; target_value: number | null; current_value: number; status: string }[]>),
     sb.from("goal_milestones").select("goal_id,done,done_at").then(must<{ goal_id: string; done: boolean; done_at: string | null }[]>),
     sb.from("journal_entries").select("date,went_well,improve,notes").gte("date", addDays(today, -400)).order("date", { ascending: false }).then(must<{ date: string; went_well: string | null; improve: string | null; notes: string | null }[]>),
@@ -154,7 +154,7 @@ export async function loadGrowth(range: RangeKey) {
     done: weekPlanned.filter((t) => t.status === "done").length,
     planned: weekPlanned.length,
     best: ranked[0] ? `${ranked[0].h.name} · ${ranked[0].c.done}/${ranked[0].c.due}` : "—",
-    worst: ranked.length > 1 ? `${ranked.at(-1)!.h.name} · ${ranked.at(-1)!.c.done}/${ranked.at(-1)!.c.due}` : "—",
+    worst: ranked.length > 1 && ranked.at(-1)!.c.done / ranked.at(-1)!.c.due < ranked[0].c.done / ranked[0].c.due ? `${ranked.at(-1)!.h.name} · ${ranked.at(-1)!.c.done}/${ranked.at(-1)!.c.due}` : "—",
     goal: weekGoals[0] ? `${weekGoals[0].g.title} · +${Math.round(weekGoals[0].d!)}` : "—",
   };
 

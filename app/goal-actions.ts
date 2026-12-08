@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth";
+import { completeGoalIfDone } from "@/lib/goal-complete";
 import { db, must } from "@/lib/supabase";
 
 const TYPES = ["milestone", "numeric", "tasks"] as const;
@@ -94,7 +95,8 @@ export async function addMilestone(goalId: string, title: string): Promise<void>
 
 export async function setMilestoneDone(id: string, done: boolean): Promise<void> {
   await requireSession();
-  must(await db().from("goal_milestones").update({ done, done_at: done ? new Date().toISOString() : null }).eq("id", id));
+  const [row] = must<{ goal_id: string }[]>(await db().from("goal_milestones").update({ done, done_at: done ? new Date().toISOString() : null }).eq("id", id).select("goal_id"));
+  if (done && row) await completeGoalIfDone(row.goal_id);
   refresh();
 }
 
