@@ -5,7 +5,7 @@ import { getCalendar, type CalendarItem } from "../api";
 import { useLoad } from "../hooks";
 import { usePrefs } from "../prefs";
 import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
-import { Loading } from "../ui/kit";
+import { Loading , ErrorBanner } from "../ui/kit";
 
 type View_ = "agenda" | "day" | "week" | "month";
 const VIEWS: { key: View_; label: string }[] = [{ key: "agenda", label: "Agenda" }, { key: "day", label: "Day" }, { key: "week", label: "Week" }, { key: "month", label: "Month" }];
@@ -317,10 +317,7 @@ export default function Calendar() {
         </View>
 
         {error ? (
-          <Pressable onPress={reload} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 14 }}>
-            <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
-            <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Retry</Text>
-          </Pressable>
+          <ErrorBanner title="Couldn't load calendar" text={error} onRetry={reload} />
         ) : null}
         {body}
       </ScrollView>

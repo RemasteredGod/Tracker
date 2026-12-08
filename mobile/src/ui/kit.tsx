@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, ToastAndroid, View } from "react-native";
 import { Text } from "./Text";
 import { Activity, Calendar, Check as CheckIcon, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock, Download, Ellipsis, Eye, EyeOff, Flame, LayoutGrid, ListChecks, ListFilter, Lock, LogOut, Minus, Pause, Pencil, Play, Plus, Repeat, RefreshCw, RotateCcw, Search, Share2, SlidersHorizontal, SquareCheck, Target, Trash2, TriangleAlert, TrendingUp, WifiOff, X } from "lucide-react-native";
@@ -57,32 +57,57 @@ export function Section({ title, count, children }: { title: string; count?: num
   );
 }
 
-export function Empty({ text, hint, icon }: { text: string; hint?: string; icon?: IconName }) {
+export function Empty({ text, hint, icon, action, iconSize = 40, titleSize = 16, iconColor }: {
+  text: string; hint?: string; icon?: IconName; action?: { label: string; onPress: () => void }; iconSize?: number; titleSize?: number; iconColor?: string;
+}) {
   const t = useTheme();
   return (
     <View style={{ padding: 24, alignItems: "center" }}>
-      {icon ? <View style={{ marginBottom: 8, opacity: 0.8 }}><Icon name={icon} color={t.faint} size={28} /></View> : null}
-      <Text style={{ color: t.text, fontSize: type.body, textAlign: "center", fontWeight: "600" }}>{text}</Text>
+      {icon ? <View style={{ marginBottom: 12 }}><Icon name={icon} color={iconColor ?? t.faint} size={iconSize} /></View> : null}
+      <Text style={{ color: t.text, fontSize: titleSize, textAlign: "center", fontWeight: "600" }}>{text}</Text>
       {hint ? <Text style={{ color: t.sub, fontSize: type.small, textAlign: "center", marginTop: 4 }}>{hint}</Text> : null}
+      {action ? (
+        <Pressable onPress={action.onPress} accessibilityRole="button" accessibilityLabel={action.label}
+          style={{ marginTop: 16, height: 44, paddingHorizontal: 20, borderRadius: 10, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: t.onAccent, fontSize: 14, fontWeight: "600" }}>{action.label}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
-export function ErrorBanner({ text, onRetry }: { text: string | null; onRetry?: () => void }) {
+/** Error card: icon, title, the reason, and a Try again button. Without `onRetry` it is a plain alert. */
+export function ErrorBanner({ text, onRetry, title = "Couldn't load" }: { text: string | null; onRetry?: () => void; title?: string }) {
   const t = useTheme();
   if (!text) return null;
   return (
-    <Pressable onPress={onRetry} disabled={!onRetry} accessibilityRole={onRetry ? "button" : "alert"}
-      style={{ backgroundColor: t.card, borderColor: t.danger, borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 12, minHeight: MIN_TAP, justifyContent: "center" }}>
-      <Text style={{ color: t.danger, fontSize: type.small }}>{text}</Text>
-      {onRetry ? <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text> : null}
-    </Pressable>
+    <View accessibilityRole="alert" style={{ backgroundColor: t.card, borderRadius: 14, padding: 16, marginTop: 12, marginBottom: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Icon name="alert" color={t.danger} size={20} />
+        <Text style={{ color: t.text, fontSize: 16, fontWeight: "600", marginLeft: 10, flex: 1 }}>{title}</Text>
+      </View>
+      <Text style={{ color: t.sub, fontSize: 13, marginTop: 8 }}>{text}</Text>
+      {onRetry ? (
+        <Pressable onPress={onRetry} accessibilityRole="button" accessibilityLabel="Try again"
+          style={{ marginTop: 12, height: 40, borderRadius: 10, backgroundColor: t.seg, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: t.text, fontSize: 14, fontWeight: "600" }}>Try again</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
+/** Three grey rows, shown only when a load has taken more than 200 ms, so a quick load shows nothing and nothing flashes. */
 export function Loading() {
   const t = useTheme();
-  return <ActivityIndicator color={t.accent} size="large" style={{ marginTop: 48 }} />;
+  const [show, setShow] = useState(false);
+  useEffect(() => { const id = setTimeout(() => setShow(true), 200); return () => clearTimeout(id); }, []);
+  if (!show) return null;
+  return (
+    <View accessibilityLabel="Loading" accessibilityRole="progressbar" style={{ marginTop: 16 }}>
+      {[0, 1, 2].map((i) => <View key={i} style={{ height: 52, borderRadius: 14, backgroundColor: t.raised, marginBottom: 10, opacity: 1 - i * 0.2 }} />)}
+    </View>
+  );
 }
 
 export function Btn({ label, onPress, kind = "primary", disabled, busy, small }: {

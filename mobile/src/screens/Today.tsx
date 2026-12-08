@@ -7,7 +7,7 @@ import { useNav } from "../nav";
 import { HIT, LIST_BOTTOM, MIN_TAP, mono, priorityColor, type, useTheme, type Theme } from "../theme";
 import { useToday } from "../today-cache";
 import { Field, FormModal } from "../ui/Form";
-import { Bar, Icon, Loading, toast } from "../ui/kit";
+import { Bar, Icon, Loading, toast , ErrorBanner } from "../ui/kit";
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -200,10 +200,7 @@ export default function Today() {
 
         <Banner failed={failed} loadedAt={loadedAt} nextIn={nextIn} hasData={!!data} onRetry={retryNow} t={t} />
         {error && !failed ? (
-          <Pressable onPress={retryNow} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 16 }}>
-            <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
-            <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
-          </Pressable>
+          <ErrorBanner title="Couldn't load today" text={error} onRetry={retryNow} />
         ) : null}
         {msg ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: type.small, marginTop: 12 }}>{msg}</Text> : null}
 

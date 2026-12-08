@@ -5,7 +5,7 @@ import { addMilestone, deleteGoal, deleteMilestone, getGoalDetail, setMilestone,
 import { useAct, useLoad } from "../hooks";
 import { useNav } from "../nav";
 import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme, type Theme } from "../theme";
-import { Bar, Icon, Loading, toast } from "../ui/kit";
+import { Bar, Icon, Loading, toast , ErrorBanner } from "../ui/kit";
 import { GoalForm } from "./Goals";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -201,10 +201,7 @@ export function GoalDetail({ id }: { id: string }) {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         {error ? (
-          <Pressable onPress={reload} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 8 }}>
-            <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
-            <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
-          </Pressable>
+          <ErrorBanner title="Couldn't load goal" text={error} onRetry={reload} />
         ) : null}
         {msg ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: type.small, marginTop: 8 }}>{msg}</Text> : null}
         {!data || !g ? (loading ? <Loading /> : null) : (

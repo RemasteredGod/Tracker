@@ -5,7 +5,7 @@ import { createHabit, deleteHabit, getTracker, listHabits, setHabit, updateHabit
 import { useAct, useLoad } from "../hooks";
 import { LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 import { Chips, Field, FormModal } from "../ui/Form";
-import { Icon, Loading, toast } from "../ui/kit";
+import { Icon, Loading, toast , ErrorBanner } from "../ui/kit";
 
 const DAY_OPTS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, v) => ({ v, label }));
 
@@ -95,10 +95,7 @@ export default function Habits() {
       </View>
 
       {error ? (
-        <Pressable onPress={reload} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 8 }}>
-          <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
-          <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
-        </Pressable>
+        <ErrorBanner title="Couldn't load habits" text={error} onRetry={reload} />
       ) : null}
       {msg ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: type.small, marginTop: 8 }}>{msg}</Text> : null}
 

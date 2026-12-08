@@ -5,7 +5,7 @@ import { listTags, parseTask, queryTasks, quickAdd, setDone, type ParsedTaskPrev
 import { useAct, useLoad } from "../hooks";
 import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 import { Chips, FormModal } from "../ui/Form";
-import { Icon, Loading, toast } from "../ui/kit";
+import { Icon, Loading, toast , ErrorBanner } from "../ui/kit";
 import { dayLabel, SwipeTask } from "../ui/SwipeTask";
 import { TaskEditor } from "../ui/TaskEditor";
 
@@ -239,10 +239,7 @@ export default function Tasks() {
       </View>
 
       {error ? (
-        <Pressable onPress={reload} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 14 }}>
-          <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
-          <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
-        </Pressable>
+        <ErrorBanner title="Couldn't load tasks" text={error} onRetry={reload} />
       ) : null}
       {msg ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: type.small, marginTop: 12 }}>{msg}</Text> : null}
       {body}

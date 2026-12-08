@@ -4,7 +4,7 @@ import { Text, TextInput } from "../ui/Text";
 import { getGrowth, saveReflection, type GrowthRange } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { HIT, LIST_BOTTOM, mono, type, useTheme } from "../theme";
-import { Loading, toast } from "../ui/kit";
+import { Loading, toast , ErrorBanner } from "../ui/kit";
 import { PushedHeader } from "./Pushed";
 
 const RANGES: GrowthRange[] = ["7d", "30d", "90d", "1y"];
@@ -61,10 +61,7 @@ export function Growth() {
         </View>
 
         {error ? (
-          <Pressable onPress={reload} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 14 }}>
-            <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
-            <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
-          </Pressable>
+          <ErrorBanner title="Couldn't load growth" text={error} onRetry={reload} />
         ) : null}
         {!data ? (loading ? <Loading /> : null) : (
           <>

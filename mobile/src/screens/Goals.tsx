@@ -6,7 +6,7 @@ import { useAct, useLoad } from "../hooks";
 import { useNav } from "../nav";
 import { HIT, LIST_BOTTOM, mono, type, useTheme } from "../theme";
 import { Chips, Field, FormModal } from "../ui/Form";
-import { Bar, Icon, Loading, toast } from "../ui/kit";
+import { Bar, Icon, Loading, toast , ErrorBanner } from "../ui/kit";
 
 const TIMEFRAMES = ["weekly", "monthly", "quarterly", "yearly"].map((v) => ({ v, label: v }));
 const STATUSES = ["active", "paused", "completed", "dropped"].map((v) => ({ v, label: v }));
@@ -137,10 +137,7 @@ export default function Goals() {
       ) : null}
 
       {error ? (
-        <Pressable onPress={reload} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 12 }}>
-          <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
-          <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
-        </Pressable>
+        <ErrorBanner title="Couldn't load goals" text={error} onRetry={reload} />
       ) : null}
 
       {!data ? (loading ? <Loading /> : null) : shown.length === 0 ? (
