@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 const safeEqual = (a: string, b: string) =>
   timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 
-/** Mobile sign-in. Same ID/password and same lockout counters as the web login. */
+/** Mobile sign-in. `remember: false` gives a 12 hour token; anything else (or absent, for older apps) gives 30 days. Same ID/password and same lockout counters as the web login. */
 export async function POST(req: Request) {
   const expectedId = process.env.APP_USER_ID;
   const expectedPassword = process.env.APP_PASSWORD;
@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   const locked = await loginLockedFor();
   if (locked) return NextResponse.json({ error: "Too many attempts.", retryAfter: locked }, { status: 429 });
 
-  let body: { id?: unknown; password?: unknown };
+  let body: { id?: unknown; password?: unknown; remember?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -34,5 +34,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Wrong ID or password.", retryAfter: lock }, { status: 401 });
   }
   await clearLoginFailures();
-  return NextResponse.json(await createMobileToken());
+  return NextResponse.json(await createMobileToken(body.remember !== false));
 }

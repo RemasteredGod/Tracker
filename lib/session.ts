@@ -63,15 +63,16 @@ export async function verifySessionToken(token: string | undefined): Promise<boo
  */
 const MOBILE_DAYS = 60 * 60 * 24 * 30;
 
-export async function createMobileToken(): Promise<{ token: string; expiresIn: number }> {
+export async function createMobileToken(remember = true): Promise<{ token: string; expiresIn: number }> {
+  const ttl = remember ? MOBILE_DAYS : TWELVE_HOURS;
   const token = await new SignJWT({ v: await credentialFingerprint() })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject("owner-mobile")
     .setAudience("reachify-mobile")
     .setIssuedAt()
-    .setExpirationTime(Math.floor(Date.now() / 1000) + MOBILE_DAYS)
+    .setExpirationTime(Math.floor(Date.now() / 1000) + ttl)
     .sign(secretKey());
-  return { token, expiresIn: MOBILE_DAYS };
+  return { token, expiresIn: ttl };
 }
 
 export async function verifyMobileToken(authorization: string | null): Promise<boolean> {
