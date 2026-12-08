@@ -48,7 +48,10 @@ export async function GET(req: Request) {
   const goalIds = [...new Set(rows.map((r) => r.goal_id).filter((g): g is string => !!g))];
   const [goals, subs] = await Promise.all([
     goalIds.length ? sb.from("goals").select("id,title").in("id", goalIds).then(must<{ id: string; title: string }[]>) : Promise.resolve([]),
-    rows.length ? sb.from("tasks").select("parent_id,status").in("parent_id", rows.map((r) => r.id)).then(must<{ parent_id: string; status: string }[]>) : Promise.resolve([]),
+    // Ids go in the URL, so ask in chunks of 100 to stay under gateway URL limits.
+    Promise.all(Array.from({ length: Math.ceil(rows.length / 100) }, (_, i) =>
+      sb.from("tasks").select("parent_id,status").in("parent_id", rows.slice(i * 100, i * 100 + 100).map((r) => r.id)).then(must<{ parent_id: string; status: string }[]>),
+    )).then((parts) => parts.flat()),
   ]);
   const goalTitle = new Map(goals.map((g) => [g.id, g.title]));
   const subCount = new Map<string, { done: number; total: number }>();
