@@ -9,6 +9,10 @@ import { Field, FormModal } from "../ui/Form";
 import { Bar, Icon, Loading, toast } from "../ui/kit";
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "Fri, 4 Dec" from "2026-12-04" (the design shows no year). */
+const dateLine = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return `${WD[new Date(y, m - 1, d).getDay()]}, ${d} ${MON[m - 1]}`; };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const inText = (m: number) => (m < 60 ? `in ${m}m` : `in ${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`);
 
@@ -169,7 +173,7 @@ export default function Today() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginTop: 6 }}>{data?.todayLong ?? ""}</Text>
+            <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginTop: 6 }}>{data ? dateLine(data.today) : ""}</Text>
             <Text accessibilityRole="header" style={{ color: t.text, fontSize: 28, fontWeight: "700", letterSpacing: -0.4, marginTop: 4 }}>
               {data ? `${empty ? "Welcome" : data.greeting}, ${data.name}` : "Dashboard"}
             </Text>
