@@ -36,15 +36,19 @@ function Banner({ failed, loadedAt, nextIn, hasData, onRetry, t }: { failed: boo
   const when = d ? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : null;
   return (
     <View accessibilityRole="alert" style={{ backgroundColor: t.warnSoft, borderColor: t.warn + "55", borderWidth: 1, borderRadius: 16, padding: 16, marginTop: 16 }}>
-      <Text style={{ color: t.warn, fontSize: 17, fontWeight: "700" }}>Can{"\u2019"}t reach the server</Text>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Icon name="wifioff" color={t.warn} size={22} />
+        <Text style={{ color: t.warn, fontSize: 17, fontWeight: "700", marginLeft: 12 }}>Can{"\u2019"}t reach the server</Text>
+      </View>
       <Text style={{ color: t.text, fontSize: type.body, marginTop: 4 }}>
         {hasData && when ? `Showing what loaded at ${when}. ` : "Nothing is saved on this device yet. "}Changes won{"\u2019"}t save until you{"\u2019"}re back online.
       </Text>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 }}>
         <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small }}>Next try in {clock(nextIn)}</Text>
         <Pressable onPress={onRetry} accessibilityRole="button" accessibilityLabel="Retry now"
-          style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: t.warn, justifyContent: "center" }}>
-          <Text style={{ color: t.warn, fontSize: type.body, fontWeight: "600" }}>Retry now</Text>
+          style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: t.warn, flexDirection: "row", alignItems: "center" }}>
+          <Icon name="refresh" color={t.warn} size={16} />
+          <Text style={{ color: t.warn, fontSize: type.body, fontWeight: "600", marginLeft: 8 }}>Retry now</Text>
         </Pressable>
       </View>
     </View>
