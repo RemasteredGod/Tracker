@@ -7,7 +7,7 @@ import {
 } from "./dates";
 import { buildGoalView } from "./goals";
 import { buildHabitView, HABIT_HISTORY_DAYS, weekHabitPct } from "./habits";
-import { db, must } from "./supabase";
+import { allRows, db, must } from "./supabase";
 import type {
   AgendaItem, DashboardData, DayAgenda, GoalRow, HabitRow, MonthDay, TaskRow, TaskView,
 } from "./types";
@@ -75,7 +75,7 @@ export async function loadDashboard(): Promise<DashboardData> {
     sb.from("tasks").select(TASK_COLS).is("parent_id", null).neq("status", "done").lt("due_date", today).order("due_date").then(must<TaskRow[]>),
     sb.from("tasks").select("completed_at").eq("status", "done").gte("completed_at", zonedMidnight(weekStart, tz).toISOString()).then(must<{ completed_at: string }[]>),
     sb.from("habits").select("id,name,short_name,days,target_per_week,created_at").eq("archived", false).order("sort_order").order("created_at").then(must<HabitRow[]>),
-    sb.from("habit_logs").select("habit_id,date").gte("date", addDays(today, -HABIT_HISTORY_DAYS)).limit(50_000).then(must<{ habit_id: string; date: string }[]>),
+    allRows<{ habit_id: string; date: string }>(() => sb.from("habit_logs").select("habit_id,date").gte("date", addDays(today, -HABIT_HISTORY_DAYS))),
     sb.from("goals").select("id,title,category,type,target_value,current_value,unit,target_date").eq("status", "active").order("target_date", { ascending: true, nullsFirst: false }).then(must<GoalRow[]>),
     getCalendarEvents(rangeStart, rangeEnd, tz),
   ]);

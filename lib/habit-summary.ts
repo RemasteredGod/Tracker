@@ -1,7 +1,7 @@
 import "server-only";
 import { addDays, appTimeZone, startOfMonth, startOfWeek, WEEKDAYS_SHORT, zoned, type ISODate } from "./dates";
 import { HABIT_HISTORY_DAYS, isScheduled, weekHabitPct } from "./habits";
-import { db, must } from "./supabase";
+import { allRows, db, must } from "./supabase";
 import type { HabitRow } from "./types";
 
 export const HEATMAP_WEEKS = 20;
@@ -75,7 +75,7 @@ export async function loadHabitSummary(): Promise<HabitSummary> {
   const logFrom = addDays(today, -HABIT_HISTORY_DAYS);
   const [habits, logs] = await Promise.all([
     sb.from("habits").select("id,name,short_name,days,target_per_week,created_at").eq("archived", false).order("sort_order").order("created_at").then(must<HabitRow[]>),
-    sb.from("habit_logs").select("habit_id,date").gte("date", logFrom).limit(50_000).then(must<{ habit_id: string; date: string }[]>),
+    allRows<{ habit_id: string; date: string }>(() => sb.from("habit_logs").select("habit_id,date").gte("date", logFrom)),
   ]);
   const byHabit = new Map<string, Set<ISODate>>();
   const perDay = new Map<ISODate, number>();
