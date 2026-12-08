@@ -182,9 +182,9 @@ export default function Today() {
               {data ? `${empty ? "Welcome" : data.greeting}, ${data.name}` : "Dashboard"}
             </Text>
           </View>
-          {!empty ? (
+          {!empty && !offline ? (
             <Pressable onPress={() => nav.push({ name: "growth" })} accessibilityRole="button" accessibilityLabel="Growth"
-              style={{ width: MIN_TAP, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Icon name="growth" color={t.sub} size={22} /></Pressable>
+              style={{ width: MIN_TAP, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Icon name="trend" color={t.sub} size={22} /></Pressable>
           ) : null}
           <Pressable onPress={() => nav.push({ name: "settings" })} accessibilityRole="button" accessibilityLabel="Settings"
             style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.accentSoft, alignItems: "center", justifyContent: "center", marginTop: 4 }}>
