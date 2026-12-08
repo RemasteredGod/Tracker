@@ -162,7 +162,7 @@ export default function Today() {
     <View key={task.id} style={{ flexDirection: "row", alignItems: "center", minHeight: 56, borderBottomWidth: last ? 0 : 1, borderColor: t.divider }}>
       <Pressable onPress={() => toggleTask(task)} accessibilityRole="checkbox" accessibilityState={{ checked: task.done }} accessibilityLabel={`${task.done ? "Reopen" : "Complete"} ${task.title}`}
         style={{ width: MIN_TAP, height: MIN_TAP, justifyContent: "center" }}>
-        <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: task.done ? t.ok : task.overdue ? t.warn : priorityColor(t, task.priority),
+        <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: task.done ? t.ok : offline ? t.faint : task.overdue ? t.warn : priorityColor(t, task.priority),
           backgroundColor: task.done ? t.ok : "transparent", alignItems: "center", justifyContent: "center" }}>
           {task.done ? <Icon name="check" color={t.onAccent} size={16} /> : null}
         </View>
@@ -173,7 +173,8 @@ export default function Today() {
   );
 
   const habits = data ? data.habits.filter((h) => h.scheduledToday) : [];
-  const openTasks = data ? [...data.overdue, ...data.todayTasks] : [];
+  // Offline the design shows only today's list: no overdue row, chips, Growth or goals.
+  const openTasks = data ? (offline ? data.todayTasks : [...data.overdue, ...data.todayTasks]) : [];
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -209,7 +210,7 @@ export default function Today() {
           <View style={{ opacity: offline || stale ? 0.55 : 1 }}>
             {empty ? (
               <Text style={{ color: t.sub, fontSize: 17, marginTop: 12 }}>Nothing to track yet. Start with any of these and the dashboard fills in.</Text>
-            ) : (
+            ) : offline ? null : (
               <View style={{ flexDirection: "row", marginTop: 16, flexWrap: "wrap" }}>
                 {data.topStreak ? <Chip icon="flame" value={String(data.topStreak.days)} after="-day streak" /> : null}
                 <Chip label="Habits" value={`${data.habitsDoneToday}/${data.habitsScheduledToday}`} />
@@ -255,7 +256,7 @@ export default function Today() {
                   </View>
                 ))}
                 <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderStyle: "dashed", borderColor: t.line, borderRadius: 12, padding: 14, marginTop: 14 }}>
-                  <Icon name="tasks" color={t.sub} size={20} />
+                  <Icon name="checksq" color={t.sub} size={20} />
                   <Text style={{ color: t.sub, fontSize: type.body, marginLeft: 12, flex: 1 }}>Your tasks for today will show here too.</Text>
                 </View>
               </>
@@ -282,7 +283,7 @@ export default function Today() {
                   </View>
                 ) : <Text style={{ color: t.sub, fontSize: type.body }}>No habits today.</Text>}
 
-                {data.goals.length ? (
+                {data.goals.length && !offline ? (
                   <>
                     <Heading title="Goals" link="All" onLink={() => nav.goTab("goals")} />
                     {data.goals.slice(0, 4).map((g) => (
