@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { appTimeZone, DEFAULT_FMT, zoned, zonedMidnight } from "@/lib/dates";
 import { bad, mobileGuard, readJson } from "@/lib/mobile-api";
+import { describeRule } from "@/lib/recurrence";
 import { db, must } from "@/lib/supabase";
 import { TASK_COLS } from "@/lib/tasks";
 import { createTaskRow, isDate, isTime, quickAddRow, PRIORITIES } from "@/lib/task-ops";
@@ -36,9 +37,31 @@ export async function GET(req: Request) {
   if (tag) q = q.contains("tags", [tag.slice(0, 40)]);
   q = status === "done"
     ? q.order("completed_at", { ascending: false, nullsFirst: false })
-    : q.order("due_date", { ascending: true, nullsFirst: false });
+    : q.order("due_date", { ascending: true, nullsFirst: false }).order("due_time", { ascending: true, nullsFirst: false });
   const rows = must<TaskRow[]>(await q.limit(300));
-  return NextResponse.json({ tasks: rows });
+
+  // Extras the Tasks screen shows: goal name, subtask progress, repeat label.
+  const sb = db();
+  const goalIds = [...new Set(rows.map((r) => r.goal_id).filter((g): g is string => !!g))];
+  const [goals, subs] = await Promise.all([
+    goalIds.length ? sb.from("goals").select("id,title").in("id", goalIds).then(must<{ id: string; title: string }[]>) : Promise.resolve([]),
+    rows.length ? sb.from("tasks").select("parent_id,status").in("parent_id", rows.map((r) => r.id)).then(must<{ parent_id: string; status: string }[]>) : Promise.resolve([]),
+  ]);
+  const goalTitle = new Map(goals.map((g) => [g.id, g.title]));
+  const subCount = new Map<string, { done: number; total: number }>();
+  for (const s of subs) {
+    const c = subCount.get(s.parent_id) ?? { done: 0, total: 0 };
+    c.total++;
+    if (s.status === "done") c.done++;
+    subCount.set(s.parent_id, c);
+  }
+  const tasks = rows.map((r) => ({
+    ...r,
+    goal_title: r.goal_id ? goalTitle.get(r.goal_id) ?? null : null,
+    subtasks: subCount.get(r.id) ?? null,
+    repeat: r.recurrence ? describeRule(r.recurrence, r.due_date) : null,
+  }));
+  return NextResponse.json({ tasks });
 }
 
 /**
