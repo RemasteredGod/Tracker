@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
 import { Text } from "../ui/Text";
 import { getCalendar, type CalendarItem } from "../api";
 import { useLoad } from "../hooks";
@@ -70,6 +70,16 @@ export default function Calendar() {
     if (items.length) return t.accent;
     return null;
   };
+  /** Up to three dots under a month cell: overdue task (warn), Google event (info), task (accent). */
+  const dots = (iso: string): string[] => {
+    const items = byDay.get(iso) ?? [];
+    const out: string[] = [];
+    if (items.some((i) => i.kind === "task" && !i.done && iso < todayIso)) out.push(t.warn);
+    if (items.some((i) => i.kind === "event")) out.push(t.info);
+    if (items.some((i) => i.kind === "task" && !(iso < todayIso && !i.done))) out.push(t.accent);
+    return out;
+  };
+  const winW = useWindowDimensions().width;
   const dm = fromISO(sel);
   const color = (it: CalendarItem) => (it.kind === "event" ? t.info : t.accent);
 
@@ -184,8 +194,54 @@ export default function Calendar() {
     );
   } else {
     if (view === "week") {
-      // The seven days of the selected week, one block each (empty days say so).
-      body = strip.map((d) => <View key={d}>{dayHeader(d)}{dayRows(d)}</View>);
+      // Seven day columns on one time grid. On a phone three columns fit; the grid scrolls sideways, the hour labels stay put.
+      const hours = Array.from({ length: 24 - DAY_START }, (_, i) => DAY_START + i);
+      const y = (m: number) => ((Math.max(m, DAY_START * 60) - DAY_START * 60) / 60) * HOUR_PX;
+      const colW = Math.max(96, (winW - 40 - 46) / 3);
+      const allDay = strip.map((d) => (byDay.get(d) ?? []).filter((i) => i.startMin === null));
+      const rows = Math.max(0, ...allDay.map((a) => a.length));
+      body = (
+        <View style={{ flexDirection: "row", marginTop: 8 }}>
+          <View style={{ width: 46 }}>
+            <View style={{ height: 44 + rows * 26 }} />
+            <View style={{ height: hours.length * HOUR_PX }}>
+              {hours.map((h) => <Text key={h} style={{ position: "absolute", top: (h - DAY_START) * HOUR_PX - 8, color: t.faint, fontFamily: mono, fontSize: type.tiny }}>{hhmm(h * 60)}</Text>)}
+            </View>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled>
+            {strip.map((d, ci) => {
+              const items = byDay.get(d) ?? [];
+              const timed = items.filter((i) => i.startMin !== null);
+              return (
+                <View key={d} style={{ width: colW, borderLeftWidth: 1, borderLeftColor: t.divider }}>
+                  <Pressable hitSlop={HIT} onPress={() => { setSel(d); setView("day"); }} accessibilityRole="button" accessibilityLabel={`Open ${d} in Day view`}
+                    style={{ height: 44, alignItems: "center", justifyContent: "center" }}>
+                    <Text style={{ color: d === todayIso ? t.accent : t.sub, fontFamily: mono, fontSize: type.tiny }}>{WD[ci].toUpperCase()} {fromISO(d).getDate()}</Text>
+                  </Pressable>
+                  {Array.from({ length: rows }, (_, ri) => {
+                    const it = allDay[ci][ri];
+                    return <View key={ri} style={{ height: 26, paddingHorizontal: 3 }}>{it ? <View style={{ flex: 1, borderRadius: 6, backgroundColor: it.kind === "event" ? t.infoSoft : t.accentSoft, justifyContent: "center", paddingHorizontal: 6 }}><Text numberOfLines={1} style={{ color: t.text, fontSize: type.tiny }}>{it.title}</Text></View> : null}</View>;
+                  })}
+                  <View style={{ height: hours.length * HOUR_PX }}>
+                    {hours.map((h) => <View key={h} style={{ position: "absolute", top: (h - DAY_START) * HOUR_PX, left: 0, right: 0, height: 1, backgroundColor: t.divider }} />)}
+                    {timed.map((it) => {
+                      const len = Math.max(30, (it.endMin ?? (it.startMin ?? 0) + 30) - (it.startMin ?? 0));
+                      return (
+                        <Pressable key={it.key} onPress={() => { setSel(d); setView("day"); }} accessibilityRole="button" accessibilityLabel={`${it.title}, ${hhmm(it.startMin ?? 0)}`}
+                          style={{ position: "absolute", left: 3, right: 3, top: y(it.startMin ?? 0), height: Math.max(28, (len / 60) * HOUR_PX - 2), backgroundColor: it.kind === "event" ? t.infoSoft : t.accentSoft,
+                            borderLeftWidth: 3, borderLeftColor: color(it), borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, overflow: "hidden" }}>
+                          <Text numberOfLines={2} style={{ color: t.text, fontSize: type.tiny, textDecorationLine: it.done ? "line-through" : "none" }}>{it.title}</Text>
+                        </Pressable>
+                      );
+                    })}
+                    {d === todayIso && nowMin >= DAY_START * 60 ? <View style={{ position: "absolute", left: 0, right: 0, top: y(nowMin), height: 2, backgroundColor: t.accent }} /> : null}
+                  </View>
+                </View>
+              );
+            })}
+          </ScrollView>
+        </View>
+      );
     } else {
       // Month grid: a dot and the number of items per day; tap a day to list it underneath.
       const cells = Array.from({ length: 42 }, (_, i) => addDays(from, i));
@@ -200,15 +256,14 @@ export default function Calendar() {
               {cells.slice(r * 7, r * 7 + 7).map((d) => {
                 const on = d === sel;
                 const n = byDay.get(d)?.length ?? 0;
-                const dc = dot(d);
+                const dc = dots(d);
                 const inMonth = fromISO(d).getMonth() === month;
                 return (
                   <Pressable hitSlop={HIT} key={d} onPress={() => setSel(d)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${fromISO(d).getDate()} ${MONTHS[fromISO(d).getMonth()]}, ${n} items`}
                     style={{ flex: 1, height: 58, alignItems: "center", justifyContent: "center", borderRadius: 12, margin: 1, backgroundColor: on ? t.accent : "transparent", borderWidth: d === todayIso && !on ? 1 : 0, borderColor: t.accent }}>
                     <Text style={{ color: on ? t.onAccent : inMonth ? t.text : t.faint, fontFamily: mono, fontSize: 17 }}>{fromISO(d).getDate()}</Text>
                     <View style={{ flexDirection: "row", alignItems: "center", height: 12, marginTop: 2 }}>
-                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dc ? (on ? t.onAccent : dc) : "transparent" }} />
-                      {n > 1 ? <Text style={{ color: on ? t.onAccent : t.sub, fontFamily: mono, fontSize: 10, marginLeft: 3 }}>{n}</Text> : null}
+                      {dc.slice(0, 3).map((c, k) => <View key={k} style={{ width: 6, height: 6, borderRadius: 3, marginHorizontal: 1, backgroundColor: on ? t.onAccent : c }} />)}
                     </View>
                   </Pressable>
                 );
