@@ -5,7 +5,7 @@ import { listTags, parseTask, queryTasks, quickAdd, setDone, type ParsedTaskPrev
 import { useAct, useLoad } from "../hooks";
 import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 import { Chips, FormModal } from "../ui/Form";
-import { Icon, Loading, toast , ErrorBanner } from "../ui/kit";
+import { Icon, Loading, toast, ErrorBanner, Segmented } from "../ui/kit";
 import { dayLabel, SwipeTask } from "../ui/SwipeTask";
 import { TaskEditor } from "../ui/TaskEditor";
 
@@ -229,14 +229,7 @@ export default function Tasks() {
         ) : null}
       </View>
 
-      <View style={{ flexDirection: "row", borderWidth: 1, borderColor: t.line, borderRadius: 16, padding: 6, marginTop: 14 }}>
-        {TABS.map((x) => (
-          <Pressable hitSlop={HIT} key={x.key} onPress={() => setTab(x.key)} accessibilityRole="tab" accessibilityState={{ selected: tab === x.key }}
-            style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 11, backgroundColor: tab === x.key ? t.seg : "transparent" }}>
-            <Text style={{ color: tab === x.key ? t.text : t.sub, fontSize: type.body, fontWeight: tab === x.key ? "600" : "400" }}>{x.label}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <Segmented items={TABS} value={tab} onChange={setTab} style={{ marginTop: 14 }} />
 
       {error ? (
         <ErrorBanner title="Couldn't load tasks" text={error} onRetry={reload} />

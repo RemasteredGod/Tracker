@@ -5,7 +5,7 @@ import { createHabit, deleteHabit, getTracker, listHabits, setHabit, updateHabit
 import { useAct, useLoad } from "../hooks";
 import { LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 import { Chips, Field, FormModal } from "../ui/Form";
-import { Icon, Loading, toast , ErrorBanner } from "../ui/kit";
+import { Icon, Loading, toast, ErrorBanner, Empty } from "../ui/kit";
 
 const DAY_OPTS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, v) => ({ v, label }));
 
@@ -68,7 +68,8 @@ export default function Habits() {
   const pullAll = () => { pull(); raw.reload(); };
 
   // Heatmap cell size: what is left of the screen after padding, the weekday label column and gaps.
-  const cell = Math.max(8, Math.floor((width - 40 - 32 - 22) / 20) - GAP);
+  const cell = Math.max(8, Math.floor((width - 40 - 34 - 22) / 20) - GAP);
+  let lastLabel = -1;
   const check = async (id: string, done: boolean) => {
     const e = await act(() => setHabit(id, !done));
     setMsg(e);
@@ -86,7 +87,7 @@ export default function Habits() {
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 64 }}>
         <View style={{ flex: 1 }}>
           <Text accessibilityRole="header" style={{ color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>Tracker</Text>
-          {sub ? <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginTop: 2 }}>{sub}</Text> : null}
+          {sub ? <Text style={{ color: t.faint, fontFamily: mono, fontSize: type.tiny, marginTop: 4 }}>{sub}</Text> : null}
         </View>
         <Pressable onPress={() => setForm({ habit: null })} accessibilityRole="button" accessibilityLabel="Add a habit"
           style={{ minHeight: 48, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: t.line, flexDirection: "row", alignItems: "center" }}>
@@ -102,7 +103,7 @@ export default function Habits() {
       {!data ? (loading ? <Loading /> : null) : (
         <>
           {data.habits.length === 0 ? (
-            <Text style={{ color: t.sub, fontSize: type.body, textAlign: "center", marginTop: 48 }}>No habits yet. Tap + Habit to start one.</Text>
+            <Empty icon="tracker" text="No habits yet" hint="Small things you repeat. Start with one." action={{ label: "Add a habit", onPress: () => setForm({ habit: null }) }} />
           ) : data.habits.map((h, i) => (
             <View key={h.id} style={{ flexDirection: "row", alignItems: "center", minHeight: 88, borderBottomWidth: i === data.habits.length - 1 ? 0 : 1, borderColor: t.divider }}>
               <Pressable onPress={() => check(h.id, h.todayDone)} disabled={!h.scheduledToday} accessibilityRole="checkbox" accessibilityState={{ checked: h.todayDone, disabled: !h.scheduledToday }}
@@ -124,17 +125,20 @@ export default function Habits() {
             </View>
           ))}
 
-          <View style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 18, padding: 16, marginTop: 28 }}>
+          {data.habits.length === 0 ? null : <View style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 18, padding: 16, marginTop: 28 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-              <Text style={{ color: t.text, fontSize: type.h2, fontWeight: "600" }}>All habits</Text>
+              <Text style={{ color: t.text, fontSize: 16, fontWeight: "600" }}>All habits</Text>
               <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small }}>last 20 weeks</Text>
             </View>
             <View accessible accessibilityLabel={`Heatmap of the last 20 weeks. ${data.weekPct} percent this week, ${data.monthPct} percent this month.`} style={{ marginTop: 16 }}>
               <View style={{ flexDirection: "row", paddingLeft: 22, height: 18 }}>
                 {data.heatmap.map((c, i) => {
+                  // A month name is skipped when the last one is less than 3 columns back, so two names never overlap.
                   const m = new Date(`${c.weekStart}T12:00:00`).getMonth();
                   const prev = i ? new Date(`${data.heatmap[i - 1].weekStart}T12:00:00`).getMonth() : -1;
-                  return <View key={c.weekStart} style={{ width: cell + GAP }}>{m !== prev ? <Text numberOfLines={1} style={{ color: t.sub, fontFamily: mono, fontSize: 11, width: 40 }}>{MONTHS[m]}</Text> : null}</View>;
+                  const show = m !== prev && (lastLabel < 0 || i - lastLabel >= 3);
+                  if (show) lastLabel = i;
+                  return <View key={c.weekStart} style={{ width: cell + GAP }}>{show ? <Text numberOfLines={1} style={{ color: t.faint, fontFamily: mono, fontSize: 11, width: 3 * (cell + GAP) }}>{MONTHS[m]}</Text> : null}</View>;
                 })}
               </View>
               <View style={{ flexDirection: "row" }}>
@@ -150,15 +154,13 @@ export default function Habits() {
                 ))}
               </View>
             </View>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 16 }}>
-              <Text style={{ color: t.sub, fontSize: type.small }}>{data.weekPct}% this week {"\u00b7"} {data.monthPct}% this month</Text>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={{ color: t.sub, fontSize: type.small, marginRight: 6 }}>Less</Text>
-                {t.heat.map((c) => <View key={c} style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: c, marginRight: 3 }} />)}
-                <Text style={{ color: t.sub, fontSize: type.small, marginLeft: 3 }}>More</Text>
-              </View>
+            <Text style={{ color: t.sub, fontSize: type.small, marginTop: 16 }}>{data.weekPct}% this week {"\u00b7"} {data.monthPct}% this month</Text>
+            <View style={{ flexDirection: "row", justifyContent: "flex-end", alignItems: "center", marginTop: 8 }}>
+              <Text style={{ color: t.sub, fontSize: type.tiny, marginRight: 6 }}>Less</Text>
+              {t.heat.map((c) => <View key={c} style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: c, marginRight: 4 }} />)}
+              <Text style={{ color: t.sub, fontSize: type.tiny }}>More</Text>
             </View>
-          </View>
+          </View>}
         </>
       )}
       {form ? <HabitForm habit={form.habit} onClose={() => setForm(null)} onSaved={refresh} /> : null}

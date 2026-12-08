@@ -4,7 +4,7 @@ import { Text, TextInput } from "../ui/Text";
 import { getGrowth, saveReflection, type GrowthRange } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { HIT, LIST_BOTTOM, mono, type, useTheme } from "../theme";
-import { Loading, toast , ErrorBanner } from "../ui/kit";
+import { Loading, toast, ErrorBanner, Segmented } from "../ui/kit";
 import { PushedHeader } from "./Pushed";
 
 const RANGES: GrowthRange[] = ["7d", "30d", "90d", "1y"];
@@ -51,14 +51,7 @@ export function Growth() {
       <PushedHeader title="Growth" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
-        <View style={{ flexDirection: "row", borderWidth: 1, borderColor: t.line, borderRadius: 16, padding: 6 }}>
-          {RANGES.map((r) => (
-            <Pressable hitSlop={HIT} key={r} onPress={() => setRange(r)} accessibilityRole="tab" accessibilityState={{ selected: range === r }}
-              style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 11, backgroundColor: range === r ? t.seg : "transparent" }}>
-              <Text style={{ color: range === r ? t.text : t.sub, fontFamily: mono, fontSize: 18 }}>{r}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Segmented items={RANGES.map((r) => ({ key: r, label: r }))} value={range} onChange={setRange} monoLabels />
 
         {error ? (
           <ErrorBanner title="Couldn't load growth" text={error} onRetry={reload} />

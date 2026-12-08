@@ -5,7 +5,7 @@ import { getCalendar, type CalendarItem } from "../api";
 import { useLoad } from "../hooks";
 import { usePrefs } from "../prefs";
 import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
-import { Loading , ErrorBanner } from "../ui/kit";
+import { Loading , ErrorBanner, Segmented } from "../ui/kit";
 
 type View_ = "agenda" | "day" | "week" | "month";
 const VIEWS: { key: View_; label: string }[] = [{ key: "agenda", label: "Agenda" }, { key: "day", label: "Day" }, { key: "week", label: "Week" }, { key: "month", label: "Month" }];
@@ -292,14 +292,7 @@ export default function Calendar() {
           </Pressable>
         </View>
 
-        <View style={{ flexDirection: "row", borderWidth: 1, borderColor: t.line, borderRadius: 16, padding: 6, marginTop: 8 }}>
-          {VIEWS.map((v) => (
-            <Pressable hitSlop={HIT} key={v.key} onPress={() => setView(v.key)} accessibilityRole="tab" accessibilityState={{ selected: view === v.key }}
-              style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 11, backgroundColor: view === v.key ? t.seg : "transparent" }}>
-              <Text style={{ color: view === v.key ? t.text : t.sub, fontSize: type.body, fontWeight: view === v.key ? "600" : "400" }}>{v.label}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Segmented items={VIEWS} value={view} onChange={setView} style={{ marginTop: 8 }} />
 
         <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 14, display: monthGrid ? "none" : "flex" }}>
           {strip.map((iso, i) => {

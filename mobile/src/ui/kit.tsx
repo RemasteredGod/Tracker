@@ -1,8 +1,8 @@
 import { ReactNode, useEffect, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, ToastAndroid, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, ToastAndroid, View, type ViewStyle } from "react-native";
 import { Text } from "./Text";
 import { Activity, Calendar, Check as CheckIcon, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock, Download, Ellipsis, Eye, EyeOff, Flame, LayoutGrid, ListChecks, ListFilter, Lock, LogOut, Minus, Pause, Pencil, Play, Plus, Repeat, RefreshCw, RotateCcw, Search, Share2, SlidersHorizontal, SquareCheck, Target, Trash2, TriangleAlert, TrendingUp, WifiOff, X } from "lucide-react-native";
-import { LIST_BOTTOM, MIN_TAP, type, useTheme } from "../theme";
+import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 
 /** Short confirmation message at the bottom of the screen (Android). */
 export const toast = (msg: string) => { if (Platform.OS === "android") ToastAndroid.show(msg, ToastAndroid.SHORT); };
@@ -106,6 +106,26 @@ export function Loading() {
   return (
     <View accessibilityLabel="Loading" accessibilityRole="progressbar" style={{ marginTop: 16 }}>
       {[0, 1, 2].map((i) => <View key={i} style={{ height: 52, borderRadius: 14, backgroundColor: t.raised, marginBottom: 10, opacity: 1 - i * 0.2 }} />)}
+    </View>
+  );
+}
+
+/** Segmented tabs: 36dp cells in a pill with 4dp padding, one line per label, equal widths (P6, T5, S1). */
+export function Segmented<K extends string>({ items, value, onChange, monoLabels, style }: {
+  items: { key: K; label: string }[]; value: K; onChange: (k: K) => void; monoLabels?: boolean; style?: ViewStyle;
+}) {
+  const t = useTheme();
+  return (
+    <View accessibilityRole="tablist" style={[{ flexDirection: "row", borderWidth: 1, borderColor: t.line, borderRadius: 10, padding: 4 }, style]}>
+      {items.map((x) => {
+        const on = x.key === value;
+        return (
+          <Pressable key={x.key} hitSlop={HIT} onPress={() => onChange(x.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}
+            style={{ flex: 1, height: 36, alignItems: "center", justifyContent: "center", borderRadius: 8, backgroundColor: on ? t.seg : "transparent", paddingHorizontal: 4 }}>
+            <Text numberOfLines={1} style={{ color: on ? t.text : t.sub, fontSize: 14, fontWeight: on ? "600" : "500", fontFamily: monoLabels ? mono : undefined }}>{x.label}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
