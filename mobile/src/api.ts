@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
+import { safeFileName, wipeExportFiles } from "./exports";
 
 // https only: Android blocks cleartext traffic in release builds.
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://www.reachify.quest";
@@ -116,6 +117,7 @@ export const getSession = () => SecureStore.getItemAsync(SESSION_KEY);
 /** On-device copy of the Dashboard payload (see today-cache.ts). Removed on sign-out. */
 export const TODAY_CACHE_KEY = "reachify_today_cache";
 export const clearSession = async () => {
+  wipeExportFiles();
   await AsyncStorage.removeItem(TODAY_CACHE_KEY).catch(() => {});
   await SecureStore.deleteItemAsync(SESSION_KEY);
 };
@@ -284,7 +286,7 @@ export async function fetchExport(format: "json" | "csv", table?: string): Promi
   }
   if (res.status === 401) { await clearSession(); throw new AuthError("Session expired"); }
   if (!res.ok) throw new ApiError(`Export failed (${res.status})`, undefined, res.status);
-  return { filename: res.headers.get("x-filename") ?? `tracker-export.${format}`, text: await res.text() };
+  return { filename: safeFileName(res.headers.get("x-filename") ?? "", `tracker-export.${format}`), text: await res.text() };
 }
 export const getGoal = (id: string) => call<{ goal: GoalRaw }>(`/goals/${encodeURIComponent(id)}`).then((r) => r.goal);
 export const createGoal = (b: GoalInput & { title: string }) => call("/goals", send("POST", b));

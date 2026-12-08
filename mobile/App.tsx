@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, BackHandler, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { getSession } from "./src/api";
+import { wipeExportFiles } from "./src/exports";
 import { NavContext, type Route } from "./src/nav";
 import Calendar from "./src/screens/Calendar";
 import Goals from "./src/screens/Goals";
@@ -85,6 +86,7 @@ function Root() {
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
+    wipeExportFiles();
     getSession().catch(() => null).then((v) => { setSignedIn(!!v); setReady(true); });
   }, []);
   const signOut = useCallback(() => setSignedIn(false), []);

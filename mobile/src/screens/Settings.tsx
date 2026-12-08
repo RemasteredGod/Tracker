@@ -4,6 +4,7 @@ import { ReactNode, useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { API_URL, AuthError, clearSession, fetchExport, getCalendar, listGoals, listTags, refreshCalendar } from "../api";
 import { useAct, useLoad } from "../hooks";
+import { wipeExportFiles } from "../exports";
 import { usePrefs, type Prefs } from "../prefs";
 import { MIN_TAP, mono, type, useAuth, useTheme } from "../theme";
 import { toast } from "../ui/kit";
@@ -68,6 +69,9 @@ export function Settings() {
   async function doExport(format: "json" | "csv", table?: string) {
     setCsvPick(false);
     setExporting(format);
+    // The file holds all data. Remove older ones now; the new one is removed at the next export, at sign-out and at app start.
+    // (Not right after sharing: on Android the share call returns before the other app has read the file.)
+    wipeExportFiles();
     try {
       const out = await fetchExport(format, table);
       const file = new File(Paths.cache, out.filename);
