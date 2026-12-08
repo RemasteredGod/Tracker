@@ -64,7 +64,8 @@ export async function GET(req: Request) {
     subtasks: subCount.get(r.id) ?? null,
     repeat: r.recurrence ? describeRule(r.recurrence, r.due_date) : null,
   }));
-  return NextResponse.json({ tasks });
+  // `today` is the server day (APP_TIMEZONE) the views above used, so the phone can label days the same way.
+  return NextResponse.json({ tasks, today });
 }
 
 /**
