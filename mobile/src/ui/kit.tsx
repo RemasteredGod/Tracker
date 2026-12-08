@@ -5,7 +5,7 @@ import { MIN_TAP, type, useTheme } from "../theme";
 /** Short confirmation message at the bottom of the screen (Android). */
 export const toast = (msg: string) => { if (Platform.OS === "android") ToastAndroid.show(msg, ToastAndroid.SHORT); };
 
-export type IconName = "today" | "dashboard" | "calendar" | "tracker" | "growth" | "back" | "tasks" | "habits" | "goals" | "settings" | "plus" | "check";
+export type IconName = "search" | "filter" | "today" | "dashboard" | "calendar" | "tracker" | "growth" | "back" | "tasks" | "habits" | "goals" | "settings" | "plus" | "check";
 
 /** Small icons drawn with plain views, so no icon library is needed. */
 export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {
@@ -13,6 +13,19 @@ export function Icon({ name, color, size = 22 }: { name: IconName; color: string
   const w = Math.max(2, Math.round(s / 11));
   const box = { width: s, height: s, alignItems: "center", justifyContent: "center" } as const;
   switch (name) {
+    case "search":
+      return (
+        <View style={box}>
+          <View style={{ width: s * 0.62, height: s * 0.62, borderRadius: s * 0.31, borderWidth: w, borderColor: color, marginRight: s * 0.12, marginBottom: s * 0.12 }} />
+          <View style={{ position: "absolute", width: s * 0.34, height: w, backgroundColor: color, right: s * 0.06, bottom: s * 0.16, transform: [{ rotate: "45deg" }] }} />
+        </View>
+      );
+    case "filter":
+      return (
+        <View style={[box, { gap: s * 0.17 }]}>
+          {[1, 0.66, 0.33].map((f, i) => <View key={i} style={{ width: (s - 2) * f, height: w, borderRadius: w, backgroundColor: color }} />)}
+        </View>
+      );
     case "dashboard":
       return (
         <View style={[box, { flexDirection: "row", flexWrap: "wrap", gap: s * 0.12, padding: 1 }]}>
