@@ -263,7 +263,7 @@ export default function Calendar() {
         {error ? (
           <Pressable onPress={reload} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 14 }}>
             <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
-            <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
+            <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Retry</Text>
           </Pressable>
         ) : null}
         {body}

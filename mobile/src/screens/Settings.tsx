@@ -129,7 +129,7 @@ export function Settings() {
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}>
               <View style={{ width: 8, height: 8, borderRadius: 4, marginRight: 8, backgroundColor: status?.configured && !status.error ? t.accent : t.faint }} />
               <Text style={{ color: t.sub, fontSize: type.small, flexShrink: 1 }}>
-                {!status ? "Checking..." : !status.configured ? "Not connected" : status.error ?? `Read-only \u00b7 synced ${status.syncedMinutesAgo ?? 0} min ago`}
+                {!status ? (cal.error ? "Could not check" : "Checking...") : !status.configured ? "Not connected" : status.error ?? `Read-only \u00b7 synced ${status.syncedMinutesAgo ?? 0} min ago`}
               </Text>
             </View>
           </View>
