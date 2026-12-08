@@ -154,7 +154,7 @@ export async function loadGrowth(range: RangeKey) {
     done: weekPlanned.filter((t) => t.status === "done").length,
     planned: weekPlanned.length,
     best: ranked[0] ? `${ranked[0].h.name} · ${ranked[0].c.done}/${ranked[0].c.due}` : "—",
-    worst: ranked.length > 1 ? `${ranked.at(-1)!.h.name} · ${ranked.at(-1)!.c.done}/${ranked.at(-1)!.c.due}` : "—",
+    worst: ranked.length > 1 && ranked.at(-1)!.c.done / ranked.at(-1)!.c.due < ranked[0].c.done / ranked[0].c.due ? `${ranked.at(-1)!.h.name} · ${ranked.at(-1)!.c.done}/${ranked.at(-1)!.c.due}` : "—",
     goal: weekGoals[0] ? `${weekGoals[0].g.title} · +${Math.round(weekGoals[0].d!)}` : "—",
   };
 
