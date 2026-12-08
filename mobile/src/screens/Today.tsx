@@ -7,7 +7,7 @@ import { useNav } from "../nav";
 import { HIT, LIST_BOTTOM, MIN_TAP, mono, priorityColor, type, useTheme, type Theme } from "../theme";
 import { useToday } from "../today-cache";
 import { Field, FormModal } from "../ui/Form";
-import { Bar, Icon, Loading, toast , ErrorBanner } from "../ui/kit";
+import { Bar, Icon, Loading, toast, ErrorBanner, Empty } from "../ui/kit";
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -157,25 +157,27 @@ export default function Today() {
   const later = upcoming.slice(1);
 
   const rowRight = (task: TaskView) => (
-    <Text style={{ color: task.overdue ? t.warn : t.sub, fontFamily: task.overdue && !/\d/.test(task.dueShort) ? undefined : mono, fontSize: type.body }}>{task.dueShort}</Text>
+    <Text style={{ color: task.overdue ? t.warn : t.faint, fontFamily: task.overdue && !/\d/.test(task.dueShort) ? undefined : mono, fontSize: 12, textAlign: "right" }}>{task.dueShort}</Text>
   );
   const taskRow = (task: TaskView, last: boolean) => (
-    <View key={task.id} style={{ flexDirection: "row", alignItems: "center", minHeight: 56, borderBottomWidth: last ? 0 : 1, borderColor: t.divider }}>
+    <View key={task.id} style={{ flexDirection: "row", alignItems: "center", minHeight: 52, borderBottomWidth: last ? 0 : 1, borderColor: t.divider }}>
       <Pressable onPress={() => toggleTask(task)} accessibilityRole="checkbox" accessibilityState={{ checked: task.done }} accessibilityLabel={`${task.done ? "Reopen" : "Complete"} ${task.title}`}
         style={{ width: MIN_TAP, height: MIN_TAP, justifyContent: "center" }}>
-        <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: task.done ? t.ok : offline ? t.faint : task.overdue ? t.warn : priorityColor(t, task.priority),
-          backgroundColor: task.done ? t.ok : "transparent", alignItems: "center", justifyContent: "center" }}>
-          {task.done ? <Icon name="check" color={t.onAccent} size={16} /> : null}
+        <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: task.done ? 0 : 2, borderColor: offline ? t.faint : task.overdue ? t.warn : priorityColor(t, task.priority),
+          backgroundColor: task.done ? t.seg : "transparent", alignItems: "center", justifyContent: "center" }}>
+          {task.done ? <Icon name="check" color={t.sub} size={12} /> : null}
         </View>
       </Pressable>
-      <Text numberOfLines={1} style={{ flex: 1, color: task.done ? t.faint : t.text, fontSize: 17, textDecorationLine: task.done ? "line-through" : "none", marginRight: 12 }}>{task.title}</Text>
+      <Text numberOfLines={1} style={{ flex: 1, color: task.done ? t.faint : t.text, fontSize: 16, fontWeight: "500", textDecorationLine: task.done ? "line-through" : "none", marginRight: 12 }}>{task.title}</Text>
       {rowRight(task)}
     </View>
   );
 
   const habits = data ? data.habits.filter((h) => h.scheduledToday) : [];
   // Offline the design shows only today's list: no overdue row, chips, Growth or goals.
-  const openTasks = data ? (offline ? data.todayTasks : [...data.overdue, ...data.todayTasks]) : [];
+  const allToday = data ? (offline ? data.todayTasks : [...data.overdue, ...data.todayTasks]) : [];
+  const openTasks = allToday.filter((x) => !x.done).slice(0, 4);
+  const doneCount = allToday.filter((x) => x.done).length;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -260,10 +262,16 @@ export default function Today() {
               </>
             ) : (
               <>
-                <Heading title="Today" note={`${data.todayTasks.length}${data.overdue.length ? ` + ${data.overdue.length} overdue` : ""}`} link="See all" onLink={() => nav.goTab("tasks")} />
-                {openTasks.length ? openTasks.map((task, i) => taskRow(task, i === openTasks.length - 1)) : (
+                <Heading title="Today" note={`${data.todayTasks.filter((x) => !x.done).length}${data.overdue.length ? ` + ${data.overdue.length} overdue` : ""}`} link="See all" onLink={() => nav.goTab("tasks")} />
+                {openTasks.length ? openTasks.map((task, i) => taskRow(task, i === openTasks.length - 1 && !doneCount)) : (
                   <Text style={{ color: t.sub, fontSize: type.body, paddingVertical: 12 }}>Nothing due today.</Text>
                 )}
+                {doneCount ? (
+                  <Pressable onPress={() => nav.goTab("tasks")} accessibilityRole="button" accessibilityLabel={`${doneCount} done, see tasks`}
+                    style={{ minHeight: 52, justifyContent: "center", borderTopWidth: openTasks.length ? 1 : 0, borderColor: t.divider }}>
+                    <Text style={{ color: t.sub, fontSize: 13 }}>{doneCount} done</Text>
+                  </Pressable>
+                ) : null}
 
                 <Heading title="Habits" link="Tracker" onLink={() => nav.goTab("habits")} />
                 {habits.length ? (
@@ -279,7 +287,7 @@ export default function Today() {
                       </Pressable>
                     ))}
                   </View>
-                ) : <Text style={{ color: t.sub, fontSize: type.body }}>No habits today.</Text>}
+                ) : <Empty icon="tracker" text="No habits yet" hint="Small things you repeat. Start with one." action={{ label: "Add a habit", onPress: () => nav.goTab("habits") }} />}
 
                 {data.goals.length && !offline ? (
                   <>
