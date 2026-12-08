@@ -4,7 +4,7 @@ import { Text } from "../ui/Text";
 import { getCalendar, type CalendarItem } from "../api";
 import { useLoad } from "../hooks";
 import { usePrefs } from "../prefs";
-import { MIN_TAP, mono, type, useTheme } from "../theme";
+import { LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 import { Loading } from "../ui/kit";
 
 type View_ = "agenda" | "day" | "week" | "month";
@@ -224,7 +224,7 @@ export default function Calendar() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 }}
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: LIST_BOTTOM }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         <View style={{ flexDirection: "row", alignItems: "center", minHeight: 56 }}>
           <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>

@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Text, TextInput } from "../ui/Text";
 import { getGrowth, saveReflection, type GrowthRange } from "../api";
 import { useAct, useLoad } from "../hooks";
-import { mono, type, useTheme } from "../theme";
+import { LIST_BOTTOM, mono, type, useTheme } from "../theme";
 import { Loading, toast } from "../ui/kit";
 import { PushedHeader } from "./Pushed";
 
@@ -49,7 +49,7 @@ export function Growth() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <PushedHeader title="Growth" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled"
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         <View style={{ flexDirection: "row", borderWidth: 1, borderColor: t.line, borderRadius: 16, padding: 6 }}>
           {RANGES.map((r) => (

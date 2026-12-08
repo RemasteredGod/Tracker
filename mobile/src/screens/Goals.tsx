@@ -4,7 +4,7 @@ import { Text } from "../ui/Text";
 import { createGoal, deleteGoal, getGoal, listGoals, updateGoal, type GoalRaw } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { useNav } from "../nav";
-import { mono, type, useTheme } from "../theme";
+import { LIST_BOTTOM, mono, type, useTheme } from "../theme";
 import { Chips, Field, FormModal } from "../ui/Form";
 import { Bar, Icon, Loading, toast } from "../ui/kit";
 
@@ -98,7 +98,7 @@ export default function Goals() {
   const shown = (data ?? []).filter((g) => (frame === "all" || g.timeframe === frame) && (status === "all" || g.status === status));
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }}
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: LIST_BOTTOM }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 64 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>Goals</Text>

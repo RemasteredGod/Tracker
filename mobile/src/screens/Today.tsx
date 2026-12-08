@@ -4,7 +4,7 @@ import { Text } from "../ui/Text";
 import { quickAdd, setDone, setHabit, type AgendaItem, type TaskView, type TodayData } from "../api";
 import { useAct } from "../hooks";
 import { useNav } from "../nav";
-import { MIN_TAP, mono, priorityColor, type, useTheme, type Theme } from "../theme";
+import { LIST_BOTTOM, MIN_TAP, mono, priorityColor, type, useTheme, type Theme } from "../theme";
 import { useToday } from "../today-cache";
 import { Field, FormModal } from "../ui/Form";
 import { Bar, Icon, Loading, toast } from "../ui/kit";
@@ -179,7 +179,7 @@ export default function Today() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 120 }} keyboardShouldPersistTaps="handled"
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
           <View style={{ flex: 1 }}>

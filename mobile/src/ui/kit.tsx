@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, ToastAndroid, View } from "react-native";
 import { Text } from "./Text";
 import { Activity, Calendar, Check as CheckIcon, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock, Download, Ellipsis, Eye, EyeOff, Flame, LayoutGrid, ListChecks, ListFilter, Lock, LogOut, Minus, Pause, Pencil, Play, Plus, Repeat, RefreshCw, RotateCcw, Search, Share2, SlidersHorizontal, SquareCheck, Target, Trash2, TriangleAlert, TrendingUp, WifiOff, X } from "lucide-react-native";
-import { MIN_TAP, type, useTheme } from "../theme";
+import { LIST_BOTTOM, MIN_TAP, type, useTheme } from "../theme";
 
 /** Short confirmation message at the bottom of the screen (Android). */
 export const toast = (msg: string) => { if (Platform.OS === "android") ToastAndroid.show(msg, ToastAndroid.SHORT); };
@@ -29,7 +29,7 @@ export function Screen({ title, subtitle, right, children, refreshing, onRefresh
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32 }}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: LIST_BOTTOM }}
       keyboardShouldPersistTaps="handled"
       refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} /> : undefined}
     >

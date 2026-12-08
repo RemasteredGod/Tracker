@@ -7,7 +7,7 @@ import { API_URL, AuthError, clearSession, fetchExport, getCalendar, listGoals, 
 import { useAct, useLoad } from "../hooks";
 import { wipeExportFiles } from "../exports";
 import { usePrefs, type Prefs } from "../prefs";
-import { MIN_TAP, mono, type, useAuth, useTheme } from "../theme";
+import { LIST_BOTTOM, MIN_TAP, mono, type, useAuth, useTheme } from "../theme";
 import { toast } from "../ui/kit";
 
 const CSV_TABLES = ["tasks", "goals", "goal_milestones", "goal_updates", "habits", "habit_logs", "journal_entries", "weekly_reviews"];
@@ -94,7 +94,7 @@ export function Settings() {
   const outline = { minHeight: 48, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" } as const;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: LIST_BOTTOM }}>
       <Text accessibilityRole="header" style={{ color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3, marginTop: 8 }}>Settings</Text>
 
       <Label text="APPEARANCE" />

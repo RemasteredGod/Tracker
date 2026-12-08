@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Text, TextInput } from "../ui/Text";
 import { listTags, parseTask, queryTasks, quickAdd, setDone, type ParsedTaskPreview, type TaskRow } from "../api";
 import { useAct, useLoad } from "../hooks";
-import { MIN_TAP, mono, type, useTheme } from "../theme";
+import { LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 import { Chips, FormModal } from "../ui/Form";
 import { Icon, Loading, toast } from "../ui/kit";
 import { dayLabel, SwipeTask } from "../ui/SwipeTask";
@@ -194,7 +194,7 @@ export default function Tasks() {
   );
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }} keyboardShouldPersistTaps="handled"
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 56 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>Tasks</Text>

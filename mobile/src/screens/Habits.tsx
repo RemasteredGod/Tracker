@@ -3,7 +3,7 @@ import { Alert, Pressable, RefreshControl, ScrollView, useWindowDimensions, View
 import { Text } from "../ui/Text";
 import { createHabit, deleteHabit, getTracker, listHabits, setHabit, updateHabit, type HabitRaw } from "../api";
 import { useAct, useLoad } from "../hooks";
-import { MIN_TAP, mono, type, useTheme } from "../theme";
+import { LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 import { Chips, Field, FormModal } from "../ui/Form";
 import { Icon, Loading, toast } from "../ui/kit";
 
@@ -80,7 +80,7 @@ export default function Habits() {
     : "";
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }}
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: LIST_BOTTOM }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 64 }}>
         <View style={{ flex: 1 }}>

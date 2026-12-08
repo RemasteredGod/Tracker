@@ -4,7 +4,7 @@ import { Text, TextInput } from "../ui/Text";
 import { addMilestone, deleteGoal, deleteMilestone, getGoalDetail, setMilestone, updateGoal, type GoalDetailData } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { useNav } from "../nav";
-import { MIN_TAP, mono, type, useTheme, type Theme } from "../theme";
+import { LIST_BOTTOM, MIN_TAP, mono, type, useTheme, type Theme } from "../theme";
 import { Bar, Icon, Loading, toast } from "../ui/kit";
 import { GoalForm } from "./Goals";
 
@@ -189,7 +189,7 @@ export function GoalDetail({ id }: { id: string }) {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled"
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         {error ? (
           <Pressable onPress={reload} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 8 }}>
