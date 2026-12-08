@@ -141,10 +141,9 @@ export function GoalDetail({ id }: { id: string }) {
   const done = g?.status === "completed";
 
   async function saveValue(v: number, note: string): Promise<string | null> {
-    const target = g?.target_value ? Number(g.target_value) : null;
-    // Reaching the target completes the goal. It can be re-opened from the menu.
-    const finish = target !== null && v >= target && g?.status === "active";
-    const e = await act(() => updateGoal(id, { current_value: v, ...(note ? { note } : {}), ...(finish ? { status: "completed" } : {}) }));
+    // The server completes the goal when the value reaches the target and tells us so.
+    let finish = false;
+    const e = await act(async () => { finish = !!(await updateGoal(id, { current_value: v, ...(note ? { note } : {}) })).completed; });
     if (e) return e;
     setSheet(false);
     toast(finish ? "Goal completed" : "Progress saved");

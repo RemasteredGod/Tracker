@@ -288,5 +288,5 @@ export async function fetchExport(format: "json" | "csv", table?: string): Promi
 }
 export const getGoal = (id: string) => call<{ goal: GoalRaw }>(`/goals/${encodeURIComponent(id)}`).then((r) => r.goal);
 export const createGoal = (b: GoalInput & { title: string }) => call("/goals", send("POST", b));
-export const updateGoal = (id: string, b: GoalInput) => call(`/goals/${encodeURIComponent(id)}`, send("PATCH", b));
+export const updateGoal = (id: string, b: GoalInput) => call<{ ok: boolean; completed?: boolean }>(`/goals/${encodeURIComponent(id)}`, send("PATCH", b));
 export const deleteGoal = (id: string) => call(`/goals/${encodeURIComponent(id)}`, send("DELETE"));
