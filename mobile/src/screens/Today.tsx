@@ -93,7 +93,7 @@ function SetupCard({ setup, goTab, t }: { setup: NonNullable<TodayData["setup"]>
 
 export default function Today() {
   const t = useTheme();
-  const { data, loadedAt, loading, refreshing, failed, nextIn, reload, retryNow } = useToday();
+  const { data, loadedAt, loading, refreshing, failed, error, stale, nextIn, reload, retryNow } = useToday();
   const act = useAct();
   const nav = useNav();
   const [msg, setMsg] = useState<string | null>(null);
@@ -135,9 +135,10 @@ export default function Today() {
 
   // Next up: timed items later today. Minutes since the payload loaded are added to its clock.
   const elapsed = loadedAt ? Math.floor((Date.now() - loadedAt) / 60000) : 0;
-  const nowMin = (data?.nowMin ?? 0) + (offline ? 0 : elapsed);
+  // A payload from an earlier day has no usable clock: show no countdown until the new one lands.
+  const nowMin = Math.min(1439, (data?.nowMin ?? 0) + (offline || stale ? 0 : elapsed));
   void tick;
-  const upcoming: AgendaItem[] = data ? data.agenda.timed.filter((a) => !a.done && (a.endMin ?? a.startMin) >= nowMin) : [];
+  const upcoming: AgendaItem[] = data && !stale ? data.agenda.timed.filter((a) => !a.done && (a.endMin ?? a.startMin) >= nowMin) : [];
   const next = upcoming[0];
   const later = upcoming.slice(1);
 
@@ -186,7 +187,7 @@ export default function Today() {
         {msg ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: type.small, marginTop: 12 }}>{msg}</Text> : null}
 
         {!data ? (loading ? <Loading /> : null) : (
-          <View style={{ opacity: offline ? 0.55 : 1 }}>
+          <View style={{ opacity: offline || stale ? 0.55 : 1 }}>
             {empty ? (
               <Text style={{ color: t.sub, fontSize: 17, marginTop: 12 }}>Nothing to track yet. Start with any of these and the dashboard fills in.</Text>
             ) : (
