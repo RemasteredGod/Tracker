@@ -22,7 +22,7 @@ function Card({ children }: { children: ReactNode }) {
 function Seg<T extends string>({ options, value, onPick, label }: { options: { v: T; label: string }[]; value: T; onPick: (v: T) => void; label: string }) {
   const t = useTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: "row", backgroundColor: t.nav, borderRadius: 14, padding: 4 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: "row", backgroundColor: t.segTrack, borderRadius: 14, padding: 4 }}>
       {options.map((o) => (
         <Pressable key={o.v} onPress={() => onPick(o.v)} accessibilityRole="radio" accessibilityState={{ selected: value === o.v }}
           style={{ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, borderRadius: 10, backgroundColor: value === o.v ? t.seg : "transparent" }}>

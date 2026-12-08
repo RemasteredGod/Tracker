@@ -310,7 +310,7 @@ export function GoalDetail({ id }: { id: string }) {
                     onLongPress={() => Alert.alert("Delete milestone?", m.title, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: () => run(() => deleteMilestone(id, m.id)) }])}
                     accessibilityRole="checkbox" accessibilityState={{ checked: m.done }} accessibilityLabel={m.title}
                     style={{ flexDirection: "row", alignItems: "center", minHeight: 60, borderBottomWidth: 1, borderColor: t.divider }}>
-                    <View style={{ width: 24, height: 24, borderRadius: 5, backgroundColor: m.done ? t.accent : "#e6e8ea", alignItems: "center", justifyContent: "center", marginRight: 16 }}>
+                    <View style={{ width: 24, height: 24, borderRadius: 5, backgroundColor: m.done ? t.accent : t.boxBg, borderWidth: m.done ? 0 : 1.5, borderColor: t.faint, alignItems: "center", justifyContent: "center", marginRight: 16 }}>
                       {m.done ? <Icon name="check" color={t.onAccent} size={16} /> : null}
                     </View>
                     <Text style={{ flex: 1, color: m.done ? t.faint : t.text, fontSize: 18, textDecorationLine: m.done ? "line-through" : "none" }}>{m.title}</Text>
