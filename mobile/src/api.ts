@@ -33,6 +33,11 @@ export interface TaskRow {
   priority: Priority;
   status: "todo" | "doing" | "done";
   tags: string[];
+  completed_at?: string | null;
+  goal_title?: string | null;
+  subtasks?: { done: number; total: number } | null;
+  /** Repeat label such as "daily", or null. */
+  repeat?: string | null;
 }
 
 export interface HabitView {
@@ -155,6 +160,39 @@ export async function login(id: string, password: string, remember = true): Prom
 export const getToday = () => call<TodayData>("/today");
 export const listTasks = (status: "open" | "done" | "all" = "open") =>
   call<{ tasks: TaskRow[] }>(`/tasks?status=${encodeURIComponent(status)}`).then((r) => r.tasks);
+export type TaskView_ = "today" | "overdue" | "upcoming" | "done_today";
+/** Tasks for one tab. `view` and `tag` are the server-side filters from GET /tasks. */
+export const queryTasks = (q: { view?: TaskView_; status?: "open" | "done" | "all"; tag?: string }) => {
+  const p = new URLSearchParams();
+  if (q.view) p.set("view", q.view);
+  if (q.status) p.set("status", q.status);
+  if (q.tag) p.set("tag", q.tag);
+  return call<{ tasks: TaskRow[] }>(`/tasks?${p.toString()}`).then((r) => r.tasks);
+};
+export const listTags = () => call<{ tags: { tag: string; count: number }[] }>("/tags").then((r) => r.tags);
+export interface ParsedTaskPreview { title: string; due_date: string | null; due_time: string | null; tags: string[]; repeat: string | null }
+export const parseTask = (text: string) => call<ParsedTaskPreview>("/tasks/parse", send("POST", { text }));
+
+export interface CalendarItem {
+  key: string; kind: "event" | "task"; date: string; title: string; allDay: boolean;
+  startMin: number | null; endMin: number | null; location: string | null; done: boolean; taskId?: string;
+}
+export interface CalendarData {
+  from: string; to: string; today: string; nowMin: number; items: CalendarItem[];
+  calendar: { configured: boolean; syncedMinutesAgo: number | null; error: string | null };
+}
+export const getCalendar = (from: string, to: string) => call<CalendarData>(`/calendar?from=${from}&to=${to}`);
+
+export interface TrackerHabit {
+  id: string; name: string; schedule: string; scheduledToday: boolean; todayDone: boolean;
+  streak: number; best: number; unit: "d" | "wk"; weekDone: number; target: number | null;
+}
+export interface TrackerData {
+  today: string; doneToday: number; scheduledToday: number; habits: TrackerHabit[];
+  heatmap: { weekStart: string; levels: number[] }[]; weekPct: number; monthPct: number;
+}
+export const getTracker = () => call<TrackerData>("/habits/summary");
+
 export const quickAdd = (text: string) => call<{ id: string; title: string; when: string }>("/tasks", send("POST", { text }));
 export const setDone = (id: string, done: boolean) => call(`/tasks/${encodeURIComponent(id)}`, send("POST", { done }));
 export const updateTask = (
