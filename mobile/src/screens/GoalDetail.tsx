@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Text, TextInput } from "../ui/Text";
 import { addMilestone, deleteGoal, deleteMilestone, getGoalDetail, setMilestone, updateGoal, type GoalDetailData } from "../api";
@@ -135,6 +135,13 @@ export function GoalDetail({ id }: { id: string }) {
   const [reflect, setReflect] = useState<string | null>(null);
   const [later, setLater] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  // Set when saving a value completes the goal: the value before, so Undo can put it back (C11).
+  const [undo, setUndo] = useState<number | null>(null);
+  useEffect(() => {
+    if (undo === null) return;
+    const timer = setTimeout(() => setUndo(null), 6000);
+    return () => clearTimeout(timer);
+  }, [undo]);
 
   const run = async (fn: () => Promise<unknown>) => { const e = await act(fn); setMsg(e); await reload(); return e === null; };
   const g = data?.goal;
@@ -144,13 +151,15 @@ export function GoalDetail({ id }: { id: string }) {
   async function saveValue(v: number, note: string): Promise<string | null> {
     // The server completes the goal when the value reaches the target and tells us so.
     let finish = false;
+    const before = Number(g?.current_value) || 0;
     const e = await act(async () => { finish = !!(await updateGoal(id, { current_value: v, ...(note ? { note } : {}) })).completed; });
     if (e) return e;
     setSheet(false);
-    toast(finish ? "Goal completed" : "Progress saved");
+    if (finish) setUndo(before); else toast("Progress saved");
     await reload();
     return null;
   }
+  const undoComplete = async () => { const prev = undo; setUndo(null); if (prev !== null) await run(() => updateGoal(id, { current_value: prev, status: "active" })); };
   const setStatus = (status: "active" | "paused" | "completed") => { setMenu(false); run(() => updateGoal(id, { status })); };
   const remove = () => { setMenu(false); Alert.alert("Delete goal?", g?.title ?? "", [
     { text: "Cancel", style: "cancel" },
@@ -364,6 +373,14 @@ export function GoalDetail({ id }: { id: string }) {
             </View>
           </Pressable>
         </Modal>
+      ) : null}
+      {undo !== null ? (
+        <View accessibilityLiveRegion="polite" style={{ position: "absolute", left: 20, right: 20, bottom: 20, minHeight: 52, borderRadius: 14, backgroundColor: t.seg, borderWidth: 1, borderColor: t.line, flexDirection: "row", alignItems: "center", paddingLeft: 16 }}>
+          <Text style={{ flex: 1, color: t.text, fontSize: type.body }}>Goal completed</Text>
+          <Pressable onPress={undoComplete} hitSlop={HIT} accessibilityRole="button" accessibilityLabel="Undo goal completed" style={{ minHeight: MIN_TAP, paddingHorizontal: 16, justifyContent: "center" }}>
+            <Text style={{ color: t.accent, fontSize: type.body, fontWeight: "600" }}>Undo</Text>
+          </Pressable>
+        </View>
       ) : null}
     </View>
   );
