@@ -32,6 +32,9 @@ export async function GET(req: Request) {
   else if (view === "upcoming") q = q.gt("due_date", today);
   else if (view === "done_today") q = q.gte("completed_at", zonedMidnight(today, tz).toISOString());
   const from = p.get("from"), to = p.get("to"), tag = p.get("tag");
+  if (view && !["today", "overdue", "upcoming", "done_today"].includes(view)) return bad("Unknown view.");
+  if (tag && /[,{}"\\]/.test(tag)) return bad("Bad tag.");
+  if (from && to && from > to) return bad("from must not be after to.");
   if (from) { if (!isDate(from)) return bad("Bad from date."); q = q.gte("due_date", from); }
   if (to) { if (!isDate(to)) return bad("Bad to date."); q = q.lte("due_date", to); }
   if (tag) q = q.contains("tags", [tag.slice(0, 40)]);
