@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { ComponentRef, useEffect, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 import { listTags, parseTask, queryTasks, quickAdd, setDone, type ParsedTaskPreview, type TaskRow } from "../api";
 import { useAct, useLoad } from "../hooks";
@@ -40,7 +40,7 @@ function Label({ text, count, color }: { text: string; count?: string; color: st
 export default function Tasks() {
   const t = useTheme();
   const act = useAct();
-  const input = useRef<TextInput>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [tab, setTab] = useState<Tab>("today");
   const [tag, setTag] = useState<string | undefined>();
   const { data, error, loading, refreshing, reload } = useLoad(() => fetchTab(tab, tag), [tab, tag]);
