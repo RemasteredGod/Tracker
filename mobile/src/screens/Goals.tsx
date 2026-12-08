@@ -6,7 +6,7 @@ import { useAct, useLoad } from "../hooks";
 import { useNav } from "../nav";
 import { HIT, LIST_BOTTOM, mono, type, useTheme } from "../theme";
 import { Chips, Field, FormModal } from "../ui/Form";
-import { Bar, Icon, Loading, toast , ErrorBanner } from "../ui/kit";
+import { Bar, Empty, Icon, Loading, ErrorBanner, toast } from "../ui/kit";
 
 const TIMEFRAMES = ["weekly", "monthly", "quarterly", "yearly"].map((v) => ({ v, label: v }));
 const STATUSES = ["active", "paused", "completed", "dropped"].map((v) => ({ v, label: v }));
@@ -103,27 +103,28 @@ export default function Goals() {
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 64 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>Goals</Text>
         <Pressable onPress={() => setForm({ id: null })} accessibilityRole="button" accessibilityLabel="New goal"
-          style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}>
-          <Icon name="plus" color={t.onAccent} size={24} />
+          hitSlop={HIT} style={{ width: 36, height: 36, borderRadius: 10, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="plus" color={t.text} size={20} />
         </Pressable>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8, marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
         {FRAMES.map((f) => {
           const on = frame === f.v;
           return (
             <Pressable hitSlop={HIT} key={f.v} onPress={() => setFrame(f.v)} accessibilityRole="button" accessibilityState={{ selected: on }}
-              style={{ minHeight: 44, paddingHorizontal: 20, borderRadius: 22, marginRight: 10, justifyContent: "center", backgroundColor: on ? t.text : "transparent", borderWidth: on ? 0 : 1, borderColor: t.line }}>
-              <Text style={{ color: on ? t.bg : t.sub, fontSize: type.body, fontWeight: on ? "600" : "400" }}>{f.label}</Text>
+              style={{ height: 32, paddingHorizontal: 14, borderRadius: 16, marginRight: 8, justifyContent: "center", backgroundColor: on ? t.text : "transparent", borderWidth: on ? 0 : 1, borderColor: t.line }}>
+              <Text numberOfLines={1} style={{ color: on ? t.bg : t.sub, fontSize: 14, fontWeight: "500" }}>{f.label}</Text>
             </Pressable>
           );
         })}
       </ScrollView>
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 18, minHeight: 40 }}>
-        <Text style={{ color: t.sub, fontSize: type.body, flex: 1 }}>{count("active")} active {"\u00b7"} {count("paused")} paused {"\u00b7"} {count("completed")} completed</Text>
-        <Pressable hitSlop={HIT} onPress={() => setMenu((m) => !m)} accessibilityRole="button" accessibilityLabel={`Status filter, ${status}`} style={{ minHeight: 40, justifyContent: "center", paddingLeft: 12 }}>
-          <Text style={{ color: t.text, fontSize: type.body }}>{STATUS_OPTS.find((o) => o.v === status)!.label} {menu ? "\u2303" : "\u2304"}</Text>
+        <Text style={{ color: t.sub, fontSize: 13, flex: 1 }}>{count("active")} active {"\u00b7"} {count("paused")} paused {"\u00b7"} {count("completed")} completed</Text>
+        <Pressable hitSlop={HIT} onPress={() => setMenu((m) => !m)} accessibilityRole="button" accessibilityLabel={`Status filter, ${status}`} style={{ minHeight: 40, justifyContent: "center", paddingLeft: 12, flexDirection: "row", alignItems: "center" }}>
+          <Text style={{ color: t.text, fontSize: 14, fontWeight: "500", marginRight: 4 }}>{STATUS_OPTS.find((o) => o.v === status)!.label}</Text>
+          <Icon name="down" color={t.sub} size={16} />
         </Pressable>
       </View>
       {menu ? (
@@ -141,7 +142,11 @@ export default function Goals() {
       ) : null}
 
       {!data ? (loading ? <Loading /> : null) : shown.length === 0 ? (
-        <Text style={{ color: t.sub, fontSize: type.body, textAlign: "center", marginTop: 56 }}>{data.length === 0 ? "No goals yet. Tap + to set one." : "No goals match this filter."}</Text>
+        <View style={{ marginTop: 40 }}>
+          {data.length === 0
+            ? <Empty icon="goals" iconSize={56} iconColor={t.ring} titleSize={18} text="No goals yet" hint="Pick something you want to reach." action={{ label: "Add a goal", onPress: () => setForm({ id: null }) }} />
+            : <Empty text="No goals match this filter" />}
+        </View>
       ) : shown.map((g) => (
         <Pressable key={g.id} onPress={() => nav.push({ name: "goal", id: g.id })} onLongPress={() => setForm({ id: g.id })} accessibilityRole="button"
           accessibilityLabel={`${g.title}, ${Math.round(g.pct)} percent. Long press to edit.`}
