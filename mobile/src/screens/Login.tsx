@@ -38,7 +38,8 @@ export function Login({ onDone }: { onDone: () => void }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Sign-in failed");
       if (e instanceof ApiError && e.retryAfter) { setWait(e.retryAfter); setWaitTotal(e.retryAfter); }
-      setPassword("");
+      // Keep what was typed after a network failure; clear it only when the server said the password was wrong.
+      if (e instanceof ApiError) setPassword("");
     } finally {
       setBusy(false);
     }

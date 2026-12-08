@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
-import { AuthError, getToday, OfflineError, TODAY_CACHE_KEY, type TodayData } from "./api";
+import { AuthError, getSession, getToday, OfflineError, TODAY_CACHE_KEY, type TodayData } from "./api";
 import { useAuth } from "./theme";
 
 /** Seconds between automatic retries while the server can't be reached. */
@@ -42,7 +42,8 @@ export function useToday() {
       const at = Date.now();
       fresh.current = true;
       setData(d); setLoadedAt(at); setFailed(false); setError(null);
-      AsyncStorage.setItem(TODAY_CACHE_KEY, JSON.stringify({ at, data: d })).catch(() => {});
+      // Skip the write if the user signed out while this request was in flight.
+      getSession().then((s) => { if (s) return AsyncStorage.setItem(TODAY_CACHE_KEY, JSON.stringify({ at, data: d })); }).catch(() => {});
     } catch (e) {
       if (!alive.current) return;
       if (e instanceof AuthError) return signOut();
@@ -71,14 +72,13 @@ export function useToday() {
   // Countdown to the next automatic try.
   useEffect(() => {
     if (!failed) return;
-    const timer = setInterval(() => {
-      setNextIn((n) => {
-        if (n <= 1) { reload(); return RETRY_SECONDS; }
-        return n - 1;
-      });
-    }, 1000);
+    const timer = setInterval(() => setNextIn((n) => Math.max(0, n - 1)), 1000);
     return () => clearInterval(timer);
-  }, [failed, reload]);
+  }, [failed]);
+  // The retry runs here, not inside the state updater above (updaters must stay pure).
+  useEffect(() => {
+    if (failed && nextIn === 0) { setNextIn(RETRY_SECONDS); reload(); }
+  }, [failed, nextIn, reload]);
 
   // Network came back: try now.
   useEffect(() => {
