@@ -131,7 +131,8 @@ export default function Today() {
   }
 
   const empty = !!data?.setup && !data.setup.hasTask && !data.setup.hasGoal && !data.setup.hasHabit;
-  const setupDone = !data?.setup || (data.setup.calendarLinked && data.setup.hasTask && data.setup.hasGoal && data.setup.hasHabit);
+  // The calendar is optional: the card hides once a task, goal and habit exist.
+  const setupDone = !data?.setup || (data.setup.hasTask && data.setup.hasGoal && data.setup.hasHabit);
 
   // Next up: timed items later today. Minutes since the payload loaded are added to its clock.
   const elapsed = loadedAt ? Math.floor((Date.now() - loadedAt) / 60000) : 0;
