@@ -7,7 +7,7 @@ import { API_URL, AuthError, clearSession, fetchExport, getCalendar, listGoals, 
 import { useAct, useLoad } from "../hooks";
 import { wipeExportFiles } from "../exports";
 import { usePrefs, type Prefs } from "../prefs";
-import { LIST_BOTTOM, MIN_TAP, mono, type, useAuth, useTheme } from "../theme";
+import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useAuth, useTheme } from "../theme";
 import { toast } from "../ui/kit";
 
 const CSV_TABLES = ["tasks", "goals", "goal_milestones", "goal_updates", "habits", "habit_logs", "journal_entries", "weekly_reviews"];
@@ -26,7 +26,7 @@ function Seg<T extends string>({ options, value, onPick, label }: { options: { v
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: "row", backgroundColor: t.segTrack, borderRadius: 14, padding: 4 }}>
       {options.map((o) => (
-        <Pressable key={o.v} onPress={() => onPick(o.v)} accessibilityRole="radio" accessibilityState={{ selected: value === o.v }}
+        <Pressable hitSlop={HIT} key={o.v} onPress={() => onPick(o.v)} accessibilityRole="radio" accessibilityState={{ selected: value === o.v }}
           style={{ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, borderRadius: 10, backgroundColor: value === o.v ? t.seg : "transparent" }}>
           <Text style={{ color: value === o.v ? t.text : t.sub, fontSize: 17 }}>{o.label}</Text>
         </Pressable>

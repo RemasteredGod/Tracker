@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Text, TextInput } from "../ui/Text";
 import { listTags, parseTask, queryTasks, quickAdd, setDone, type ParsedTaskPreview, type TaskRow } from "../api";
 import { useAct, useLoad } from "../hooks";
-import { LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
+import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 import { Chips, FormModal } from "../ui/Form";
 import { Icon, Loading, toast } from "../ui/kit";
 import { dayLabel, SwipeTask } from "../ui/SwipeTask";
@@ -160,7 +160,7 @@ export default function Tasks() {
             </View>
             {done.length ? (
               <View style={{ alignSelf: "stretch", marginTop: 56, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 14, overflow: "hidden" }}>
-                <Pressable onPress={() => setDoneOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: doneOpen }} accessibilityLabel={`Done today, ${done.length}`}
+                <Pressable hitSlop={HIT} onPress={() => setDoneOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: doneOpen }} accessibilityLabel={`Done today, ${done.length}`}
                   style={{ flexDirection: "row", alignItems: "center", minHeight: 56, paddingHorizontal: 14 }}>
                   <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.line, alignItems: "center", justifyContent: "center" }}><Icon name="check" color={t.sub} size={14} /></View>
                   <Text style={{ color: t.text, fontSize: type.body, marginLeft: 12, flex: 1 }}>Done today</Text>
@@ -207,7 +207,7 @@ export default function Tasks() {
           style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, color: t.text, paddingHorizontal: 14, fontSize: type.body, marginBottom: 12 }} />
       ) : null}
       {tag ? (
-        <Pressable onPress={() => setTag(undefined)} accessibilityRole="button" accessibilityLabel={`Clear tag filter ${tag}`} style={{ alignSelf: "flex-start", marginBottom: 10 }}>
+        <Pressable hitSlop={HIT} onPress={() => setTag(undefined)} accessibilityRole="button" accessibilityLabel={`Clear tag filter ${tag}`} style={{ alignSelf: "flex-start", marginBottom: 10 }}>
           {chip(`#${tag}  \u00d7`, "tagf", t.accent, t.accentSoft)}
         </Pressable>
       ) : null}
@@ -231,7 +231,7 @@ export default function Tasks() {
 
       <View style={{ flexDirection: "row", borderWidth: 1, borderColor: t.line, borderRadius: 16, padding: 6, marginTop: 14 }}>
         {TABS.map((x) => (
-          <Pressable key={x.key} onPress={() => setTab(x.key)} accessibilityRole="tab" accessibilityState={{ selected: tab === x.key }}
+          <Pressable hitSlop={HIT} key={x.key} onPress={() => setTab(x.key)} accessibilityRole="tab" accessibilityState={{ selected: tab === x.key }}
             style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 11, backgroundColor: tab === x.key ? t.seg : "transparent" }}>
             <Text style={{ color: tab === x.key ? t.text : t.sub, fontSize: type.body, fontWeight: tab === x.key ? "600" : "400" }}>{x.label}</Text>
           </Pressable>

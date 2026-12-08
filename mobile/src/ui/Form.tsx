@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, TextInputProps, View } from "react-native";
 import { Text, TextInput } from "./Text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MIN_TAP, type, useTheme } from "../theme";
+import { HIT, MIN_TAP, type, useTheme } from "../theme";
 import { Btn } from "./kit";
 
 export function FormModal({ title, onClose, onSave, onDelete, busy, error, children }: {
@@ -61,7 +61,7 @@ export function Chips<T extends string | number>({ label, options, value, onPick
       <Text style={{ color: t.sub, fontSize: type.small, fontWeight: "600", marginBottom: 6 }}>{label}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {options.map((o) => (
-          <Pressable key={String(o.v)} onPress={() => onPick(o.v)} accessibilityRole="button" accessibilityState={{ selected: on(o.v) }}
+          <Pressable hitSlop={HIT} key={String(o.v)} onPress={() => onPick(o.v)} accessibilityRole="button" accessibilityState={{ selected: on(o.v) }}
             style={{ minHeight: MIN_TAP, minWidth: MIN_TAP, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", borderRadius: 12, borderWidth: 1,
               borderColor: on(o.v) ? t.accent : t.line, backgroundColor: on(o.v) ? t.accentSoft : t.card }}>
             <Text style={{ color: on(o.v) ? t.accent : t.text, fontWeight: "700", textTransform: "capitalize" }}>{o.label}</Text>

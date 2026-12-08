@@ -4,7 +4,7 @@ import { Text } from "../ui/Text";
 import { getCalendar, type CalendarItem } from "../api";
 import { useLoad } from "../hooks";
 import { usePrefs } from "../prefs";
-import { LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
+import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 import { Loading } from "../ui/kit";
 
 type View_ = "agenda" | "day" | "week" | "month";
@@ -203,7 +203,7 @@ export default function Calendar() {
                 const dc = dot(d);
                 const inMonth = fromISO(d).getMonth() === month;
                 return (
-                  <Pressable key={d} onPress={() => setSel(d)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${fromISO(d).getDate()} ${MONTHS[fromISO(d).getMonth()]}, ${n} items`}
+                  <Pressable hitSlop={HIT} key={d} onPress={() => setSel(d)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${fromISO(d).getDate()} ${MONTHS[fromISO(d).getMonth()]}, ${n} items`}
                     style={{ flex: 1, height: 58, alignItems: "center", justifyContent: "center", borderRadius: 12, margin: 1, backgroundColor: on ? t.accent : "transparent", borderWidth: d === todayIso && !on ? 1 : 0, borderColor: t.accent }}>
                     <Text style={{ color: on ? t.onAccent : inMonth ? t.text : t.faint, fontFamily: mono, fontSize: 17 }}>{fromISO(d).getDate()}</Text>
                     <View style={{ flexDirection: "row", alignItems: "center", height: 12, marginTop: 2 }}>
@@ -239,7 +239,7 @@ export default function Calendar() {
 
         <View style={{ flexDirection: "row", borderWidth: 1, borderColor: t.line, borderRadius: 16, padding: 6, marginTop: 8 }}>
           {VIEWS.map((v) => (
-            <Pressable key={v.key} onPress={() => setView(v.key)} accessibilityRole="tab" accessibilityState={{ selected: view === v.key }}
+            <Pressable hitSlop={HIT} key={v.key} onPress={() => setView(v.key)} accessibilityRole="tab" accessibilityState={{ selected: view === v.key }}
               style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 11, backgroundColor: view === v.key ? t.seg : "transparent" }}>
               <Text style={{ color: view === v.key ? t.text : t.sub, fontSize: type.body, fontWeight: view === v.key ? "600" : "400" }}>{v.label}</Text>
             </Pressable>
@@ -251,7 +251,7 @@ export default function Calendar() {
             const on = iso === sel;
             const dc = dot(iso);
             return (
-              <Pressable key={iso} onPress={() => setSel(iso)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${WD[i]} ${fromISO(iso).getDate()}`}
+              <Pressable hitSlop={HIT} key={iso} onPress={() => setSel(iso)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${WD[i]} ${fromISO(iso).getDate()}`}
                 style={{ width: 48, height: 72, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.accent : "transparent" }}>
                 <Text style={{ color: on ? t.onAccent : t.sub, fontSize: type.small }}>{WD[i]}</Text>
                 <Text style={{ color: on ? t.onAccent : t.text, fontSize: 22, fontFamily: mono, marginVertical: 2 }}>{fromISO(iso).getDate()}</Text>

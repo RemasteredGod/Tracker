@@ -4,7 +4,7 @@ import { Text } from "../ui/Text";
 import { quickAdd, setDone, setHabit, type AgendaItem, type TaskView, type TodayData } from "../api";
 import { useAct } from "../hooks";
 import { useNav } from "../nav";
-import { LIST_BOTTOM, MIN_TAP, mono, priorityColor, type, useTheme, type Theme } from "../theme";
+import { HIT, LIST_BOTTOM, MIN_TAP, mono, priorityColor, type, useTheme, type Theme } from "../theme";
 import { useToday } from "../today-cache";
 import { Field, FormModal } from "../ui/Form";
 import { Bar, Icon, Loading, toast } from "../ui/kit";
@@ -46,7 +46,7 @@ function Banner({ failed, loadedAt, nextIn, hasData, onRetry, t }: { failed: boo
       </Text>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 }}>
         <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small }}>Next try in {clock(nextIn)}</Text>
-        <Pressable onPress={onRetry} accessibilityRole="button" accessibilityLabel="Retry now"
+        <Pressable hitSlop={HIT} onPress={onRetry} accessibilityRole="button" accessibilityLabel="Retry now"
           style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: t.warn, flexDirection: "row", alignItems: "center" }}>
           <Icon name="refresh" color={t.warn} size={16} />
           <Text style={{ color: t.warn, fontSize: type.body, fontWeight: "600", marginLeft: 8 }}>Retry now</Text>
@@ -87,7 +87,7 @@ function SetupCard({ setup, goTab, t }: { setup: NonNullable<TodayData["setup"]>
         <View style={{ marginTop: 12 }}><Bar pct={(n / 4) * 100} color={t.accent} /></View>
       </View>
       {rows.map((r) => (
-        <Pressable key={r.title} disabled={r.done || !r.go} onPress={() => r.go && goTab(r.go)} accessibilityRole="button" accessibilityLabel={`${r.title}${r.done ? ", done" : ""}`}
+        <Pressable hitSlop={HIT} key={r.title} disabled={r.done || !r.go} onPress={() => r.go && goTab(r.go)} accessibilityRole="button" accessibilityLabel={`${r.title}${r.done ? ", done" : ""}`}
           style={{ flexDirection: "row", alignItems: "center", minHeight: 64, paddingHorizontal: 16, borderTopWidth: 1, borderColor: t.line }}>
           <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", marginRight: 14,
             backgroundColor: r.done ? t.accent : "transparent", borderWidth: r.done ? 0 : 1, borderStyle: "dashed", borderColor: t.faint }}>

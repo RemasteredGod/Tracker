@@ -2,7 +2,7 @@ import { ComponentRef, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "../ui/Text";
 import { ApiError, login } from "../api";
-import { MIN_TAP, mono, type, useTheme } from "../theme";
+import { HIT, MIN_TAP, mono, type, useTheme } from "../theme";
 import { Icon } from "../ui/kit";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -79,14 +79,14 @@ export function Login({ onDone }: { onDone: () => void }) {
           <TextInput ref={pw} style={{ ...field(focus === "pw", !!error), paddingRight: 64 }} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false} maxLength={256}
             value={password} onChangeText={setPassword} onFocus={() => setFocus("pw")} onBlur={() => setFocus(null)}
             returnKeyType="go" onSubmitEditing={submit} accessibilityLabel="Password" selectionColor={t.accent} />
-          <Pressable onPress={() => setShow((s) => !s)} accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"}
+          <Pressable hitSlop={HIT} onPress={() => setShow((s) => !s)} accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"}
             style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 64, alignItems: "center", justifyContent: "center" }}>
             <Icon name={show ? "eyeoff" : "eye"} color={t.sub} size={22} />
           </Pressable>
         </View>
         {error ? <Text style={{ color: t.sub, fontSize: type.small, marginTop: 8 }}>Each wrong try adds a short wait.</Text> : null}
 
-        <Pressable onPress={() => setRemember((r) => !r)} accessibilityRole="checkbox" accessibilityState={{ checked: remember }} accessibilityLabel="Remember me"
+        <Pressable hitSlop={HIT} onPress={() => setRemember((r) => !r)} accessibilityRole="checkbox" accessibilityState={{ checked: remember }} accessibilityLabel="Remember me"
           style={{ flexDirection: "row", alignItems: "center", minHeight: MIN_TAP, marginTop: 20 }}>
           <View style={{ width: 20, height: 20, borderRadius: 5, backgroundColor: remember ? t.accent : "transparent", borderWidth: remember ? 0 : 1.5, borderColor: t.faint, alignItems: "center", justifyContent: "center" }}>
             {remember ? <Icon name="check" color={t.onAccent} size={14} /> : null}

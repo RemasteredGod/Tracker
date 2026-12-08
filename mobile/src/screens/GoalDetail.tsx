@@ -4,7 +4,7 @@ import { Text, TextInput } from "../ui/Text";
 import { addMilestone, deleteGoal, deleteMilestone, getGoalDetail, setMilestone, updateGoal, type GoalDetailData } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { useNav } from "../nav";
-import { LIST_BOTTOM, MIN_TAP, mono, type, useTheme, type Theme } from "../theme";
+import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme, type Theme } from "../theme";
 import { Bar, Icon, Loading, toast } from "../ui/kit";
 import { GoalForm } from "./Goals";
 
@@ -94,7 +94,7 @@ function UpdateSheet({ d, onClose, onSave }: { d: GoalDetailData; onClose: () =>
 
           <View style={{ flexDirection: "row", marginTop: 18, gap: 10 }}>
             {[2, 5].map((n) => (
-              <Pressable key={n} onPress={() => set(val + n)} accessibilityRole="button" accessibilityLabel={`Add ${n}`}
+              <Pressable hitSlop={HIT} key={n} onPress={() => set(val + n)} accessibilityRole="button" accessibilityLabel={`Add ${n}`}
                 style={{ flex: 1, minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ color: t.text, fontSize: type.body }}>+{n}</Text>
               </Pressable>

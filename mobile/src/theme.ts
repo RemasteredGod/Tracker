@@ -26,6 +26,8 @@ export const priorityColor = (t: Theme, p: "low" | "med" | "high") => (p === "hi
 /** Type scale and spacing, used everywhere so screens stay consistent. */
 export const type = { figure: 28, title: 22, h2: 18, body: 16, small: 13, tiny: 12 } as const;
 export const MIN_TAP = 48;
+/** Extra tap area for chips and icon buttons, so each reaches 48dp (C12). */
+export const HIT = { top: 8, bottom: 8, left: 6, right: 6 } as const;
 /** Bottom padding of a scrolling list: 16 + FAB (56) + 16, so the FAB never covers the last row. */
 export const LIST_BOTTOM = 88;
 /** Times and counts. The design uses a mono font; this is the platform monospace until one is chosen. */

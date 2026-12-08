@@ -4,7 +4,7 @@ import { Text } from "../ui/Text";
 import { createGoal, deleteGoal, getGoal, listGoals, updateGoal, type GoalRaw } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { useNav } from "../nav";
-import { LIST_BOTTOM, mono, type, useTheme } from "../theme";
+import { HIT, LIST_BOTTOM, mono, type, useTheme } from "../theme";
 import { Chips, Field, FormModal } from "../ui/Form";
 import { Bar, Icon, Loading, toast } from "../ui/kit";
 
@@ -112,7 +112,7 @@ export default function Goals() {
         {FRAMES.map((f) => {
           const on = frame === f.v;
           return (
-            <Pressable key={f.v} onPress={() => setFrame(f.v)} accessibilityRole="button" accessibilityState={{ selected: on }}
+            <Pressable hitSlop={HIT} key={f.v} onPress={() => setFrame(f.v)} accessibilityRole="button" accessibilityState={{ selected: on }}
               style={{ minHeight: 44, paddingHorizontal: 20, borderRadius: 22, marginRight: 10, justifyContent: "center", backgroundColor: on ? t.text : "transparent", borderWidth: on ? 0 : 1, borderColor: t.line }}>
               <Text style={{ color: on ? t.bg : t.sub, fontSize: type.body, fontWeight: on ? "600" : "400" }}>{f.label}</Text>
             </Pressable>
@@ -122,7 +122,7 @@ export default function Goals() {
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 18, minHeight: 40 }}>
         <Text style={{ color: t.sub, fontSize: type.body, flex: 1 }}>{count("active")} active {"\u00b7"} {count("paused")} paused {"\u00b7"} {count("completed")} completed</Text>
-        <Pressable onPress={() => setMenu((m) => !m)} accessibilityRole="button" accessibilityLabel={`Status filter, ${status}`} style={{ minHeight: 40, justifyContent: "center", paddingLeft: 12 }}>
+        <Pressable hitSlop={HIT} onPress={() => setMenu((m) => !m)} accessibilityRole="button" accessibilityLabel={`Status filter, ${status}`} style={{ minHeight: 40, justifyContent: "center", paddingLeft: 12 }}>
           <Text style={{ color: t.text, fontSize: type.body }}>{STATUS_OPTS.find((o) => o.v === status)!.label} {menu ? "\u2303" : "\u2304"}</Text>
         </Pressable>
       </View>
