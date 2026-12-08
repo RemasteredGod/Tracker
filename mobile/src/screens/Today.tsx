@@ -287,7 +287,7 @@ export default function Today() {
                 {data.goals.length && !offline ? (
                   <>
                     <Heading title="Goals" link="All" onLink={() => nav.goTab("goals")} />
-                    {data.goals.slice(0, 4).map((g) => (
+                    {data.goals.slice(0, 3).map((g) => (
                       <Pressable key={g.id} onPress={() => nav.push({ name: "goal", id: g.id })} accessibilityRole="button" accessibilityLabel={`${g.title}, ${Math.round(g.pct)} percent`}
                         style={{ paddingVertical: 10 }}>
                         <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 8 }}>
