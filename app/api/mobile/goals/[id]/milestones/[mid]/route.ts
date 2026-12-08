@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { bad, mobileGuard, readJson } from "@/lib/mobile-api";
+import { completeGoalIfDone } from "@/lib/goal-complete";
 import { db, must } from "@/lib/supabase";
 import { UUID } from "@/lib/task-ops";
 
@@ -25,6 +26,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   if (typeof b.done === "boolean") { v.done = b.done; v.done_at = b.done ? new Date().toISOString() : null; }
   if (!Object.keys(v).length) return bad("Nothing to update.");
   must(await db().from("goal_milestones").update(v).eq("id", mid).eq("goal_id", id));
+  if (v.done === true) await completeGoalIfDone(id);
   return NextResponse.json({ ok: true });
 }
 

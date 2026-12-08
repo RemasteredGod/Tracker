@@ -3,6 +3,7 @@ import { appTimeZone, formatShortDate, formatTimeOfDay, zoned, type DateOrder, t
 import { parseQuickAdd } from "./quickadd";
 import { advanceRule, describeRule, nextDueFrom, sanitizeRule } from "./recurrence";
 import { db, must } from "./supabase";
+import { completeGoalIfDone } from "./goal-complete";
 import type { Recurrence } from "./types";
 
 /*
@@ -137,6 +138,7 @@ export async function setTaskDoneRow(id: string, done: boolean): Promise<{ spawn
     }
     must(await sb.from("tasks").update({ status: "todo", completed_at: null, spawned_next_id: null }).eq("id", id));
   }
+  if (done && task.goal_id) await completeGoalIfDone(task.goal_id);
   return { spawnedDue };
 }
 

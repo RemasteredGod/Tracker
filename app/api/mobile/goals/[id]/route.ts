@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { bad, mobileGuard, readJson } from "@/lib/mobile-api";
 import { cleanGoal } from "@/lib/mobile-api-clean";
+import { completeGoalIfDone } from "@/lib/goal-complete";
 import { loadGoal } from "@/lib/goals-data";
 import { db, must } from "@/lib/supabase";
 import { UUID } from "@/lib/task-ops";
@@ -46,17 +47,24 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const sb = db();
   let prev: number | null = null;
   if (typeof v.current_value === "number" || v.status) {
-    const cur = must<{ current_value: number; status: string }>(await sb.from("goals").select("current_value,status").eq("id", id).single());
+    const cur = must<{ current_value: number; status: string; target_value: number | null }>(await sb.from("goals").select("current_value,status,target_value").eq("id", id).single());
     if (typeof v.current_value === "number") prev = Number(cur.current_value);
     // Stamp completion only when the status flips, so re-sending "completed" keeps the real time. Re-opening clears it.
     if (v.status === "completed") { if (cur.status !== "completed") v.completed_at = new Date().toISOString(); }
     else if (v.status) v.completed_at = null;
+    // Lowering the value of a completed number goal below its target re-opens it (unless a status was sent).
+    else if (cur.status === "completed" && typeof v.current_value === "number" && cur.target_value && v.current_value < Number(cur.target_value)) {
+      v.status = "active";
+      v.completed_at = null;
+    }
   }
   must(await sb.from("goals").update(v).eq("id", id));
   if (prev !== null && v.current_value !== prev) {
     must(await sb.from("goal_updates").insert({ goal_id: id, value: v.current_value, delta: (v.current_value as number) - prev, note }));
   }
-  return NextResponse.json({ ok: true });
+  // Reaching the target (number), the last milestone or the last linked task completes an active goal.
+  const completed = await completeGoalIfDone(id);
+  return NextResponse.json({ ok: true, completed });
 }
 
 export async function DELETE(req: Request, ctx: Ctx) {
