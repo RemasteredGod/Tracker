@@ -1,13 +1,13 @@
-﻿import { createContext, useContext } from "react";
+import { createContext, useContext } from "react";
 import { useColorScheme } from "react-native";
 
-// Brand tokens match the website (app/globals.css): green accent, cool neutrals.
+// Dark values are sampled from the Tracker phone screens design (04 Dashboard.png). Light is unchanged (not in the design; info is a guess).
 const light = {
-  bg: "#f4f5f7", card: "#ffffff", raised: "#eef0f3", text: "#15181c", sub: "#4b525a", faint: "#69717a", line: "#e2e5e9",
+  bg: "#f4f5f7", card: "#ffffff", raised: "#eef0f3", text: "#15181c", sub: "#4b525a", faint: "#69717a", line: "#e2e5e9", divider: "#ebedf0", nav: "#ffffff", info: "#2f6fd6",
   accent: "#12874e", accentSoft: "#dcf3e6", onAccent: "#ffffff", danger: "#c62828", ok: "#17a35f", warn: "#b0501f", med: "#9a7a12",
 };
 const dark = {
-  bg: "#0b0c0e", card: "#121418", raised: "#1a1e23", text: "#e6e8ea", sub: "#a1a7ae", faint: "#858c94", line: "#23272d",
+  bg: "#0b0c0e", card: "#121418", raised: "#1a1e23", text: "#e6e8ea", sub: "#a1a7ae", faint: "#858c94", line: "#1f2328", divider: "#1a1d22", nav: "#0e1013", info: "#6aa8ff",
   accent: "#3dd68c", accentSoft: "#16271e", onAccent: "#06140d", danger: "#ff7a7a", ok: "#3dd68c", warn: "#ff9a5c", med: "#e8cd7a",
 };
 export type Theme = typeof light;

@@ -1,11 +1,11 @@
-﻿import { ReactNode } from "react";
+import { ReactNode } from "react";
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, ToastAndroid, View } from "react-native";
 import { MIN_TAP, type, useTheme } from "../theme";
 
 /** Short confirmation message at the bottom of the screen (Android). */
 export const toast = (msg: string) => { if (Platform.OS === "android") ToastAndroid.show(msg, ToastAndroid.SHORT); };
 
-export type IconName = "today" | "tasks" | "habits" | "goals" | "settings" | "plus" | "check";
+export type IconName = "today" | "dashboard" | "calendar" | "tracker" | "growth" | "back" | "tasks" | "habits" | "goals" | "settings" | "plus" | "check";
 
 /** Small icons drawn with plain views, so no icon library is needed. */
 export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {
@@ -13,6 +13,26 @@ export function Icon({ name, color, size = 22 }: { name: IconName; color: string
   const w = Math.max(2, Math.round(s / 11));
   const box = { width: s, height: s, alignItems: "center", justifyContent: "center" } as const;
   switch (name) {
+    case "dashboard":
+      return (
+        <View style={[box, { flexDirection: "row", flexWrap: "wrap", gap: s * 0.12, padding: 1 }]}>
+          {[0, 1, 2, 3].map((i) => <View key={i} style={{ width: s * 0.38, height: s * 0.38, borderRadius: 3, borderWidth: w, borderColor: color }} />)}
+        </View>
+      );
+    case "growth":
+      return (
+        <View style={box}>
+          <View style={{ width: s * 0.8, height: s * 0.8, borderLeftWidth: w, borderBottomWidth: w, borderColor: color }} />
+          <View style={{ position: "absolute", width: s * 0.7, height: w, backgroundColor: color, transform: [{ rotate: "-35deg" }] }} />
+        </View>
+      );
+    case "back":
+      return (
+        <View style={box}>
+          <View style={{ width: s * 0.45, height: s * 0.45, borderLeftWidth: w, borderBottomWidth: w, borderColor: color, transform: [{ rotate: "45deg" }, { translateX: s * 0.08 }] }} />
+        </View>
+      );
+    case "calendar":
     case "today":
       return (
         <View style={box}>
@@ -29,6 +49,7 @@ export function Icon({ name, color, size = 22 }: { name: IconName; color: string
           <View style={{ position: "absolute", width: s * 0.28, height: s * 0.5, borderRightWidth: w, borderBottomWidth: w, borderColor: color, transform: [{ rotate: "40deg" }, { translateY: -s * 0.04 }] }} />
         </View>
       );
+    case "tracker":
     case "habits":
       return (
         <View style={[box, { flexDirection: "row", alignItems: "flex-end", gap: s * 0.12, paddingBottom: 2 }]}>
