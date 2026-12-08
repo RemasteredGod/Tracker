@@ -1,6 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, BackHandler, Pressable, Text, useColorScheme, View } from "react-native";
+import { ActivityIndicator, BackHandler, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { getSession } from "./src/api";
 import { NavContext, type Route } from "./src/nav";
@@ -14,7 +14,8 @@ import { Login } from "./src/screens/Login";
 import { Settings } from "./src/screens/Settings";
 import Tasks from "./src/screens/Tasks";
 import Today from "./src/screens/Today";
-import { AuthContext, MIN_TAP, useTheme } from "./src/theme";
+import { PrefsProvider } from "./src/prefs";
+import { AuthContext, MIN_TAP, useIsLight, useTheme } from "./src/theme";
 import { Icon, type IconName } from "./src/ui/kit";
 
 const TABS = [
@@ -90,7 +91,7 @@ function Root() {
   return (
     <AuthContext.Provider value={ctx}>
       <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: inset.top }}>
-        <StatusBar style={useColorScheme() === "light" ? "dark" : "light"} />
+        <StatusBar style={useIsLight() ? "dark" : "light"} />
         {!ready ? <ActivityIndicator color={t.accent} size="large" style={{ marginTop: 48 }} />
           : signedIn ? <Main /> : <Login onDone={() => setSignedIn(true)} />}
       </View>
@@ -99,5 +100,5 @@ function Root() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><Root /></SafeAreaProvider>;
+  return <SafeAreaProvider><PrefsProvider><Root /></PrefsProvider></SafeAreaProvider>;
 }

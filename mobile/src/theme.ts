@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { Platform, useColorScheme } from "react-native";
+import { usePrefs } from "./prefs";
 
 // Dark values are sampled from the Tracker phone screens design (04 Dashboard.png). Light is unchanged (not in the design; info is a guess).
 const light = {
@@ -12,7 +13,13 @@ const dark = {
 };
 export type Theme = typeof light;
 
-export const useTheme = (): Theme => (useColorScheme() === "light" ? light : dark);
+/** True when the light palette is in use: the Theme setting, or the phone setting when it is "System". */
+export const useIsLight = (): boolean => {
+  const { prefs } = usePrefs();
+  const system = useColorScheme();
+  return (prefs.theme === "system" ? system : prefs.theme) === "light";
+};
+export const useTheme = (): Theme => (useIsLight() ? light : dark);
 
 export const priorityColor = (t: Theme, p: "low" | "med" | "high") => (p === "high" ? t.warn : p === "med" ? t.med : t.faint);
 
