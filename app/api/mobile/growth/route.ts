@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
   const range = new URL(req.url).searchParams.get("range") ?? "30d";
-  if (!(range in RANGES)) return bad("range must be 7d, 30d, 90d or 1y.");
+  if (!Object.hasOwn(RANGES, range)) return bad("range must be 7d, 30d, 90d or 1y.");
   return NextResponse.json(await loadGrowth(range as RangeKey));
 }
 
