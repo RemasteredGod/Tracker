@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { getToday, setDone, setHabit, type AgendaItem, type TaskView } from "../api";
 import { useAct, useLoad } from "../hooks";
-import { priorityColor, useTheme } from "../theme";
-import { Bar, Empty, ErrorBanner, fmtMin, Loading, Screen, Section } from "../ui/kit";
+import { MIN_TAP, type, useTheme } from "../theme";
+import { Bar, Check, Empty, ErrorBanner, fmtMin, Loading, Screen, Section, toast } from "../ui/kit";
+import { TaskItem } from "../ui/TaskItem";
 
 export default function Today() {
   const t = useTheme();
@@ -11,28 +12,37 @@ export default function Today() {
   const act = useAct();
   const [msg, setMsg] = useState<string | null>(null);
 
-  const toggleTask = async (task: TaskView) => { setMsg(await act(() => setDone(task.id, !task.done))); reload(); };
-  const toggleHabit = async (id: string, done: boolean) => { setMsg(await act(() => setHabit(id, !done))); reload(); };
+  const toggleTask = async (task: TaskView) => {
+    const e = await act(() => setDone(task.id, !task.done));
+    setMsg(e);
+    if (!e && !task.done) toast("Task done");
+    reload();
+  };
+  const toggleHabit = async (id: string, done: boolean) => {
+    const e = await act(() => setHabit(id, !done));
+    setMsg(e);
+    if (!e && !done) toast("Habit checked in");
+    reload();
+  };
 
-  const taskRow = (task: TaskView) => (
-    <Pressable key={task.id} onPress={() => toggleTask(task)} style={{ flexDirection: "row", alignItems: "center", padding: 12, borderBottomWidth: 1, borderColor: t.line }}>
-      <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: priorityColor(t, task.priority), marginRight: 12, backgroundColor: task.done ? t.ok : "transparent" }} />
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: t.text, fontSize: 16, textDecorationLine: task.done ? "line-through" : "none" }}>{task.title}</Text>
-        <Text style={{ color: task.overdue ? t.danger : t.sub, fontSize: 12 }}>{task.dueLabel}{task.goalTitle ? `  ·  ${task.goalTitle}` : ""}</Text>
-      </View>
-    </Pressable>
-  );
+  const taskList = (list: TaskView[]) => list.map((task, i) => (
+    <TaskItem key={task.id} last={i === list.length - 1} onToggle={() => toggleTask(task)}
+      task={{ id: task.id, title: task.title, priority: task.priority, done: task.done, overdue: task.overdue,
+        meta: `${task.dueLabel}${task.goalTitle ? `  \u00b7  ${task.goalTitle}` : ""}` }} />
+  ));
 
   const agendaRow = (a: AgendaItem) => (
-    <View key={a.key} style={{ flexDirection: "row", padding: 12, borderBottomWidth: 1, borderColor: t.line }}>
-      <Text style={{ width: 84, color: t.sub }}>{a.kind === "event" ? fmtMin(a.startMin) : "Task"}</Text>
+    <View key={a.key} style={{ flexDirection: "row", padding: 14, borderBottomWidth: 1, borderColor: t.line }}>
+      <Text style={{ width: 84, color: t.accent, fontSize: type.small, fontWeight: "700", paddingTop: 2 }}>{a.kind === "event" ? fmtMin(a.startMin) : "Task"}</Text>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: t.text }}>{a.title}</Text>
-        {a.location ? <Text style={{ color: t.sub, fontSize: 12 }}>{a.location}</Text> : null}
+        <Text style={{ color: t.text, fontSize: type.body }}>{a.title}</Text>
+        {a.location ? <Text style={{ color: t.sub, fontSize: type.small }}>{a.location}</Text> : null}
       </View>
     </View>
   );
+
+  const pct = data && data.week.total ? (data.week.done / data.week.total) * 100 : 0;
+  const scheduled = data ? data.habits.filter((h) => h.scheduledToday) : [];
 
   return (
     <Screen title={data ? `${data.greeting}, ${data.name}` : "Today"} subtitle={data?.todayLong} refreshing={refreshing} onRefresh={reload}>
@@ -40,35 +50,40 @@ export default function Today() {
       <ErrorBanner text={msg} />
       {!data ? (loading ? <Loading /> : null) : (
         <>
-          <Section title="This week">
-            <View style={{ padding: 12 }}>
-              <Text style={{ color: t.text, marginBottom: 6 }}>{data.week.label}: {data.week.done}/{data.week.total} tasks, habits {data.week.habitsPct}%</Text>
-              <Bar pct={data.week.total ? (data.week.done / data.week.total) * 100 : 0} color={t.accent} />
-              {data.topStreak ? <Text style={{ color: t.sub, marginTop: 6 }}>Top streak: {data.topStreak.name} ({data.topStreak.days} days)</Text> : null}
+          <View style={{ backgroundColor: t.card, borderRadius: 16, borderWidth: 1, borderColor: t.line, padding: 16, marginBottom: 20 }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginBottom: 10 }}>
+              <Text style={{ color: t.text, fontSize: type.h2, fontWeight: "700" }}>{data.week.done}/{data.week.total} tasks</Text>
+              <Text style={{ color: t.sub, fontSize: type.small }}>{data.week.label}</Text>
             </View>
-          </Section>
-          {data.overdue.length ? <Section title="Overdue" count={data.overdue.length}>{data.overdue.map(taskRow)}</Section> : null}
+            <Bar pct={pct} color={t.accent} />
+            <Text style={{ color: t.sub, fontSize: type.small, marginTop: 10 }}>
+              Habits {data.week.habitsPct}%{data.topStreak ? `  \u00b7  Top streak: ${data.topStreak.name} (${data.topStreak.days} days)` : ""}
+            </Text>
+          </View>
+          {data.overdue.length ? <Section title="Overdue" count={data.overdue.length}>{taskList(data.overdue)}</Section> : null}
           <Section title="Today" count={data.todayTasks.length}>
-            {data.todayTasks.length ? data.todayTasks.map(taskRow) : <Empty text="Nothing due today." />}
+            {data.todayTasks.length ? taskList(data.todayTasks) : <Empty icon="check" text="Nothing due today" hint="Add a task from the Tasks tab." />}
           </Section>
-          <Section title={`Habits ${data.habitsDoneToday}/${data.habitsScheduledToday}`}>
-            {data.habits.filter((h) => h.scheduledToday).map((h) => (
-              <Pressable key={h.id} onPress={() => toggleHabit(h.id, h.todayDone)} style={{ flexDirection: "row", alignItems: "center", padding: 12, borderBottomWidth: 1, borderColor: t.line }}>
-                <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: t.ok, marginRight: 12, backgroundColor: h.todayDone ? t.ok : "transparent" }} />
-                <Text style={{ flex: 1, color: t.text }}>{h.name}</Text>
-                <Text style={{ color: t.sub, fontSize: 12 }}>{h.streakLabel}</Text>
-              </Pressable>
+          <Section title={`Habits  \u00b7  ${data.habitsDoneToday}/${data.habitsScheduledToday}`}>
+            {scheduled.map((h, i) => (
+              <View key={h.id} style={{ flexDirection: "row", alignItems: "center", paddingLeft: 4, borderBottomWidth: i === scheduled.length - 1 ? 0 : 1, borderColor: t.line }}>
+                <Check square done={h.todayDone} color={t.ok} onPress={() => toggleHabit(h.id, h.todayDone)} label={`${h.todayDone ? "Undo" : "Check in"} ${h.name}`} />
+                <Pressable onPress={() => toggleHabit(h.id, h.todayDone)} style={{ flex: 1, minHeight: MIN_TAP, justifyContent: "center", paddingRight: 14 }}>
+                  <Text style={{ color: t.text, fontSize: type.body }}>{h.name}</Text>
+                  {h.streakLabel ? <Text style={{ color: t.sub, fontSize: type.small }}>{h.streakLabel}</Text> : null}
+                </Pressable>
+              </View>
             ))}
-            {data.habitsScheduledToday === 0 ? <Empty text="No habits today." /> : null}
+            {data.habitsScheduledToday === 0 ? <Empty icon="habits" text="No habits today" hint="Enjoy the rest day." /> : null}
           </Section>
           <Section title="Calendar">
-            {!data.calendar.configured ? <Empty text="Calendar not connected." /> : null}
+            {!data.calendar.configured ? <Empty text="Calendar not connected" hint="Connect it on the website." /> : null}
             {data.calendar.error ? <Empty text={data.calendar.error} /> : null}
-            {data.agenda.allDay.map((a) => <Text key={a.key} style={{ color: t.text, padding: 12 }}>All day: {a.title}</Text>)}
+            {data.agenda.allDay.map((a) => <Text key={a.key} style={{ color: t.text, padding: 14, fontSize: type.body }}>All day: {a.title}</Text>)}
             {[...data.agenda.timed, ...data.agenda.anytime].map(agendaRow)}
-            {data.calendar.configured && !data.agenda.allDay.length && !data.agenda.timed.length && !data.agenda.anytime.length ? <Empty text="Nothing scheduled." /> : null}
+            {data.calendar.configured && !data.agenda.allDay.length && !data.agenda.timed.length && !data.agenda.anytime.length ? <Empty icon="today" text="Nothing scheduled" /> : null}
           </Section>
-          {data.tomorrowTasks.length ? <Section title="Tomorrow" count={data.tomorrowTasks.length}>{data.tomorrowTasks.map(taskRow)}</Section> : null}
+          {data.tomorrowTasks.length ? <Section title="Tomorrow" count={data.tomorrowTasks.length}>{taskList(data.tomorrowTasks)}</Section> : null}
         </>
       )}
     </Screen>

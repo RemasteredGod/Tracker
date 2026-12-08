@@ -1,13 +1,24 @@
-import { createContext, useContext } from "react";
+﻿import { createContext, useContext } from "react";
 import { useColorScheme } from "react-native";
 
-const light = { bg: "#f6f6f4", card: "#ffffff", text: "#141414", sub: "#6b6b6b", line: "#e3e3df", accent: "#2f6fed", danger: "#c62828", ok: "#2e7d32", warn: "#b26a00" };
-const dark = { bg: "#101012", card: "#1b1b1f", text: "#f2f2f2", sub: "#9a9aa0", line: "#2c2c31", accent: "#6a97ff", danger: "#ff6b6b", ok: "#66bb6a", warn: "#ffb74d" };
+// Brand tokens match the website (app/globals.css): green accent, cool neutrals.
+const light = {
+  bg: "#f4f5f7", card: "#ffffff", raised: "#eef0f3", text: "#15181c", sub: "#4b525a", faint: "#69717a", line: "#e2e5e9",
+  accent: "#12874e", accentSoft: "#dcf3e6", onAccent: "#ffffff", danger: "#c62828", ok: "#17a35f", warn: "#b0501f", med: "#9a7a12",
+};
+const dark = {
+  bg: "#0b0c0e", card: "#121418", raised: "#1a1e23", text: "#e6e8ea", sub: "#a1a7ae", faint: "#858c94", line: "#23272d",
+  accent: "#3dd68c", accentSoft: "#16271e", onAccent: "#06140d", danger: "#ff7a7a", ok: "#3dd68c", warn: "#ff9a5c", med: "#e8cd7a",
+};
 export type Theme = typeof light;
 
-export const useTheme = (): Theme => (useColorScheme() === "dark" ? dark : light);
+export const useTheme = (): Theme => (useColorScheme() === "light" ? light : dark);
 
-export const priorityColor = (t: Theme, p: "low" | "med" | "high") => (p === "high" ? t.danger : p === "med" ? t.warn : t.sub);
+export const priorityColor = (t: Theme, p: "low" | "med" | "high") => (p === "high" ? t.warn : p === "med" ? t.med : t.faint);
+
+/** Type scale and spacing, used everywhere so screens stay consistent. */
+export const type = { title: 28, h2: 20, body: 16, small: 13, tiny: 12 } as const;
+export const MIN_TAP = 48;
 
 /** Lets any screen sign the user out when the server rejects the session. */
 export const AuthContext = createContext<{ signOut: () => void }>({ signOut: () => {} });

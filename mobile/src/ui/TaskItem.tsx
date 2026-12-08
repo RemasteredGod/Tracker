@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from "react-native";
-import { priorityColor, useTheme } from "../theme";
+import { MIN_TAP, priorityColor, type, useTheme } from "../theme";
 import type { Priority } from "../api";
+import { Check } from "./kit";
 
 export interface TaskLike {
   id: string;
@@ -11,25 +12,16 @@ export interface TaskLike {
   overdue?: boolean;
 }
 
-export function TaskItem({ task, onToggle, onOpen }: { task: TaskLike; onToggle: () => void; onOpen?: () => void }) {
+/** One task row: 48dp tick on the left, title and meta (tap to open) on the right. */
+export function TaskItem({ task, onToggle, onOpen, last }: { task: TaskLike; onToggle: () => void; onOpen?: () => void; last?: boolean }) {
   const t = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderColor: t.line }}>
-      <Pressable onPress={onToggle} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: task.done }}
-        style={{ padding: 14 }}>
-        <View style={{
-          width: 24, height: 24, borderRadius: 12, borderWidth: 2,
-          borderColor: task.done ? t.ok : priorityColor(t, task.priority),
-          backgroundColor: task.done ? t.ok : "transparent", alignItems: "center", justifyContent: "center",
-        }}>
-          {task.done ? <Text style={{ color: "#fff", fontSize: 14, fontWeight: "700" }}>✓</Text> : null}
-        </View>
-      </Pressable>
-      <Pressable onPress={onOpen} style={{ flex: 1, paddingVertical: 12, paddingRight: 14 }}>
-        <Text style={{ fontSize: 16, color: task.done ? t.sub : t.text, textDecorationLine: task.done ? "line-through" : "none" }}>
-          {task.title}
-        </Text>
-        {task.meta ? <Text style={{ fontSize: 12, marginTop: 2, color: task.overdue ? t.danger : t.sub }}>{task.meta}</Text> : null}
+    <View style={{ flexDirection: "row", alignItems: "center", borderBottomWidth: last ? 0 : 1, borderColor: t.line, paddingLeft: 4 }}>
+      <Check done={task.done} color={priorityColor(t, task.priority)} onPress={onToggle} label={`${task.done ? "Reopen" : "Complete"} ${task.title}`} />
+      <Pressable onPress={onOpen ?? onToggle} accessibilityRole="button" accessibilityLabel={onOpen ? `Edit ${task.title}` : task.title}
+        style={{ flex: 1, paddingVertical: 10, paddingRight: 14, minHeight: MIN_TAP, justifyContent: "center" }}>
+        <Text style={{ fontSize: type.body, color: task.done ? t.faint : t.text, textDecorationLine: task.done ? "line-through" : "none" }}>{task.title}</Text>
+        {task.meta ? <Text style={{ fontSize: type.small, marginTop: 2, color: task.overdue ? t.danger : t.sub }}>{task.meta}</Text> : null}
       </Pressable>
     </View>
   );

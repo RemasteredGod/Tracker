@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 
 // https only: Android blocks cleartext traffic in release builds.
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://reachify.quest";
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://www.reachify.quest";
 const SESSION_KEY = "reachify_session";
 
 export type Priority = "low" | "med" | "high";

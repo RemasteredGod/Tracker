@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { createGoal, deleteGoal, getGoal, listGoals, updateGoal, type GoalRaw } from "../api";
 import { useAct, useLoad } from "../hooks";
-import { useTheme } from "../theme";
+import { type, useTheme } from "../theme";
 import { Chips, Field, FormModal } from "../ui/Form";
-import { Bar, Btn, Empty, ErrorBanner, Loading, Screen, Section } from "../ui/kit";
+import { Bar, Btn, Empty, ErrorBanner, Loading, Pill, Screen, Section, toast } from "../ui/kit";
 
 const TIMEFRAMES = ["weekly", "monthly", "quarterly", "yearly"].map((v) => ({ v, label: v }));
 const STATUSES = ["active", "paused", "completed", "dropped"].map((v) => ({ v, label: v }));
@@ -42,6 +42,7 @@ function GoalForm({ id, onClose, onSaved }: { id: string | null; onClose: () => 
     const err = await act(() => (id ? updateGoal(id, body) : createGoal({ ...body, title: body.title })));
     setBusy(false);
     if (err) return setError(err);
+    toast("Goal saved");
     onSaved();
     onClose();
   }
@@ -75,19 +76,22 @@ export default function Goals() {
   const [form, setForm] = useState<{ id: string | null } | null>(null);
 
   return (
-    <Screen title="Goals" refreshing={refreshing} onRefresh={reload} right={<Btn label="New" onPress={() => setForm({ id: null })} />}>
+    <Screen title="Goals" refreshing={refreshing} onRefresh={reload} right={<Btn label="+ New" onPress={() => setForm({ id: null })} />}>
       <ErrorBanner text={error} onRetry={reload} />
       {!data ? (loading ? <Loading /> : null) : (
         <Section title="Goals" count={data.length}>
-          {data.length === 0 ? <Empty text="No goals yet." /> : data.map((g) => (
+          {data.length === 0 ? <Empty icon="goals" text="No goals yet" hint="Tap + New to set one." /> : data.map((g, i) => (
             <Pressable key={g.id} onPress={() => setForm({ id: g.id })} accessibilityRole="button" accessibilityLabel={`Edit ${g.title}`}
-              style={{ padding: 12, borderBottomWidth: 1, borderColor: t.line }}>
-              <Text style={{ color: t.text, fontSize: 16, fontWeight: "600" }}>{g.title}</Text>
-              <Text style={{ color: t.sub, fontSize: 12, marginBottom: 8 }}>
-                {g.category}  ·  {g.timeframe}  ·  {g.status}{g.daysLeft !== null ? `  ·  ${g.daysLeft} days left` : ""}
+              style={{ padding: 16, minHeight: 48, borderBottomWidth: i === data.length - 1 ? 0 : 1, borderColor: t.line }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4, gap: 8 }}>
+                <Text style={{ flex: 1, color: t.text, fontSize: type.body, fontWeight: "700" }}>{g.title}</Text>
+                <Pill text={g.status} color={g.status === "completed" ? t.ok : g.status === "active" ? t.accent : t.faint} />
+              </View>
+              <Text style={{ color: t.sub, fontSize: type.small, marginBottom: 10 }}>
+                {g.category}  {"\u00b7"}  {g.timeframe}{g.daysLeft !== null ? `  \u00b7  ${g.daysLeft} days left` : ""}
               </Text>
-              <View><Bar pct={g.pct} color={g.status === "completed" ? t.ok : t.accent} /></View>
-              <Text style={{ color: t.sub, fontSize: 12, marginTop: 4 }}>{g.progress}{g.target ? `  ·  target ${g.target}` : ""}</Text>
+              <Bar pct={g.pct} color={g.status === "completed" ? t.ok : t.accent} />
+              <Text style={{ color: t.sub, fontSize: type.small, marginTop: 6 }}>{g.progress}{g.target ? `  \u00b7  target ${g.target}` : ""}</Text>
             </Pressable>
           ))}
         </Section>

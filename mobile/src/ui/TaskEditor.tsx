@@ -1,19 +1,16 @@
 import { useEffect, useState } from "react";
-import { Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert } from "react-native";
 import { deleteTask, updateTask, type Priority, type TaskRow } from "../api";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAct } from "../hooks";
-import { useTheme } from "../theme";
-import { Btn } from "./kit";
+import { Chips, Field, FormModal } from "./Form";
+import { toast } from "./kit";
 
-const PRIORITIES: Priority[] = ["low", "med", "high"];
+const PRIORITIES: { v: Priority; label: string }[] = [{ v: "low", label: "Low" }, { v: "med", label: "Medium" }, { v: "high", label: "High" }];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export function TaskEditor({ task, onClose, onSaved }: { task: TaskRow | null; onClose: () => void; onSaved: () => void }) {
-  const t = useTheme();
   const act = useAct();
-  const inset = useSafeAreaInsets();
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState("");
@@ -45,6 +42,7 @@ export function TaskEditor({ task, onClose, onSaved }: { task: TaskRow | null; o
     }));
     setBusy(false);
     if (err) return setError(err);
+    toast("Task saved");
     onSaved();
     onClose();
   }
@@ -57,6 +55,7 @@ export function TaskEditor({ task, onClose, onSaved }: { task: TaskRow | null; o
         onPress: async () => {
           const err = await act(() => deleteTask(id));
           if (err) return setError(err);
+          toast("Task deleted");
           onSaved();
           onClose();
         },
@@ -64,37 +63,14 @@ export function TaskEditor({ task, onClose, onSaved }: { task: TaskRow | null; o
     ]);
   }
 
-  const input = { borderWidth: 1, borderColor: t.line, backgroundColor: t.card, color: t.text, borderRadius: 10, padding: 12, fontSize: 16, marginBottom: 12 } as const;
-
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior="padding">
-        <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 16 + inset.top, paddingBottom: 24 + inset.bottom }} keyboardShouldPersistTaps="handled">
-          <Text style={{ fontSize: 22, fontWeight: "700", color: t.text, marginBottom: 14 }}>Edit task</Text>
-          <TextInput style={input} value={title} onChangeText={setTitle} placeholder="Title" placeholderTextColor={t.sub} maxLength={300} />
-          <TextInput style={[input, { minHeight: 90, textAlignVertical: "top" }]} value={notes} onChangeText={setNotes} placeholder="Notes" placeholderTextColor={t.sub} multiline maxLength={5000} />
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <TextInput style={[input, { flex: 1 }]} value={date} onChangeText={setDate} placeholder="Date YYYY-MM-DD" placeholderTextColor={t.sub} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
-            <TextInput style={[input, { width: 110 }]} value={time} onChangeText={setTime} placeholder="HH:MM" placeholderTextColor={t.sub} autoCapitalize="none" keyboardType="numbers-and-punctuation" />
-          </View>
-          <View style={{ flexDirection: "row", gap: 8, marginBottom: 16 }}>
-            {PRIORITIES.map((p) => (
-              <Pressable key={p} onPress={() => setPriority(p)} style={{
-                flex: 1, padding: 10, borderRadius: 10, alignItems: "center", borderWidth: 1,
-                borderColor: priority === p ? t.accent : t.line, backgroundColor: priority === p ? t.accent : t.card,
-              }}>
-                <Text style={{ color: priority === p ? "#fff" : t.text, fontWeight: "600" }}>{p === "med" ? "Medium" : p === "high" ? "High" : "Low"}</Text>
-              </Pressable>
-            ))}
-          </View>
-          {error ? <Text style={{ color: t.danger, marginBottom: 10 }}>{error}</Text> : null}
-          <View style={{ gap: 8 }}>
-            <Btn label={busy ? "Saving…" : "Save"} onPress={save} disabled={busy} />
-            <Btn label="Cancel" kind="ghost" onPress={onClose} />
-            <Btn label="Delete task" kind="danger" onPress={remove} />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+    <FormModal title="Edit task" onClose={onClose} onSave={save} onDelete={remove} busy={busy} error={error}>
+      <Field label="Title" value={title} onChangeText={setTitle} maxLength={300} autoCapitalize="sentences" />
+      <Field label="Notes" value={notes} onChangeText={setNotes} maxLength={5000} multiline autoCapitalize="sentences"
+        style={{ minHeight: 96, textAlignVertical: "top", paddingTop: 12 }} />
+      <Field label="Due date" hint="Format 2026-12-31. Leave empty for no date." value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" maxLength={10} />
+      <Field label="Due time" hint="Format 17:30. Needs a date." value={time} onChangeText={setTime} placeholder="HH:MM" keyboardType="numbers-and-punctuation" maxLength={5} />
+      <Chips label="Priority" options={PRIORITIES} value={priority} onPick={setPriority} />
+    </FormModal>
   );
 }

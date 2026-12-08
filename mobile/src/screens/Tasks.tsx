@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { listTasks, quickAdd, setDone, type TaskRow } from "../api";
 import { useAct, useLoad } from "../hooks";
-import { priorityColor, useTheme } from "../theme";
+import { MIN_TAP, type, useTheme } from "../theme";
 import { TaskEditor } from "../ui/TaskEditor";
-import { Btn, Empty, ErrorBanner, Loading, Screen, Section } from "../ui/kit";
+import { TaskItem } from "../ui/TaskItem";
+import { Btn, Empty, ErrorBanner, Loading, Screen, Section, toast } from "../ui/kit";
 
 export default function Tasks() {
   const t = useTheme();
@@ -13,6 +14,7 @@ export default function Tasks() {
   const act = useAct();
   const [text, setText] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<TaskRow | null>(null);
 
   /** Runs a change, shows its error, reloads. Returns true on success. */
@@ -24,43 +26,45 @@ export default function Tasks() {
   };
   const add = async () => {
     const v = text.trim();
-    if (!v) return;
-    if (await run(() => quickAdd(v))) setText("");
+    if (!v || adding) return;
+    setAdding(true);
+    if (await run(() => quickAdd(v))) { setText(""); toast("Task added"); }
+    setAdding(false);
   };
 
   return (
-    <Screen title="Tasks" refreshing={refreshing} onRefresh={reload}>
-      <View style={{ flexDirection: "row", marginBottom: 12 }}>
+    <Screen title="Tasks" subtitle='Try "call mom tomorrow 5pm"' refreshing={refreshing} onRefresh={reload}>
+      <View style={{ flexDirection: "row", marginBottom: 14, gap: 8 }}>
         <TextInput
-          value={text} onChangeText={setText} onSubmitEditing={add} returnKeyType="done" maxLength={300}
-          placeholder='Add: "call mom tomorrow 5pm"' placeholderTextColor={t.sub}
-          style={{ flex: 1, backgroundColor: t.card, color: t.text, borderWidth: 1, borderColor: t.line, borderRadius: 10, padding: 12, marginRight: 8 }}
+          value={text} onChangeText={setText} onSubmitEditing={add} returnKeyType="done" maxLength={300} accessibilityLabel="New task"
+          placeholder="Add a task" placeholderTextColor={t.faint} selectionColor={t.accent}
+          style={{ flex: 1, minHeight: MIN_TAP, backgroundColor: t.card, color: t.text, borderWidth: 1, borderColor: t.line, borderRadius: 12, paddingHorizontal: 14, fontSize: type.body }}
         />
-        <Btn label="Add" onPress={add} />
+        <Btn label="Add" onPress={add} busy={adding} disabled={!text.trim()} />
       </View>
-      <View style={{ flexDirection: "row", marginBottom: 12 }}>
-        <Btn label="Open" kind={filter === "open" ? "primary" : "ghost"} onPress={() => setFilter("open")} />
-        <View style={{ width: 8 }} />
-        <Btn label="Done" kind={filter === "done" ? "primary" : "ghost"} onPress={() => setFilter("done")} />
+      <View style={{ flexDirection: "row", backgroundColor: t.raised, borderRadius: 12, padding: 4, marginBottom: 16 }}>
+        {(["open", "done"] as const).map((f) => (
+          <Pressable key={f} onPress={() => setFilter(f)} accessibilityRole="tab" accessibilityState={{ selected: filter === f }}
+            style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: filter === f ? t.card : "transparent" }}>
+            <Text style={{ color: filter === f ? t.text : t.sub, fontWeight: "700", fontSize: type.small }}>{f === "open" ? "Open" : "Done"}</Text>
+          </Pressable>
+        ))}
       </View>
       <ErrorBanner text={error} onRetry={reload} />
       <ErrorBanner text={msg} />
       {!data || loading ? (loading ? <Loading /> : null) : (
         <Section title={filter === "open" ? "Open" : "Done"} count={data.length}>
-          {data.length === 0 ? <Empty text="Nothing here." /> : data.map((task) => (
-            <View key={task.id} style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 12, borderBottomWidth: 1, borderColor: t.line }}>
-              <Pressable onPress={() => run(() => setDone(task.id, task.status !== "done"))} hitSlop={8} accessibilityRole="checkbox"
-                accessibilityState={{ checked: task.status === "done" }} accessibilityLabel={task.title} style={{ paddingVertical: 14, paddingRight: 12 }}>
-                <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: priorityColor(t, task.priority), backgroundColor: task.status === "done" ? t.ok : "transparent" }} />
-              </Pressable>
-              <Pressable onPress={() => setEditing(task)} accessibilityRole="button" accessibilityLabel={`Edit ${task.title}`} style={{ flex: 1, paddingVertical: 12, minHeight: 48 }}>
-                <Text style={{ color: t.text, fontSize: 16 }}>{task.title}</Text>
-                <Text style={{ color: t.sub, fontSize: 12 }}>
-                  {task.due_date ?? "No date"}{task.due_time ? ` ${task.due_time.slice(0, 5)}` : ""}  ·  {task.priority}
-                </Text>
-              </Pressable>
-            </View>
-          ))}
+          {data.length === 0
+            ? <Empty icon="tasks" text={filter === "open" ? "All clear" : "Nothing finished yet"} hint={filter === "open" ? "Add a task above." : "Completed tasks show up here."} />
+            : data.map((task, i) => (
+              <TaskItem key={task.id} last={i === data.length - 1}
+                onToggle={() => run(() => setDone(task.id, task.status !== "done"))}
+                onOpen={() => setEditing(task)}
+                task={{
+                  id: task.id, title: task.title, priority: task.priority, done: task.status === "done",
+                  meta: `${task.due_date ?? "No date"}${task.due_time ? ` ${task.due_time.slice(0, 5)}` : ""}  \u00b7  ${task.priority === "med" ? "medium" : task.priority}`,
+                }} />
+            ))}
         </Section>
       )}
       <TaskEditor task={editing} onClose={() => setEditing(null)} onSaved={reload} />
