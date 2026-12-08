@@ -184,6 +184,12 @@ export default function Today() {
         </View>
 
         <Banner failed={failed} loadedAt={loadedAt} nextIn={nextIn} hasData={!!data} onRetry={retryNow} t={t} />
+        {error && !failed ? (
+          <Pressable onPress={retryNow} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 16 }}>
+            <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>
+            <Text style={{ color: t.text, fontSize: type.small, fontWeight: "700", marginTop: 4 }}>Tap to retry</Text>
+          </Pressable>
+        ) : null}
         {msg ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: type.small, marginTop: 12 }}>{msg}</Text> : null}
 
         {!data ? (loading ? <Loading /> : null) : (
