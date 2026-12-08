@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
-import { AuthError, getSession, getToday, OfflineError, TODAY_CACHE_KEY, type TodayData } from "./api";
+import { AuthError, getSession, getToday, normalizeToday, OfflineError, TODAY_CACHE_KEY, type TodayData } from "./api";
 import { useAuth } from "./theme";
 
 /** Seconds between automatic retries while the server can't be reached. */
@@ -63,7 +63,7 @@ export function useToday() {
       if (!raw || fresh.current || !alive.current) return;
       try {
         const c = JSON.parse(raw) as { at: number; data: TodayData };
-        if (c?.data && typeof c.at === "number") { setData(c.data); setLoadedAt(c.at); setLoading(false); }
+        if (c?.data && typeof c.at === "number") { setData(normalizeToday(c.data)); setLoadedAt(c.at); setLoading(false); }
       } catch { /* bad cache: ignore */ }
     }).catch(() => {});
     reload();
