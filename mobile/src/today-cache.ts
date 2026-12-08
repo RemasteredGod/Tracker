@@ -1,11 +1,17 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AuthError, getToday, TODAY_CACHE_KEY, type TodayData } from "./api";
+import { AppState } from "react-native";
+import { AuthError, getToday, OfflineError, TODAY_CACHE_KEY, type TodayData } from "./api";
 import { useAuth } from "./theme";
 
 /** Seconds between automatic retries while the server can't be reached. */
 export const RETRY_SECONDS = 15;
+
+const localDay = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+/** True when the payload was loaded on an earlier calendar day on this phone. */
+const isStale = (loadedAt: number | null) => loadedAt !== null && localDay(loadedAt) !== localDay(Date.now());
+const RESUME_REFRESH_MS = 5 * 60 * 1000;
 
 /**
  * The Dashboard payload with an on-device copy. While the server can't be reached the last copy stays on
@@ -40,9 +46,10 @@ export function useToday() {
     } catch (e) {
       if (!alive.current) return;
       if (e instanceof AuthError) return signOut();
-      setFailed(true);
-      setError(e instanceof Error ? e.message : "Something went wrong");
-      setNextIn(RETRY_SECONDS);
+      // Only a missing answer counts as offline. A server error (500, bad request) keeps writes on and shows its own message.
+      const msg = e instanceof Error ? e.message : "Something went wrong";
+      if (e instanceof OfflineError) { setFailed(true); setError(null); setNextIn(RETRY_SECONDS); }
+      else { setFailed(false); setError(msg); }
     } finally {
       busy.current = false;
       if (alive.current) { setLoading(false); setRefreshing(false); }
@@ -84,6 +91,20 @@ export function useToday() {
     return off;
   }, [reload]);
 
+  // Back from the background after a while, or the day changed while open: load again.
+  const loadedRef = useRef<number | null>(null);
+  loadedRef.current = loadedAt;
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const check = () => {
+      const at = loadedRef.current;
+      if (at !== null && (isStale(at) || Date.now() - at > RESUME_REFRESH_MS)) reload();
+    };
+    const sub = AppState.addEventListener("change", (s) => { if (s === "active") check(); });
+    const timer = setInterval(() => { setTick((n) => n + 1); if (AppState.currentState === "active" && isStale(loadedRef.current)) reload(); }, 60000);
+    return () => { sub.remove(); clearInterval(timer); };
+  }, [reload]);
+
   const retryNow = useCallback(() => { setNextIn(RETRY_SECONDS); reload(); }, [reload]);
-  return { data, loadedAt, loading, refreshing, failed, error, nextIn, reload, retryNow };
+  return { data, loadedAt, loading, refreshing, failed, error, nextIn, reload, retryNow, stale: isStale(loadedAt) };
 }

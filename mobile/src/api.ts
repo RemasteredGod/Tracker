@@ -106,7 +106,7 @@ export interface GoalCard {
 export class AuthError extends Error {}
 /** The server answered with an error. `retryAfter` is the lockout in seconds, when the login route sends one. */
 export class ApiError extends Error {
-  constructor(message: string, readonly retryAfter?: number) { super(message); }
+  constructor(message: string, readonly retryAfter?: number, readonly status?: number) { super(message); }
 }
 /** No answer from the server (offline, timeout, DNS). */
 export class OfflineError extends Error {}
@@ -143,7 +143,7 @@ async function call<T>(path: string, init: RequestInit = {}, auth = true): Promi
   const data = (await res.json().catch(() => null)) ?? {};
   if (!res.ok) {
     const wait = typeof data.retryAfter === "number" && data.retryAfter > 0 ? Math.ceil(data.retryAfter) : undefined;
-    throw new ApiError(String(data.error ?? `Request failed (${res.status})`).slice(0, 200), wait);
+    throw new ApiError(String(data.error ?? `Request failed (${res.status})`).slice(0, 200), wait, res.status);
   }
   return data as T;
 }
