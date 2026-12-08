@@ -30,4 +30,3 @@ function Placeholder({ title, back, text }: { title: string; back?: string; text
 }
 
 export const Growth = () => <Placeholder title="Growth" text="Growth is not built yet" />;
-export const GoalDetail = ({ id }: { id: string }) => <Placeholder title="Goal" back="Goals" text={`Goal ${id.slice(0, 8)}`} />;
