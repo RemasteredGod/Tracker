@@ -79,6 +79,8 @@ export interface TodayData {
   habitsDoneToday: number;
   habitsScheduledToday: number;
   topStreak: { name: string; days: number } | null;
+  nowMin: number;
+  goals: { id: string; title: string; pct: number; meta: string }[];
   agenda: DayAgenda;
   tomorrowAgenda: DayAgenda;
   calendar: { configured: boolean; syncedMinutesAgo: number | null; error: string | null };

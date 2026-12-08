@@ -31,7 +31,7 @@ function Main() {
   const [stack, setStack] = useState<Route[]>([]);
   const Active = TABS.find((x) => x.key === tab)!.C;
   const top = stack.at(-1);
-  const nav = useMemo(() => ({ push: (r: Route) => setStack((s) => [...s, r]), pop: () => setStack((s) => s.slice(0, -1)) }), []);
+  const nav = useMemo(() => ({ push: (r: Route) => setStack((s) => [...s, r]), pop: () => setStack((s) => s.slice(0, -1)), goTab: (key: string) => { setStack([]); setTab(key); } }), []);
 
   // Back closes a pushed screen, then goes to Dashboard, then leaves the app.
   useEffect(() => {
