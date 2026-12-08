@@ -101,6 +101,7 @@ export interface GoalCard {
   progress: string;
   target: string | null;
   daysLeft: number | null;
+  type: "milestone" | "numeric" | "tasks";
 }
 
 export class AuthError extends Error {}
@@ -231,8 +232,60 @@ export interface GoalRaw {
   target_value: number | null;
   current_value: number;
   unit: string | null;
+  type?: "milestone" | "numeric" | "tasks";
+  description?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+  reflection?: string | null;
+  created_at?: string;
 }
-export type GoalInput = Partial<Omit<GoalRaw, "id">>;
+/** `note` is saved with a number change in the goal update log. */
+export type GoalInput = Partial<Omit<GoalRaw, "id">> & { note?: string };
+
+export interface Milestone { id: string; title: string; done: boolean; sort_order: number }
+export interface GoalUpdate { id: string; value: number; delta: number; note: string | null; created_at: string }
+export interface GoalDetailData {
+  goal: GoalRaw;
+  milestones: Milestone[];
+  tasks: { id: string; title: string; due_date: string | null; due_time: string | null; status: "todo" | "doing" | "done"; priority: Priority }[];
+  updates: GoalUpdate[];
+  view: { pct: number; progress: string; targetLabel: string | null; daysLeft: number | null; today: string; created: string } | null;
+}
+export const getGoalDetail = (id: string) => call<GoalDetailData>(`/goals/${encodeURIComponent(id)}`);
+export const addMilestone = (goalId: string, title: string) => call(`/goals/${encodeURIComponent(goalId)}/milestones`, send("POST", { title }));
+export const setMilestone = (goalId: string, mid: string, patch: { title?: string; done?: boolean }) =>
+  call(`/goals/${encodeURIComponent(goalId)}/milestones/${encodeURIComponent(mid)}`, send("PATCH", patch));
+export const deleteMilestone = (goalId: string, mid: string) => call(`/goals/${encodeURIComponent(goalId)}/milestones/${encodeURIComponent(mid)}`, send("DELETE"));
+
+export type GrowthRange = "7d" | "30d" | "90d" | "1y";
+export interface GrowthData {
+  today: string;
+  rangeLabel: string;
+  tasks: { done: number; planned: number; completed: number };
+  bars: { label: string; value: number; planned: number; start: string }[];
+  barsWeekly: boolean;
+  habits: { pct: number; prev: number; best: string | null };
+  review: { weekLabel: string; summary: { done: number; planned: number; best: string; worst: string }; reflection: string };
+}
+export const getGrowth = (range: GrowthRange) => call<GrowthData>(`/growth?range=${range}`);
+export const saveReflection = (reflection: string) => call("/growth", send("POST", { reflection }));
+export const refreshCalendar = () => call<{ calendar: { configured: boolean; syncedMinutesAgo: number | null; error: string | null } }>("/calendar/refresh", send("POST"));
+
+/** Download an export as text. Returns the file name the server chose and its content. */
+export async function fetchExport(format: "json" | "csv", table?: string): Promise<{ filename: string; text: string }> {
+  const stored = await getSession();
+  if (!stored) throw new AuthError("Signed out");
+  const q = format === "csv" ? `?format=csv&table=${encodeURIComponent(table ?? "tasks")}` : "?format=json";
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/mobile/export${q}`, { headers: { Authorization: `Bearer ${stored}` } });
+  } catch {
+    throw new OfflineError("No connection. Check your internet and try again.");
+  }
+  if (res.status === 401) { await clearSession(); throw new AuthError("Session expired"); }
+  if (!res.ok) throw new ApiError(`Export failed (${res.status})`, undefined, res.status);
+  return { filename: res.headers.get("x-filename") ?? `tracker-export.${format}`, text: await res.text() };
+}
 export const getGoal = (id: string) => call<{ goal: GoalRaw }>(`/goals/${encodeURIComponent(id)}`).then((r) => r.goal);
 export const createGoal = (b: GoalInput & { title: string }) => call("/goals", send("POST", b));
 export const updateGoal = (id: string, b: GoalInput) => call(`/goals/${encodeURIComponent(id)}`, send("PATCH", b));
