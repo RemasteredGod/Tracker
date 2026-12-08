@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 
 // https only: Android blocks cleartext traffic in release builds.
@@ -104,7 +105,12 @@ export class ApiError extends Error {
 export class OfflineError extends Error {}
 
 export const getSession = () => SecureStore.getItemAsync(SESSION_KEY);
-export const clearSession = () => SecureStore.deleteItemAsync(SESSION_KEY);
+/** On-device copy of the Dashboard payload (see today-cache.ts). Removed on sign-out. */
+export const TODAY_CACHE_KEY = "reachify_today_cache";
+export const clearSession = async () => {
+  await AsyncStorage.removeItem(TODAY_CACHE_KEY).catch(() => {});
+  await SecureStore.deleteItemAsync(SESSION_KEY);
+};
 
 async function call<T>(path: string, init: RequestInit = {}, auth = true): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
