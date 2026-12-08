@@ -21,7 +21,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
     if (!t) return bad("Title can't be empty.");
     v.title = t;
   }
-  if (typeof b.done === "boolean") v.done = b.done;
+  // done_at feeds the goal progress chart and Growth, same as the web action.
+  if (typeof b.done === "boolean") { v.done = b.done; v.done_at = b.done ? new Date().toISOString() : null; }
   if (!Object.keys(v).length) return bad("Nothing to update.");
   must(await db().from("goal_milestones").update(v).eq("id", mid).eq("goal_id", id));
   return NextResponse.json({ ok: true });
