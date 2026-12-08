@@ -18,6 +18,13 @@ const DAY_START = 6; // hour the Day view starts at; earlier items are drawn at 
 // Dates are plain "YYYY-MM-DD" strings. Noon avoids DST edges when stepping days.
 const fromISO = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d, 12); };
 const toISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** Same day number one month on (or the last day of that month). */
+const addMonths = (iso: string, n: number) => {
+  const d = fromISO(iso); const day = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth() + n);
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  return toISO(d);
+};
 const addDays = (iso: string, n: number) => { const d = fromISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
 const weekStartOf = (iso: string, sunday: boolean) => addDays(iso, -(sunday ? fromISO(iso).getDay() : (fromISO(iso).getDay() + 6) % 7));
 const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -35,7 +42,11 @@ export default function Calendar() {
   const sunday = usePrefs().prefs.weekStart === "sun";
   const WD = sunday ? WD_SUN : WD_MON;
   const start = weekStartOf(sel, sunday);
-  const { data, error, loading, refreshing, reload } = useLoad(() => getCalendar(start, addDays(start, RANGE_DAYS - 1)), [start]);
+  // Month view needs the whole 6-week grid; the other views need the selected week and the weeks after it.
+  const monthGrid = view === "month";
+  const from = monthGrid ? weekStartOf(`${sel.slice(0, 8)}01`, sunday) : start;
+  const to = addDays(from, monthGrid ? 41 : RANGE_DAYS - 1);
+  const { data, error, loading, refreshing, reload } = useLoad(() => getCalendar(from, to), [from, to]);
 
   const loadedAt = useRef(Date.now());
   const [, setTick] = useState(0);
@@ -171,7 +182,43 @@ export default function Calendar() {
       </View>
     );
   } else {
-    body = <Text style={{ color: t.sub, fontSize: type.body, textAlign: "center", marginTop: 56 }}>{view === "week" ? "Week" : "Month"} view is coming soon. Use Agenda or Day for now.</Text>;
+    if (view === "week") {
+      // The seven days of the selected week, one block each (empty days say so).
+      body = strip.map((d) => <View key={d}>{dayHeader(d)}{dayRows(d)}</View>);
+    } else {
+      // Month grid: a dot and the number of items per day; tap a day to list it underneath.
+      const cells = Array.from({ length: 42 }, (_, i) => addDays(from, i));
+      const month = fromISO(sel).getMonth();
+      body = (
+        <View>
+          <View style={{ flexDirection: "row", marginTop: 6 }}>
+            {WD.map((w) => <Text key={w} style={{ flex: 1, textAlign: "center", color: t.faint, fontSize: type.small }}>{w}</Text>)}
+          </View>
+          {Array.from({ length: 6 }, (_, r) => (
+            <View key={r} style={{ flexDirection: "row" }}>
+              {cells.slice(r * 7, r * 7 + 7).map((d) => {
+                const on = d === sel;
+                const n = byDay.get(d)?.length ?? 0;
+                const dc = dot(d);
+                const inMonth = fromISO(d).getMonth() === month;
+                return (
+                  <Pressable key={d} onPress={() => setSel(d)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${fromISO(d).getDate()} ${MONTHS[fromISO(d).getMonth()]}, ${n} items`}
+                    style={{ flex: 1, height: 58, alignItems: "center", justifyContent: "center", borderRadius: 12, margin: 1, backgroundColor: on ? t.accent : "transparent", borderWidth: d === todayIso && !on ? 1 : 0, borderColor: t.accent }}>
+                    <Text style={{ color: on ? t.onAccent : inMonth ? t.text : t.faint, fontFamily: mono, fontSize: 17 }}>{fromISO(d).getDate()}</Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", height: 12, marginTop: 2 }}>
+                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dc ? (on ? t.onAccent : dc) : "transparent" }} />
+                      {n > 1 ? <Text style={{ color: on ? t.onAccent : t.sub, fontFamily: mono, fontSize: 10, marginLeft: 3 }}>{n}</Text> : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+          {dayHeader(sel)}
+          {dayRows(sel)}
+        </View>
+      );
+    }
   }
 
   return (
@@ -182,8 +229,8 @@ export default function Calendar() {
           <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: 32, fontWeight: "700", letterSpacing: -0.5 }}>
             {MONTHS[dm.getMonth()]} <Text style={{ color: t.sub }}>{dm.getFullYear()}</Text>
           </Text>
-          <Pressable onPress={() => setSel(addDays(sel, -7))} accessibilityRole="button" accessibilityLabel="Previous week" style={{ width: 40, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.sub, fontSize: 24 }}>{"\u2039"}</Text></Pressable>
-          <Pressable onPress={() => setSel(addDays(sel, 7))} accessibilityRole="button" accessibilityLabel="Next week" style={{ width: 40, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.sub, fontSize: 24 }}>{"\u203A"}</Text></Pressable>
+          <Pressable onPress={() => setSel(monthGrid ? addMonths(sel, -1) : addDays(sel, -7))} accessibilityRole="button" accessibilityLabel={monthGrid ? "Previous month" : "Previous week"} style={{ width: 40, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.sub, fontSize: 24 }}>{"\u2039"}</Text></Pressable>
+          <Pressable onPress={() => setSel(monthGrid ? addMonths(sel, 1) : addDays(sel, 7))} accessibilityRole="button" accessibilityLabel={monthGrid ? "Next month" : "Next week"} style={{ width: 40, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Text style={{ color: t.sub, fontSize: 24 }}>{"\u203A"}</Text></Pressable>
           <Pressable onPress={() => setSel(todayIso)} accessibilityRole="button" accessibilityLabel="Go to today" style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: t.line, justifyContent: "center", marginLeft: 4 }}>
             <Text style={{ color: t.text, fontSize: type.body, fontWeight: "600" }}>Today</Text>
           </Pressable>
@@ -198,7 +245,7 @@ export default function Calendar() {
           ))}
         </View>
 
-        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 14 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 14, display: monthGrid ? "none" : "flex" }}>
           {strip.map((iso, i) => {
             const on = iso === sel;
             const dc = dot(iso);
