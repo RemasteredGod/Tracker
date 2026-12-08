@@ -88,7 +88,7 @@ export function goalDetailLine(g: { type: string; progress: string }): string {
 export default function Goals() {
   const t = useTheme();
   const nav = useNav();
-  const { data, error, loading, refreshing, reload } = useLoad(listGoals);
+  const { data, error, loading, refreshing, reload, pull } = useLoad(listGoals);
   const [form, setForm] = useState<{ id: string | null } | null>(null);
   const [frame, setFrame] = useState<Frame>("all");
   const [status, setStatus] = useState<StatusFilter>("active");
@@ -99,7 +99,7 @@ export default function Goals() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: LIST_BOTTOM }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 64 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>Goals</Text>
         <Pressable onPress={() => setForm({ id: null })} accessibilityRole="button" accessibilityLabel="New goal"

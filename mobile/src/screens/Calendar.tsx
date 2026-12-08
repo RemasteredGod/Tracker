@@ -47,7 +47,7 @@ export default function Calendar() {
   const monthGrid = view === "month";
   const from = monthGrid ? weekStartOf(`${sel.slice(0, 8)}01`, sunday) : start;
   const to = addDays(from, monthGrid ? 41 : RANGE_DAYS - 1);
-  const { data, error, loading, refreshing, reload } = useLoad(() => getCalendar(from, to), [from, to]);
+  const { data, error, loading, refreshing, reload, pull } = useLoad(() => getCalendar(from, to), [from, to]);
 
   const loadedAt = useRef(Date.now());
   const [, setTick] = useState(0);
@@ -280,7 +280,7 @@ export default function Calendar() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: LIST_BOTTOM }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         <View style={{ flexDirection: "row", alignItems: "center", minHeight: 56 }}>
           <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>
             {MONTHS[dm.getMonth()]} <Text style={{ color: t.sub }}>{dm.getFullYear()}</Text>

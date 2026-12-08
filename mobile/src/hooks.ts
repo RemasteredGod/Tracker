@@ -8,6 +8,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // `refreshing` is true only while the user's pull runs, so the pull-to-refresh disc never sits over the title during a normal load.
   const [refreshing, setRefreshing] = useState(false);
   const fnRef = useRef(fn);
   fnRef.current = fn;
@@ -17,7 +18,6 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
 
   const reload = useCallback(async () => {
     const id = ++latest.current;
-    setRefreshing(true);
     try {
       const d = await fnRef.current();
       if (!alive.current || id !== latest.current) return;
@@ -32,9 +32,11 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
     }
   }, [signOut]);
 
+  const pull = useCallback(() => { setRefreshing(true); return reload(); }, [reload]);
+
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { setLoading(true); reload(); }, [reload, ...deps]);
-  return { data, error, loading, refreshing, reload };
+  return { data, error, loading, refreshing, reload, pull };
 }
 
 /** Runs a change on the server. Returns an error message, or null on success. */

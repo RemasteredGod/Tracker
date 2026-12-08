@@ -47,7 +47,7 @@ export default function Tasks() {
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [tab, setTab] = useState<Tab>("today");
   const [tag, setTag] = useState<string | undefined>();
-  const { data, error, loading, refreshing, reload } = useLoad(() => fetchTab(tab, tag), [tab, tag]);
+  const { data, error, loading, refreshing, reload, pull } = useLoad(() => fetchTab(tab, tag), [tab, tag]);
   const [text, setText] = useState("");
   const [focus, setFocus] = useState(false);
   const [parsed, setParsed] = useState<ParsedTaskPreview | null>(null);
@@ -195,7 +195,7 @@ export default function Tasks() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 56 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>Tasks</Text>
         {iconBtn("search", "Search tasks", search !== null, () => setSearch((s) => (s === null ? "" : null)))}

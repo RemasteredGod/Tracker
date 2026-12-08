@@ -106,7 +106,7 @@ function SetupCard({ setup, goTab, t }: { setup: NonNullable<TodayData["setup"]>
 
 export default function Today() {
   const t = useTheme();
-  const { data, loadedAt, loading, refreshing, failed, error, stale, nextIn, reload, retryNow } = useToday();
+  const { data, loadedAt, loading, refreshing, failed, error, stale, nextIn, reload, pull, retryNow } = useToday();
   const act = useAct();
   const nav = useNav();
   const [msg, setMsg] = useState<string | null>(null);
@@ -180,7 +180,7 @@ export default function Today() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginTop: 6 }}>{data ? dateLine(data.today) : ""}</Text>

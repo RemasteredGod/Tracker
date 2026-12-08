@@ -127,7 +127,7 @@ export function GoalDetail({ id }: { id: string }) {
   const t = useTheme();
   const nav = useNav();
   const act = useAct();
-  const { data, error, loading, refreshing, reload } = useLoad(() => getGoalDetail(id), [id]);
+  const { data, error, loading, refreshing, reload, pull } = useLoad(() => getGoalDetail(id), [id]);
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [edit, setEdit] = useState(false);
@@ -199,7 +199,7 @@ export function GoalDetail({ id }: { id: string }) {
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         {error ? (
           <Pressable onPress={reload} accessibilityRole="button" style={{ borderWidth: 1, borderColor: t.danger, borderRadius: 12, padding: 14, marginTop: 8 }}>
             <Text style={{ color: t.danger, fontSize: type.small }}>{error}</Text>

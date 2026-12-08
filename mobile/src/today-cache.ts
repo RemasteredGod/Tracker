@@ -35,7 +35,6 @@ export function useToday() {
   const reload = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
-    setRefreshing(true);
     try {
       const d = await getToday();
       if (!alive.current) return;
@@ -105,6 +104,8 @@ export function useToday() {
     return () => { sub.remove(); clearInterval(timer); };
   }, [reload]);
 
+  /** Pull-to-refresh: the disc shows only while the user's pull runs. */
+  const pull = useCallback(() => { setRefreshing(true); return reload(); }, [reload]);
   const retryNow = useCallback(() => { setNextIn(RETRY_SECONDS); reload(); }, [reload]);
-  return { data, loadedAt, loading, refreshing, failed, error, nextIn, reload, retryNow, stale: isStale(loadedAt) };
+  return { data, loadedAt, loading, refreshing, failed, error, nextIn, reload, pull, retryNow, stale: isStale(loadedAt) };
 }

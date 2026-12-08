@@ -18,7 +18,7 @@ export function Growth() {
   const t = useTheme();
   const act = useAct();
   const [range, setRange] = useState<GrowthRange>("30d");
-  const { data, error, loading, refreshing, reload } = useLoad(() => getGrowth(range), [range]);
+  const { data, error, loading, refreshing, reload, pull } = useLoad(() => getGrowth(range), [range]);
   const [picked, setPicked] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
@@ -50,7 +50,7 @@ export function Growth() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <PushedHeader title="Growth" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         <View style={{ flexDirection: "row", borderWidth: 1, borderColor: t.line, borderRadius: 16, padding: 6 }}>
           {RANGES.map((r) => (
             <Pressable hitSlop={HIT} key={r} onPress={() => setRange(r)} accessibilityRole="tab" accessibilityState={{ selected: range === r }}

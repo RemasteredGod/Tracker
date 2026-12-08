@@ -59,12 +59,13 @@ const GAP = 3;
 export default function Habits() {
   const t = useTheme();
   const { width } = useWindowDimensions();
-  const { data, error, loading, refreshing, reload } = useLoad(getTracker);
+  const { data, error, loading, refreshing, reload, pull } = useLoad(getTracker);
   const raw = useLoad(listHabits);
   const act = useAct();
   const [msg, setMsg] = useState<string | null>(null);
   const [form, setForm] = useState<{ habit: HabitRaw | null } | null>(null);
   const refresh = () => { reload(); raw.reload(); };
+  const pullAll = () => { pull(); raw.reload(); };
 
   // Heatmap cell size: what is left of the screen after padding, the weekday label column and gaps.
   const cell = Math.max(8, Math.floor((width - 40 - 32 - 22) / 20) - GAP);
@@ -81,7 +82,7 @@ export default function Habits() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: LIST_BOTTOM }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pullAll} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 64 }}>
         <View style={{ flex: 1 }}>
           <Text accessibilityRole="header" style={{ color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>Tracker</Text>
