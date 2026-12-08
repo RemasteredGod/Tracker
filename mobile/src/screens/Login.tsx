@@ -64,7 +64,7 @@ export function Login({ onDone }: { onDone: () => void }) {
 
         {error ? (
           <View accessibilityRole="alert" style={{ flexDirection: "row", borderWidth: 1, borderColor: t.warn + "55", backgroundColor: t.warnSoft, borderRadius: 14, padding: 14, marginTop: 28 }}>
-            <View style={{ marginRight: 12, marginTop: 2 }}><Icon name="alert" color={t.warn} size={20} /></View>
+            <View style={{ marginRight: 12, marginTop: 2 }}><Icon name={locked ? "alert" : "circlealert"} color={t.warn} size={20} /></View>
             <Text style={{ color: t.warn, fontSize: type.body, flex: 1 }}>{locked ? `${error.replace(/\.$/, "")}. Try again in a few seconds.` : error}</Text>
           </View>
         ) : null}
