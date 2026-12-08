@@ -32,7 +32,9 @@ export interface TaskPatch {
   reminder_offset?: number | null;
 }
 
-export const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+/** A real calendar date: "2026-02-31" has the right shape but is rejected. */
+export const isDate = (v: unknown): v is string =>
+  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
 /**
  * Stricter than a bare /^\d{2}:\d{2}$/: that accepted "99:99", which Postgres
  * rejected with an error the UI showed as "Something went wrong". An invalid
