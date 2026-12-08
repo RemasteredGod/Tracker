@@ -51,11 +51,15 @@ function Banner({ failed, loadedAt, nextIn, hasData, onRetry, t }: { failed: boo
   );
 }
 
-function Chip({ children }: { children: string }) {
+/** Pill with an optional icon; `value` is set in the mono font like the design. */
+function Chip({ label, value, after, icon }: { label?: string; value: string; after?: string; icon?: "flame" }) {
   const t = useTheme();
   return (
-    <View style={{ borderWidth: 1, borderColor: t.line, backgroundColor: t.card, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginRight: 10 }}>
-      <Text style={{ color: t.sub, fontSize: type.body }}>{children}</Text>
+    <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: t.line, backgroundColor: t.card, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginRight: 10, marginBottom: 8 }}>
+      {icon ? <View style={{ marginRight: 8 }}><Icon name={icon} color={t.accent} size={14} /></View> : null}
+      <Text style={{ color: t.sub, fontSize: type.body }}>
+        {label ? `${label} ` : ""}<Text style={{ color: t.text, fontFamily: mono }}>{value}</Text>{after ?? ""}
+      </Text>
     </View>
   );
 }
@@ -203,9 +207,9 @@ export default function Today() {
               <Text style={{ color: t.sub, fontSize: 17, marginTop: 12 }}>Nothing to track yet. Start with any of these and the dashboard fills in.</Text>
             ) : (
               <View style={{ flexDirection: "row", marginTop: 16, flexWrap: "wrap" }}>
-                {data.topStreak ? <Chip>{`${data.topStreak.days}-day streak`}</Chip> : null}
-                <Chip>{`Habits ${data.habitsDoneToday}/${data.habitsScheduledToday}`}</Chip>
-                <Chip>{`This week ${data.week.done}/${data.week.total}`}</Chip>
+                {data.topStreak ? <Chip icon="flame" value={String(data.topStreak.days)} after="-day streak" /> : null}
+                <Chip label="Habits" value={`${data.habitsDoneToday}/${data.habitsScheduledToday}`} />
+                <Chip label="This week" value={`${data.week.done}/${data.week.total}`} />
               </View>
             )}
 
