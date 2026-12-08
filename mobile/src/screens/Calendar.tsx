@@ -2,12 +2,14 @@ import { useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { getCalendar, type CalendarItem } from "../api";
 import { useLoad } from "../hooks";
+import { usePrefs } from "../prefs";
 import { MIN_TAP, mono, type, useTheme } from "../theme";
 import { Loading } from "../ui/kit";
 
 type View_ = "agenda" | "day" | "week" | "month";
 const VIEWS: { key: View_; label: string }[] = [{ key: "agenda", label: "Agenda" }, { key: "day", label: "Day" }, { key: "week", label: "Week" }, { key: "month", label: "Month" }];
-const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WD_MON = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WD_SUN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const RANGE_DAYS = 28;
 const HOUR_PX = 56;
@@ -17,17 +19,19 @@ const DAY_START = 6; // hour the Day view starts at; earlier items are drawn at 
 const fromISO = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d, 12); };
 const toISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addDays = (iso: string, n: number) => { const d = fromISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
-const mondayOf = (iso: string) => addDays(iso, -((fromISO(iso).getDay() + 6) % 7));
+const weekStartOf = (iso: string, sunday: boolean) => addDays(iso, -(sunday ? fromISO(iso).getDay() : (fromISO(iso).getDay() + 6) % 7));
 const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const dur = (m: number) => (m < 60 ? `${m}m` : m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${Math.floor(m / 60)}h`);
-const longDay = (iso: string) => `${WD[(fromISO(iso).getDay() + 6) % 7].toUpperCase()} ${fromISO(iso).getDate()}`;
+const longDay = (iso: string) => `${WD_SUN[fromISO(iso).getDay()].toUpperCase()} ${fromISO(iso).getDate()}`;
 
 export default function Calendar() {
   const t = useTheme();
   const todayIso = toISO(new Date());
   const [sel, setSel] = useState(todayIso);
   const [view, setView] = useState<View_>("agenda");
-  const start = mondayOf(sel);
+  const sunday = usePrefs().prefs.weekStart === "sun";
+  const WD = sunday ? WD_SUN : WD_MON;
+  const start = weekStartOf(sel, sunday);
   const { data, error, loading, refreshing, reload } = useLoad(() => getCalendar(start, addDays(start, RANGE_DAYS - 1)), [start]);
 
   const byDay = useMemo(() => {
