@@ -61,7 +61,7 @@ function Main() {
             <Pressable key={x.key} onPress={() => { setStack([]); setTab(x.key); }} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: on }}
               android_ripple={{ color: t.line, borderless: true }}
               style={{ flex: 1, minHeight: 60, paddingTop: 8, paddingBottom: 6, alignItems: "center", justifyContent: "center" }}>
-              <View style={{ width: 56, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.accentSoft : "transparent" }}>
+              <View style={{ width: 56, height: 28, alignItems: "center", justifyContent: "center" }}>
                 <Icon name={x.icon} color={on ? t.accent : t.sub} size={20} />
               </View>
               <Text style={{ fontSize: 11, marginTop: 2, color: on ? t.accent : t.sub, fontWeight: on ? "700" : "500" }}>{x.label}</Text>
