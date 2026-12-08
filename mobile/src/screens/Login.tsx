@@ -63,7 +63,7 @@ export function Login({ onDone }: { onDone: () => void }) {
 
         {error ? (
           <View accessibilityRole="alert" style={{ flexDirection: "row", borderWidth: 1, borderColor: t.warn + "55", backgroundColor: t.warnSoft, borderRadius: 14, padding: 14, marginTop: 28 }}>
-            <Text style={{ color: t.warn, fontSize: type.body, marginRight: 10, fontWeight: "700" }}>!</Text>
+            <View style={{ marginRight: 12, marginTop: 2 }}><Icon name="alert" color={t.warn} size={20} /></View>
             <Text style={{ color: t.warn, fontSize: type.body, flex: 1 }}>{locked ? `${error.replace(/\.$/, "")}. Try again in a few seconds.` : error}</Text>
           </View>
         ) : null}
@@ -80,7 +80,7 @@ export function Login({ onDone }: { onDone: () => void }) {
             returnKeyType="go" onSubmitEditing={submit} accessibilityLabel="Password" selectionColor={t.accent} />
           <Pressable onPress={() => setShow((s) => !s)} accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"}
             style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 64, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: t.sub, fontSize: type.small, fontWeight: "600" }}>{show ? "Hide" : "Show"}</Text>
+            <Icon name={show ? "eyeoff" : "eye"} color={t.sub} size={22} />
           </Pressable>
         </View>
         {error ? <Text style={{ color: t.sub, fontSize: type.small, marginTop: 8 }}>Each wrong try adds a short wait.</Text> : null}
@@ -104,7 +104,10 @@ export function Login({ onDone }: { onDone: () => void }) {
           <Text style={{ color: locked ? t.sub : t.onAccent, fontWeight: "700", fontSize: type.body }}>{busy ? "Signing in..." : "Sign in"}</Text>
         </Pressable>
 
-        <Text style={{ color: t.faint, fontSize: type.small, textAlign: "center", marginTop: 64 }}>Private, single-user app</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: 64 }}>
+          <Icon name="lock" color={t.faint} size={14} />
+          <Text style={{ color: t.faint, fontSize: type.small, marginLeft: 8 }}>Private, single-user app</Text>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
