@@ -48,6 +48,11 @@ export const IconGoals = (p: IconProps) => (
     <circle cx="12" cy="12" r="1" />
   </Svg>
 );
+export const IconToday = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 18h16M7 18a5 5 0 0 1 10 0M12 6v3M5.5 10.5l1.8 1.8M18.5 10.5l-1.8 1.8" />
+  </Svg>
+);
 export const IconTracker = (p: IconProps) => (
   <Svg {...p}>
     <path d="M3 12h4l3-8 4 16 3-8h4" />

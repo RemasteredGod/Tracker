@@ -1,7 +1,7 @@
 import { TaskRow } from "@/components/dashboard/interactive";
 import { initFormat } from "@/lib/format";
 import { MoveOverdueButton } from "@/components/move-overdue";
-import { QuickAddButton, QuickAddInline } from "@/components/quick-add";
+import { QuickAddInline } from "@/components/quick-add";
 import { SetupNotice } from "@/components/setup-notice";
 import { Empty, Page, PageTitle, TabLinks, withParams } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
@@ -187,9 +187,6 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           <Empty>{q || params.tag || params.priority || params.goal ? "No tasks match these filters." : "No tasks here. Add one above."}</Empty>
         )}
 
-        <div className="sm:hidden">
-          <QuickAddButton variant="fab" />
-        </div>
       </Page>
 
       {selected && (

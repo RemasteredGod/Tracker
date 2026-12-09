@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { IconFlame, IconGrowth } from "@/components/icons";
-import { QuickAddButton, QuickAddInline } from "@/components/quick-add";
+import { QuickAddInline } from "@/components/quick-add";
 import { Avatar } from "@/components/shell/nav";
 import type { DashboardData } from "@/lib/types";
 import {
@@ -222,7 +222,6 @@ export function PhoneDashboard({ data }: D) {
         <GoalList data={data} limit={3} showMeta={false} />
       </section>
 
-      <QuickAddButton variant="fab" />
     </div>
   );
 }
