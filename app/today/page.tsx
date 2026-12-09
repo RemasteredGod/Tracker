@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { IconCheck, IconChevronLeft, IconChevronRight, IconLock, IconRepeat } from "@/components/icons";
+import { Diamond } from "@/components/diamond";
+import { IconChevronLeft, IconChevronRight, IconLock, IconRepeat } from "@/components/icons";
 import { btn } from "@/components/ui";
 import { bookableDays, newCaptcha, nowInApp, SLOT_MIN, type CaptchaConfig, type Interval } from "@/lib/booking";
 import { appTimeZone, dayOfMonth, formatClock, formatShortDate, WEEKDAYS_SHORT, weekdayIndex, type ISODate } from "@/lib/dates";
@@ -15,20 +16,10 @@ import { BookingForm } from "./booking-form";
  * to two weeks ahead.
  */
 
-export const metadata: Metadata = { title: "Today · Tracker" };
+export const metadata: Metadata = { title: "Today - Tracker" };
 
 const PRIORITY_DOT = { high: "bg-warn", med: "bg-med", low: "bg-ghost" } as const;
 const HOUR_PX = 44;
-
-function Stat({ label, value, tone }: { label: string; value: number; tone: "ink" | "accent" | "warn" }) {
-  const color = { ink: "text-ink", accent: "text-accent", warn: "text-warn-ink" }[tone];
-  return (
-    <div className="flex flex-col gap-1 rounded-xl border border-edge bg-card px-4 py-3.5">
-      <span className="text-xs text-dim">{label}</span>
-      <span className={`text-2xl font-semibold tabular-nums tracking-[-0.02em] ${color}`}>{value}</span>
-    </div>
-  );
-}
 
 function DayStrip({ selected, today }: { selected: ISODate; today: ISODate }) {
   const days = bookableDays(today);
@@ -105,7 +96,7 @@ function Timeline({ data }: { data: PublicDay }) {
   const isToday = data.date === data.today;
 
   return (
-    <section aria-label="Day calendar" className="overflow-hidden rounded-xl border border-edge bg-card">
+    <section aria-label="Day calendar" className="overflow-hidden rounded-2xl bg-card">
       <div className="relative grid grid-cols-[52px_1fr]" style={{ height: hours.length * HOUR_PX }}>
         <div className="relative">
           {hours.map((h) => (
@@ -125,9 +116,9 @@ function Timeline({ data }: { data: PublicDay }) {
             const style = { top: top + 1, height, left: `calc(${(b.lane / b.lanes) * 100}% + 3px)`, width: `calc(${100 / b.lanes}% - 6px)` };
             const cls =
               b.kind === "busy" ? "bg-gcal/18 text-gcal-ink"
-              : b.kind === "booked" ? "bg-med/15 text-med"
-              : b.task?.repeat ? "border border-dashed border-accent/40 bg-card/60 text-muted"
-              : "border border-accent/45 bg-card text-ink";
+              : b.kind === "booked" ? "bg-accent text-accent-ink"
+              : b.task?.repeat ? "border border-dashed border-edge-2 bg-card/60 text-muted"
+              : "border border-edge-2 bg-card text-ink";
             const label = b.kind === "busy" ? "Busy" : b.kind === "booked" ? "Booked" : b.task!.title;
             return (
               <div
@@ -155,19 +146,14 @@ function Timeline({ data }: { data: PublicDay }) {
 
 function TaskList({ tasks }: { tasks: PublicTask[] }) {
   return (
-    <section aria-label="Tasks" className="overflow-hidden rounded-xl border border-edge bg-card">
+    <section aria-label="Tasks" className="overflow-hidden rounded-2xl bg-card">
       {tasks.length === 0 ? (
         <p className="px-4 py-8 text-center text-[13px] text-dim">No tasks for this day.</p>
       ) : (
         <ul className="divide-y divide-rule">
           {tasks.map((t) => (
             <li key={t.id} className="flex min-h-12 items-center gap-3 px-4 py-2.5">
-              <span
-                aria-label={t.done ? "Done" : "Pending"}
-                className={`flex size-[18px] shrink-0 items-center justify-center rounded-full border ${t.done ? "border-accent bg-accent text-accent-ink" : t.repeat ? "border-dashed border-ghost-2" : "border-ghost-2"}`}
-              >
-                {t.done && <IconCheck size={12} />}
-              </span>
+              <span aria-label={t.done ? "Done" : "Pending"} className="flex shrink-0"><Diamond size={18} done={t.done} dashed={!t.done && t.repeat} color={t.done ? undefined : t.priority === "high" ? "var(--color-accent)" : "var(--color-dim)"} /></span>
               <span className={`min-w-0 flex-1 break-words ${t.done ? "text-dim line-through" : "text-ink"}`}>{t.title}</span>
               {t.repeat && <IconRepeat size={12} aria-label="Repeats" className="shrink-0 text-dim" />}
               <span className="shrink-0 font-mono text-xs text-dim tabular-nums">{t.time ?? "Any time"}</span>
@@ -187,42 +173,23 @@ function Content({ data, captcha }: { data: PublicDay; captcha: CaptchaConfig | 
   const dayLabel = isToday ? "today" : formatShortDate(data.date);
 
   return (
-    <>
-      <div className="grid grid-cols-3 gap-2.5">
-        <Stat label={isToday ? "Today" : "Tasks"} value={total} tone="ink" />
-        <Stat label="Done" value={data.done} tone="accent" />
-        <Stat label="Pending" value={data.pending} tone="warn" />
-      </div>
-
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="flex min-w-0 flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between text-xs text-dim">
-          <span>{total ? `${data.done} of ${total} done` : "Nothing scheduled"}</span>
-          <span className="font-mono tabular-nums">{pct}%</span>
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-edge" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Done">
-          <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
-        </div>
-        {data.overdue > 0 && (
-          <p className="text-xs text-warn-ink">
-            Plus {data.overdue} overdue from earlier {data.overdue === 1 ? "day" : "days"}
-          </p>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted">
-          <span className="flex items-center gap-1.5"><span className="size-2 rounded-[2px] border border-accent/70" />Tasks</span>
+        <div className="flex flex-wrap items-center gap-3 text-[13px] text-muted">
+          <span className="flex items-center gap-1.5"><Diamond size={12} />Tasks</span>
           <span className="flex items-center gap-1.5"><span className="size-2 rounded-[2px] bg-gcal" />Busy</span>
-          <span className="flex items-center gap-1.5"><span className="size-2 rounded-[2px] bg-med" />Booked</span>
+          <span className="flex items-center gap-1.5"><span className="size-2 rounded-[2px] bg-accent" />Booked</span>
           {data.busyAllDay && <span className="ml-auto text-dim">All-day event on this day</span>}
         </div>
         <Timeline data={data} />
       </div>
 
       <TaskList tasks={data.tasks} />
+      </div>
 
-      <section aria-labelledby="book-heading" className="flex flex-col gap-3">
-        <h2 id="book-heading" className="text-base font-semibold tracking-[-0.01em]">Book a slot</h2>
+      <section aria-labelledby="book-heading" className="flex flex-col gap-3 lg:sticky lg:top-6 lg:self-start">
+        <h2 id="book-heading" className="text-[20px] font-bold">Book a slot</h2>
         {data.bookingOpen && captcha ? (
           <BookingForm
             key={data.date}
@@ -232,10 +199,10 @@ function Content({ data, captcha }: { data: PublicDay; captcha: CaptchaConfig | 
             captcha={captcha}
           />
         ) : (
-          <p className="rounded-xl border border-edge bg-card px-4 py-6 text-center text-[13px] text-dim">Booking isn&apos;t available right now.</p>
+          <p className="rounded-2xl bg-card px-4 py-6 text-center text-[13px] text-dim">Booking isn&apos;t available right now.</p>
         )}
       </section>
-    </>
+    </div>
   );
 }
 
@@ -256,26 +223,34 @@ export default async function PublicTodayPage({ searchParams }: { searchParams: 
     captcha = newCaptcha();
   } catch {}
 
+  const total = data?.tasks.length ?? 0;
+  const pct = data && total ? Math.round((data.done / total) * 100) : 0;
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[640px] flex-col gap-6 px-5 pt-10 pb-12 text-sm sm:pt-16">
-      <header className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent text-accent-ink">
-            <IconCheck size={20} />
+    <div className="flex min-h-dvh flex-col">
+      <header className="bg-accent px-5 pt-8 pb-5 text-[#1a0905] sm:px-8">
+        <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1 className="text-[30px] leading-[1.05] font-bold sm:text-[40px]" style={{ fontStretch: "115%" }}>
+                {data?.name ? `${data.name}'s day` : day === today ? "Today" : "Calendar"}
+              </h1>
+              {data && <p className="text-[15px] font-medium">{data.dateLabel}{total ? ` · ${data.done} of ${total} done` : " · nothing scheduled"}{data.overdue > 0 ? ` · ${data.overdue} overdue earlier` : ""}</p>}
+            </div>
+            <Link href="/login" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#1a0905] px-3.5 font-bold text-[#eee8dc]">
+              <IconLock size={14} />
+              Sign in
+            </Link>
           </div>
-          <div className="flex min-w-0 flex-col">
-            <h1 className="text-xl font-semibold tracking-[-0.02em]">
-              {data?.name ? `${data.name}'s day` : day === today ? "Today" : "Calendar"}
-            </h1>
-            {data && <p className="text-[13px] text-muted">{data.dateLabel}</p>}
+          <div className="flex items-center gap-3 font-mono text-[13px]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Done">
+            <span>{pct}%</span>
+            <span className="relative h-1 flex-1 rounded-full bg-[#1a0905]/25">
+              <span className="absolute inset-y-0 left-0 rounded-full bg-[#1a0905]" style={{ width: `${pct}%` }} />
+            </span>
           </div>
         </div>
-        <Link href="/login" className={btn.secondary}>
-          <IconLock size={14} />
-          Sign in
-        </Link>
       </header>
 
+      <div className="mx-auto flex w-full max-w-[1040px] flex-1 flex-col gap-6 px-5 pt-6 pb-12 text-[14px] sm:px-8">
       <DayStrip selected={day} today={today} />
 
       {data ? (
@@ -287,6 +262,7 @@ export default async function PublicTodayPage({ searchParams }: { searchParams: 
       <p className="mt-auto pt-4 text-center text-xs text-faint">
         Read-only view · times are in {appTimeZone()}
       </p>
+      </div>
     </div>
   );
 }

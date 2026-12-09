@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthError } from "./api";
+import { syncNow } from "./local/sync";
+import { useDataVersion } from "./local/store";
 import { useAuth } from "./theme";
 
 /** Loads data; signs out when the session has expired. Latest request wins. Re-runs when `deps` change. */
@@ -32,14 +34,15 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
     }
   }, [signOut]);
 
-  const pull = useCallback(() => { setRefreshing(true); return reload(); }, [reload]);
+  // Pull-to-refresh asks the server for changes first, then reads the phone copy.
+  const pull = useCallback(async () => { setRefreshing(true); await syncNow({ pull: true }).catch(() => {}); await reload(); }, [reload]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { setLoading(true); reload(); }, [reload, ...deps]);
   return { data, error, loading, refreshing, reload, pull };
 }
 
-/** Runs a change on the server. Returns an error message, or null on success. */
+/** Runs a change (saved on the phone at once, sent to the server by sync). Returns an error message, or null on success. */
 export function useAct() {
   const { signOut } = useAuth();
   return useCallback(async (fn: () => Promise<unknown>): Promise<string | null> => {

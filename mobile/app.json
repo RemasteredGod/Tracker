@@ -34,7 +34,8 @@
       "expo-secure-store",
       "expo-sharing",
       "expo-font",
-      "expo-splash-screen"
+      "expo-splash-screen",
+      "expo-sqlite"
     ]
   }
 }

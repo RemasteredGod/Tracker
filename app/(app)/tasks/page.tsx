@@ -1,7 +1,7 @@
 import { TaskRow } from "@/components/dashboard/interactive";
 import { initFormat } from "@/lib/format";
 import { MoveOverdueButton } from "@/components/move-overdue";
-import { QuickAddButton, QuickAddInline } from "@/components/quick-add";
+import { QuickAddInline } from "@/components/quick-add";
 import { SetupNotice } from "@/components/setup-notice";
 import { Empty, Page, PageTitle, TabLinks, withParams } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
@@ -13,7 +13,7 @@ import { Board } from "./board";
 import { TaskDetail } from "./task-detail";
 import { TaskFilters } from "./task-filters";
 
-export const metadata = { title: "Tasks · Tracker" };
+export const metadata = { title: "Tasks - Tracker" };
 
 type Params = { view?: string; q?: string; tag?: string; priority?: string; goal?: string; hide?: string; task?: string };
 const VIEWS = ["list", "today", "upcoming", "board"] as const;
@@ -87,7 +87,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       { key: "today", label: "Today", tasks: openF.filter((t) => t.due_date === today).map(v) },
       { key: "upcoming", label: "Upcoming", tasks: openF.filter((t) => t.due_date && t.due_date > today).map(v) },
       { key: "nodate", label: "No date", tasks: openF.filter((t) => !t.due_date).map(v) },
-      ...(hideDone ? [] : [{ key: "done", label: "Done · last 7 days", tasks: doneF.map(v) }]),
+      ...(hideDone ? [] : [{ key: "done", label: "Done, last 7 days", tasks: doneF.map(v) }]),
     ];
   } else if (view === "today") {
     groups = [
@@ -114,16 +114,19 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
 
   const openCount = openF.length;
   const doneCount = doneF.length;
+  const overdueCount = openF.filter((t) => t.due_date && t.due_date < today).length;
+  const dueByToday = openF.filter((t) => t.due_date && t.due_date <= today).length;
+  const upcomingCount = openF.filter((t) => t.due_date && t.due_date > today).length;
 
   return (
     <div className="flex min-h-dvh">
       <Page className="flex-1">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <PageTitle>Tasks</PageTitle>
+          <PageTitle sub={`${dueByToday} due by today · ${overdueCount} overdue · ${upcomingCount} upcoming`}>Tasks</PageTitle>
           <TabLinks
             label="Task views"
             items={VIEWS.map((key) => ({
-              label: key === "board" ? "Board" : key[0].toUpperCase() + key.slice(1),
+              label: key === "board" ? "Board" : key === "list" ? "All" : key[0].toUpperCase() + key.slice(1),
               href: link({ view: key === "list" ? null : key, task: null }),
               active: view === key,
             }))}
@@ -141,9 +144,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           summary={`${openCount} open · ${doneCount} done`}
         />
 
-        <div className="hidden sm:block">
-          <QuickAddInline />
-        </div>
+        <QuickAddInline />
 
         {view === "board" ? (
           <Board
@@ -155,8 +156,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             hrefs={Object.fromEntries([...openF, ...doneF].map((t) => [t.id, link({ task: t.id })]))}
           />
         ) : groups.length ? (
-          <div className="flex flex-col rounded-xl border border-edge bg-card px-4 py-2 sm:px-5">
-            <div className="hidden grid-cols-[1fr_auto] border-b border-rule pt-1 pb-2 text-[11px] text-dim min-[900px]:grid">
+          <div className="flex flex-col">
+            <div className="hidden grid-cols-[1fr_auto] border-b border-edge pt-1 pb-2 text-[13px] text-dim min-[900px]:grid">
               <span className="pl-9">Task</span>
               <span className="flex gap-3">
                 <span className="w-24 text-right">Tag</span>
@@ -166,8 +167,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             </div>
             {groups.map((g) => (
               <section key={g.key} aria-label={g.label}>
-                <div className={`flex items-center justify-between pt-4 pb-1 text-[11px] font-semibold tracking-[0.06em] uppercase ${g.tone === "warn" ? "text-warn" : "text-dim"}`}>
-                  <span>{g.label} · {g.tasks.length}</span>
+                <div className={`flex items-center justify-between pt-5 pb-1 text-[17px] font-bold ${g.tone === "warn" ? "text-warn" : "text-ink"}`}>
+                  <span>{g.label}</span><span className="font-mono text-[13px] font-semibold text-muted">{g.tasks.length}</span>
                   {g.key === "overdue" && g.tasks.length > 0 && <MoveOverdueButton />}
                 </div>
                 {g.tasks.map((t, i) => (
@@ -187,9 +188,6 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           <Empty>{q || params.tag || params.priority || params.goal ? "No tasks match these filters." : "No tasks here. Add one above."}</Empty>
         )}
 
-        <div className="sm:hidden">
-          <QuickAddButton variant="fab" />
-        </div>
       </Page>
 
       {selected && (

@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Alert, KeyboardAvoidingView, Modal, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Text, TextInput } from "../ui/Text";
 import { addMilestone, deleteGoal, deleteMilestone, getGoalDetail, setMilestone, updateGoal, type GoalDetailData } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { useNav } from "../nav";
-import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme, type Theme } from "../theme";
-import { Bar, Icon, Loading, toast , ErrorBanner } from "../ui/kit";
+import { HIT, LIST_BOTTOM, MIN_TAP, type, useTheme, useTopBand } from "../theme";
+import { Bar, Diamond, Icon, Loading, toast, ErrorBanner } from "../ui/kit";
 import { GoalForm } from "./Goals";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -16,18 +16,18 @@ const dayDiff = (a: string, b: string) => Math.round((parse(b).getTime() - parse
 const localDate = (stamp: string) => { const d = new Date(stamp); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const KIND = { milestone: "Milestones", numeric: "Number", tasks: "Linked tasks" } as const;
 
-function Tag({ text, t, dot }: { text: string; t: Theme; dot?: string }) {
+/** Diamonds, one per milestone (28dp on the detail screen). Filled turmeric = done. */
+function Chain({ done, total, size, open, fill }: { done: number; total: number; size: number; open: string; fill: string }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: dot ? t.accentSoft : t.seg, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginRight: 10, marginBottom: 8 }}>
-      {dot ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot, marginRight: 8 }} /> : null}
-      <Text style={{ color: dot ?? t.sub, fontSize: type.body }}>{text}</Text>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+      {Array.from({ length: Math.min(total, 14) }, (_, i) => (i < done ? <Diamond key={i} size={size} fill={fill} /> : <Diamond key={i} size={size} stroke={open} />))}
     </View>
   );
 }
-
 /** Bottom sheet for design 11: change a number goal with a stepper, quick adds, an exact value and a note. */
 function UpdateSheet({ d, onClose, onSave }: { d: GoalDetailData; onClose: () => void; onSave: (value: number, note: string) => Promise<string | null> }) {
   const t = useTheme();
+  const mono = undefined;
   const g = d.goal;
   const was = Number(g.current_value) || 0;
   const target = g.target_value ? Number(g.target_value) : null;
@@ -50,13 +50,13 @@ function UpdateSheet({ d, onClose, onSave }: { d: GoalDetailData; onClose: () =>
 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "#000000aa" }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: "flex-end", backgroundColor: t.scrim }}>
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
-        <View style={{ backgroundColor: t.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: t.line, padding: 20, paddingBottom: 28 }}>
-          <View style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: t.faint, marginBottom: 16 }} />
+        <View style={{ backgroundColor: t.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 28 }}>
+          <View style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: t.ruleStrong, marginBottom: 16 }} />
           <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
             <View style={{ flex: 1 }}>
-              <Text accessibilityRole="header" style={{ color: t.text, fontSize: 22, fontWeight: "700" }}>Update progress</Text>
+              <Text accessibilityRole="header" style={{ color: t.text, fontSize: 17, fontWeight: "700" }}>Update progress</Text>
               <Text style={{ color: t.sub, fontSize: type.body, marginTop: 4 }}>{g.title} {"\u00b7"} was {was}</Text>
             </View>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={{ width: MIN_TAP, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}>
@@ -66,24 +66,24 @@ function UpdateSheet({ d, onClose, onSave }: { d: GoalDetailData; onClose: () =>
 
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 16 }}>
             <Pressable onPress={() => set(val - 1)} disabled={val <= 0} accessibilityRole="button" accessibilityLabel="Decrease"
-              style={{ width: 56, height: 56, borderRadius: 28, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center", opacity: val <= 0 ? 0.4 : 1 }}>
+              style={{ width: 56, height: 56, borderRadius: 14, borderWidth: 1, borderColor: t.ring, alignItems: "center", justifyContent: "center", opacity: val <= 0 ? 0.4 : 1 }}>
               <Text style={{ color: t.text, fontSize: 28 }}>{"\u2212"}</Text>
             </Pressable>
             <View style={{ alignItems: "center" }}>
-              <Text accessibilityLiveRegion="polite" style={{ color: t.text, fontFamily: mono, fontSize: 52 }}>{val}</Text>
+              <Text accessibilityLiveRegion="polite" style={{ color: t.text, fontSize: 52, fontWeight: "700" }}>{val}</Text>
               {target ? <Text style={{ color: t.sub, fontSize: type.body }}>of {target}{unit}</Text> : null}
             </View>
             <Pressable onPress={() => set(val + 1)} accessibilityRole="button" accessibilityLabel="Increase"
-              style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}>
+              style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}>
               <Icon name="plus" color={t.onAccent} size={26} />
             </Pressable>
           </View>
 
           {target ? (
             <View style={{ marginTop: 14 }}>
-              <View style={{ height: 8, borderRadius: 4, backgroundColor: t.line, overflow: "hidden", flexDirection: "row" }}>
-                <View style={{ width: `${Math.min(pct(was), pct(val))}%`, backgroundColor: t.accent }} />
-                {pct(val) > pct(was) ? <View style={{ width: `${pct(val) - pct(was)}%`, backgroundColor: t.accent, opacity: 0.45 }} /> : null}
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: t.line, overflow: "hidden", flexDirection: "row" }}>
+                <View style={{ width: `${Math.min(pct(was), pct(val))}%`, backgroundColor: t.turmeric }} />
+                {pct(val) > pct(was) ? <View style={{ width: `${pct(val) - pct(was)}%`, backgroundColor: t.turmeric, opacity: 0.55 }} /> : null}
               </View>
               <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 8 }}>
                 <Text style={{ color: t.sub, fontSize: type.body }}>{diff >= 0 ? "+" : "\u2212"}{Math.abs(diff)} since last update</Text>
@@ -95,11 +95,11 @@ function UpdateSheet({ d, onClose, onSave }: { d: GoalDetailData; onClose: () =>
           <View style={{ flexDirection: "row", marginTop: 18, gap: 10 }}>
             {[2, 5].map((n) => (
               <Pressable hitSlop={HIT} key={n} onPress={() => set(val + n)} accessibilityRole="button" accessibilityLabel={`Add ${n}`}
-                style={{ flex: 1, minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
+                style={{ flex: 1, minHeight: 56, borderRadius: 10, borderWidth: 1, borderColor: t.ring, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ color: t.text, fontSize: type.body }}>+{n}</Text>
               </Pressable>
             ))}
-            <Pressable onPress={() => setExact(exact === null ? String(val) : null)} accessibilityRole="button" style={{ flex: 2.2, minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: exact === null ? t.line : t.accent, alignItems: "center", justifyContent: "center" }}>
+            <Pressable onPress={() => setExact(exact === null ? String(val) : null)} accessibilityRole="button" style={{ flex: 2.2, minHeight: 56, borderRadius: 10, borderWidth: 1, borderColor: exact === null ? t.ring : t.accent, alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: t.text, fontSize: type.body }}>Set exact value</Text>
             </Pressable>
           </View>
@@ -114,8 +114,8 @@ function UpdateSheet({ d, onClose, onSave }: { d: GoalDetailData; onClose: () =>
             style={{ minHeight: 52, borderRadius: 14, borderWidth: 1, borderColor: t.line, backgroundColor: t.bg, color: t.text, paddingHorizontal: 16, fontSize: type.body }} />
           {error ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: type.small, marginTop: 10 }}>{error}</Text> : null}
           <Pressable onPress={save} disabled={busy || diff === 0} accessibilityRole="button" accessibilityState={{ disabled: busy || diff === 0 }}
-            style={{ marginTop: 18, minHeight: 56, borderRadius: 16, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: busy || diff === 0 ? 0.5 : 1 }}>
-            <Text style={{ color: t.onAccent, fontSize: 18, fontWeight: "700" }}>{busy ? "Saving..." : `Save \u00b7 ${val}${target ? ` of ${target}` : ""}`}</Text>
+            style={{ marginTop: 18, minHeight: 52, borderRadius: 12, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", opacity: busy || diff === 0 ? 0.5 : 1 }}>
+            <Text style={{ color: t.onAccent, fontSize: 16, fontWeight: "700" }}>{busy ? "Saving..." : `Save \u00b7 ${val}${target ? ` of ${target}` : ""}`}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -171,7 +171,8 @@ export function GoalDetail({ id }: { id: string }) {
     if (await run(() => addMilestone(id, title))) setAdding(null);
   };
 
-  const statusColor = g?.status === "completed" || g?.status === "active" ? t.accent : t.faint;
+  const mono = undefined;
+  useTopBand(g?.status === "completed" ? t.turmeric : null);
   const numeric = g?.type === "numeric";
   const pct = view?.pct ?? 0;
 
@@ -189,16 +190,16 @@ export function GoalDetail({ id }: { id: string }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingTop: 4 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingTop: 4, backgroundColor: done ? t.turmeric : "transparent" }}>
         <Pressable onPress={nav.pop} accessibilityRole="button" accessibilityLabel="Back to Goals" style={{ flexDirection: "row", alignItems: "center", minHeight: MIN_TAP, paddingHorizontal: 8, flex: 1 }}>
-          <Icon name="back" color={t.sub} size={20} /><Text style={{ color: t.sub, fontSize: type.body, marginLeft: 4 }}>Goals</Text>
+          <Icon name="back" color={done ? t.onTurmeric : t.sub} size={18} /><Text style={{ color: done ? t.onTurmeric : t.sub, fontSize: 13, fontWeight: done ? "600" : "400", marginLeft: 4 }}>Goals</Text>
         </Pressable>
         <Pressable onPress={() => setMenu(true)} accessibilityRole="button" accessibilityLabel="More actions" style={{ width: MIN_TAP, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: t.sub, fontSize: 22, letterSpacing: 2 }}>{"\u2022\u2022\u2022"}</Text>
+          <Text style={{ color: done ? t.onTurmeric : t.sub, fontSize: 22, letterSpacing: 2 }}>{"\u2022\u2022\u2022"}</Text>
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled" style={{ backgroundColor: t.bg }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         {error ? (
           <ErrorBanner title="Couldn't load goal" text={error} onRetry={reload} />
@@ -207,64 +208,58 @@ export function GoalDetail({ id }: { id: string }) {
         {!data || !g ? (loading ? <Loading /> : null) : (
           <>
             {done ? (
-              <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: t.accentSoft, borderWidth: 1, borderColor: t.accent + "88", borderRadius: 16, padding: 16, marginTop: 8 }}>
-                <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", marginRight: 14 }}><Icon name="check" color={t.onAccent} size={24} /></View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: t.accent, fontSize: type.h2, fontWeight: "600" }}>Goal completed</Text>
-                  {completedDay ? (
-                    <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginTop: 2 }}>
-                      {dm(completedDay)}{early !== null ? ` \u00b7 ${early >= 0 ? `${early} days before target` : `${-early} days after target`}` : ""}
-                    </Text>
-                  ) : null}
-                </View>
+              <View style={{ marginHorizontal: -20, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 20, backgroundColor: t.turmeric, gap: 10 }}>
+                <Text accessibilityRole="header" style={{ color: t.onTurmeric, fontSize: 28, fontWeight: "700", letterSpacing: -0.3, lineHeight: 30 }}>{g.title}</Text>
+                {completedDay ? (
+                  <Text style={{ color: t.onTurmericMuted, fontSize: 14, fontWeight: "500" }}>
+                    Completed {dm(completedDay)}{early !== null ? ` \u00b7 ${early >= 0 ? `${early} days before target` : `${-early} days after target`}` : ""}
+                  </Text>
+                ) : <Text style={{ color: t.onTurmericMuted, fontSize: 14, fontWeight: "500" }}>Completed</Text>}
+                {g.type === "milestone" && data.milestones.length ? <Chain done={data.milestones.filter((m) => m.done).length} total={data.milestones.length} size={22} open={t.onTurmericMuted} fill={t.onTurmeric} /> : null}
+                <Text style={{ color: t.onTurmericMuted, fontSize: 12 }}>{view?.progress} {"\u00b7"} {g.category.charAt(0).toUpperCase() + g.category.slice(1)} {"\u00b7"} {{ yearly: "Year", quarterly: "Quarter", monthly: "Month", weekly: "Week" }[g.timeframe] ?? g.timeframe}</Text>
               </View>
-            ) : null}
-
-            <Text accessibilityRole="header" style={{ color: t.text, fontSize: 30, fontWeight: "700", letterSpacing: -0.4, marginTop: 20 }}>{g.title}</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 14 }}>
-              {done ? null : <Tag text={g.status === "active" ? "Active" : g.status === "paused" ? "Paused" : "Dropped"} t={t} dot={statusColor} />}
-              <Tag text={g.category.charAt(0).toUpperCase() + g.category.slice(1)} t={t} />
-              <Tag text={{ yearly: "Yearly", quarterly: "Quarterly", monthly: "Monthly", weekly: "Weekly" }[g.timeframe] ?? g.timeframe} t={t} />
-              <Tag text={KIND[g.type ?? "milestone"]} t={t} />
-            </View>
-            {g.description ? <Text style={{ color: t.sub, fontSize: 17, lineHeight: 24, marginTop: 4 }}>{g.description}</Text> : null}
+            ) : (
+              <>
+                <Text accessibilityRole="header" style={{ color: t.text, fontSize: 30, fontWeight: "700", letterSpacing: -0.3, lineHeight: 32, marginTop: 8 }}>{g.title}</Text>
+                <Text style={{ color: t.sub, fontSize: 12, marginTop: 6 }}>
+                  <Text style={{ color: g.status === "active" ? t.turmeric : t.faint, fontWeight: "600" }}>{g.status === "active" ? "Active" : g.status === "paused" ? "Paused" : "Dropped"}</Text>
+                  {" \u00b7 "}{g.category.charAt(0).toUpperCase() + g.category.slice(1)}{" \u00b7 "}{{ yearly: "Year", quarterly: "Quarter", monthly: "Month", weekly: "Week" }[g.timeframe] ?? g.timeframe}{" \u00b7 "}{KIND[g.type ?? "milestone"].toLowerCase()}
+                </Text>
+                {g.description ? <Text style={{ color: t.sub, fontSize: 14, lineHeight: 20, marginTop: 10 }}>{g.description}</Text> : null}
+              </>
+            )}
 
             {done ? (
-              <View style={{ marginTop: 20 }}>
-                <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
-                  <Text style={{ color: t.text, fontFamily: mono, fontSize: 40 }}>100%</Text>
-                  <Text style={{ color: t.sub, fontSize: type.body }}>{view?.progress}</Text>
-                </View>
-                <View style={{ marginTop: 12 }}><Bar pct={100} color={t.accent} /></View>
-                <View style={{ flexDirection: "row", gap: 10, marginTop: 20 }}>
-                  {[["Started", started ? dm(started) : "-"], ["Took", took !== null ? `${took} days` : "-"], ["Target", g.target_date ? dm(g.target_date) : "-"]].map(([k, v]) => (
-                    <View key={k} style={{ flex: 1, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 14, padding: 14 }}>
-                      <Text style={{ color: t.sub, fontSize: type.small }}>{k}</Text>
-                      <Text style={{ color: t.text, fontFamily: mono, fontSize: 17, marginTop: 4 }}>{v}</Text>
+              <View style={{ marginTop: 4 }}>
+                <View style={{ flexDirection: "row", marginTop: 12 }}>
+                  {[["Started", started ? dm(started) : "-"], ["Took", took !== null ? `${took} days` : "-"], ["Target", g.target_date ? dm(g.target_date) : "-"]].map(([k, v], i) => (
+                    <View key={k} style={{ flex: 1, paddingLeft: i ? 14 : 0, borderLeftWidth: i ? 1 : 0, borderColor: t.line }}>
+                      <Text style={{ color: t.faint, fontSize: 12 }}>{k}</Text>
+                      <Text style={{ color: t.text, fontSize: 17, fontWeight: "600", marginTop: 2 }}>{v}</Text>
                     </View>
                   ))}
                 </View>
-                <View style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 18, padding: 18, marginTop: 20 }}>
-                  <Text style={{ color: t.text, fontSize: type.h2, fontWeight: "600" }}>Reflection</Text>
+                <View style={{ marginTop: 26, gap: 4 }}>
+                  <Text accessibilityRole="header" style={{ color: t.text, fontSize: 15, fontWeight: "600" }}>Reflection</Text>
                   {g.reflection && reflect === null ? (
                     <>
-                      <Text style={{ color: t.text, fontSize: type.body, lineHeight: 24, marginTop: 8 }}>{g.reflection}</Text>
-                      <Pressable onPress={() => setReflect(g.reflection ?? "")} accessibilityRole="button" style={{ minHeight: MIN_TAP, justifyContent: "center" }}><Text style={{ color: t.accent, fontSize: type.body }}>Edit</Text></Pressable>
+                      <Text style={{ color: t.text, fontSize: 14, lineHeight: 21, marginTop: 4 }}>{g.reflection}</Text>
+                      <Pressable onPress={() => setReflect(g.reflection ?? "")} accessibilityRole="button" style={{ minHeight: MIN_TAP, justifyContent: "center" }}><Text style={{ color: t.accent, fontSize: 14 }}>Edit</Text></Pressable>
                     </>
                   ) : later && reflect === null ? (
-                    <Pressable onPress={() => setReflect("")} accessibilityRole="button" style={{ minHeight: MIN_TAP, justifyContent: "center" }}><Text style={{ color: t.accent, fontSize: type.body }}>+ Add a reflection</Text></Pressable>
+                    <Pressable onPress={() => setReflect("")} accessibilityRole="button" style={{ minHeight: MIN_TAP, justifyContent: "center" }}><Text style={{ color: t.accent, fontSize: 14 }}>+ Add a reflection</Text></Pressable>
                   ) : (
                     <>
-                      <Text style={{ color: t.sub, fontSize: type.body, marginTop: 6 }}>What worked, and what would you do differently next time?</Text>
+                      <Text style={{ color: t.sub, fontSize: 14 }}>What worked, and what would you do differently next time?</Text>
                       <TextInput value={reflect ?? ""} onChangeText={setReflect} multiline maxLength={2000} placeholder="A few lines for future you" placeholderTextColor={t.faint} selectionColor={t.accent} accessibilityLabel="Reflection"
-                        style={{ minHeight: 120, textAlignVertical: "top", marginTop: 14, borderRadius: 14, borderWidth: 1, borderColor: t.accent, backgroundColor: t.bg, color: t.text, padding: 14, fontSize: type.body }} />
-                      <View style={{ flexDirection: "row", gap: 12, marginTop: 14 }}>
-                        <Pressable onPress={() => { setReflect(null); setLater(true); }} accessibilityRole="button" style={{ minHeight: 52, paddingHorizontal: 24, borderRadius: 14, borderWidth: 1, borderColor: t.line, justifyContent: "center" }}>
-                          <Text style={{ color: t.text, fontSize: 17 }}>Later</Text>
+                        style={{ minHeight: 120, textAlignVertical: "top", marginTop: 10, borderRadius: 12, borderWidth: 1.5, borderColor: t.accent, backgroundColor: t.card, color: t.text, padding: 14, fontSize: 14 }} />
+                      <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
+                        <Pressable onPress={() => { setReflect(null); setLater(true); }} accessibilityRole="button" style={{ height: 48, paddingHorizontal: 24, borderRadius: 12, borderWidth: 1, borderColor: t.ring, justifyContent: "center" }}>
+                          <Text style={{ color: t.text, fontSize: 15, fontWeight: "600" }}>Later</Text>
                         </Pressable>
                         <Pressable onPress={async () => { if (await run(() => updateGoal(id, { reflection: (reflect ?? "").trim() || null }))) { setReflect(null); toast("Reflection saved"); } }}
-                          accessibilityRole="button" style={{ flex: 1, minHeight: 52, borderRadius: 14, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}>
-                          <Text style={{ color: t.onAccent, fontSize: 17, fontWeight: "700" }}>Save reflection</Text>
+                          accessibilityRole="button" style={{ flex: 1, height: 48, borderRadius: 12, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}>
+                          <Text style={{ color: t.onAccent, fontSize: 15, fontWeight: "700" }}>Save reflection</Text>
                         </Pressable>
                       </View>
                     </>
@@ -273,18 +268,16 @@ export function GoalDetail({ id }: { id: string }) {
               </View>
             ) : (
               <Pressable disabled={!numeric} onPress={() => setSheet(true)} accessibilityRole={numeric ? "button" : undefined} accessibilityLabel={numeric ? "Update progress" : undefined}
-                style={{ backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 18, padding: 18, marginTop: 18 }}>
+                style={{ marginTop: 16, gap: 10 }}>
                 <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
-                  {numeric ? (
-                    <Text style={{ color: t.text, fontFamily: mono, fontSize: 40 }}>{Number(g.current_value)}{g.target_value ? <Text style={{ color: t.sub, fontSize: 24 }}> / {Number(g.target_value)}</Text> : null}</Text>
-                  ) : <Text style={{ color: t.text, fontFamily: mono, fontSize: 40 }}>{Math.round(pct)}%</Text>}
-                  <Text style={{ color: t.sub, fontSize: type.body }}>{numeric ? `${Math.round(pct)}%${g.unit ? ` \u00b7 ${g.unit}` : ""}` : view?.progress}</Text>
+                  <Text style={{ color: t.text, fontSize: 40, fontWeight: "700" }}>{numeric ? Number(g.current_value) : `${Math.round(pct)}%`}{numeric && g.target_value ? <Text style={{ color: t.faint, fontSize: 24 }}> / {Number(g.target_value)}</Text> : null}</Text>
+                  <Text style={{ color: t.sub, fontSize: 13 }}>{numeric ? `${Math.round(pct)}%${g.unit ? ` \u00b7 ${g.unit}` : ""}` : view?.progress}</Text>
                 </View>
-                <View style={{ marginTop: 14 }}><Bar pct={pct} color={g.status === "paused" ? t.faint : t.accent} /></View>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 12 }}>
-                  <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small }}>{view?.targetLabel ? `Target ${view.targetLabel}` : "No target date"}</Text>
+                {g.type === "milestone" && data.milestones.length ? <Chain done={data.milestones.filter((m) => m.done).length} total={data.milestones.length} size={28} open={t.diamondOpen} fill={t.turmeric} /> : <Bar pct={pct} color={g.status === "paused" ? t.faint : t.turmeric} />}
+                <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                  <Text style={{ color: t.faint, fontSize: 12 }}>{view?.targetLabel ? `Target ${view.targetLabel}` : "No target date"}</Text>
                   {view?.daysLeft !== null && view?.daysLeft !== undefined ? (
-                    <Text style={{ color: view.daysLeft < 0 ? t.warn : t.sub, fontFamily: mono, fontSize: type.small }}>{view.daysLeft < 0 ? `${-view.daysLeft} days overdue` : `${view.daysLeft} days left`}</Text>
+                    <Text style={{ color: view.daysLeft < 0 ? t.accent : t.faint, fontSize: 12 }}>{view.daysLeft < 0 ? `${-view.daysLeft} days overdue` : `${view.daysLeft} days left`}</Text>
                   ) : null}
                 </View>
               </Pressable>
@@ -293,7 +286,7 @@ export function GoalDetail({ id }: { id: string }) {
             {numeric && !done ? (
               <>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 26 }}>
-                  <Text style={{ color: t.text, fontSize: 22, fontWeight: "700" }}>Updates</Text>
+                  <Text style={{ color: t.text, fontSize: 15, fontWeight: "600" }}>Updates</Text>
                   <Pressable onPress={() => setSheet(true)} accessibilityRole="button" hitSlop={10}><Text style={{ color: t.accent, fontSize: type.body }}>+ Update</Text></Pressable>
                 </View>
                 {data.updates.length === 0 ? <Text style={{ color: t.sub, fontSize: type.body, marginTop: 10 }}>No updates yet.</Text> : data.updates.map((u) => (
@@ -309,7 +302,7 @@ export function GoalDetail({ id }: { id: string }) {
             {!done && (g.type === "milestone" || data.milestones.length > 0) ? (
               <>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 26 }}>
-                  <Text style={{ color: t.text, fontSize: 22, fontWeight: "700" }}>Milestones</Text>
+                  <Text style={{ color: t.text, fontSize: 15, fontWeight: "600" }}>Milestones</Text>
                   <Pressable onPress={() => setAdding("")} accessibilityRole="button" accessibilityLabel="Add milestone" hitSlop={10}><Text style={{ color: t.accent, fontSize: type.body }}>+ Add</Text></Pressable>
                 </View>
                 {data.milestones.map((m) => (
@@ -317,10 +310,8 @@ export function GoalDetail({ id }: { id: string }) {
                     onLongPress={() => Alert.alert("Delete milestone?", m.title, [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: () => run(() => deleteMilestone(id, m.id)) }])}
                     accessibilityRole="checkbox" accessibilityState={{ checked: m.done }} accessibilityLabel={m.title}
                     style={{ flexDirection: "row", alignItems: "center", minHeight: 60, borderBottomWidth: 1, borderColor: t.divider }}>
-                    <View style={{ width: 24, height: 24, borderRadius: 5, backgroundColor: m.done ? t.accent : t.boxBg, borderWidth: m.done ? 0 : 1.5, borderColor: t.faint, alignItems: "center", justifyContent: "center", marginRight: 16 }}>
-                      {m.done ? <Icon name="check" color={t.onAccent} size={16} /> : null}
-                    </View>
-                    <Text style={{ flex: 1, color: m.done ? t.faint : t.text, fontSize: 18, textDecorationLine: m.done ? "line-through" : "none" }}>{m.title}</Text>
+                    <View style={{ width: 28, marginRight: 12, alignItems: "center" }}>{m.done ? <Diamond size={18} fill={t.turmeric} /> : <Diamond size={18} stroke={t.faint} />}</View>
+                    <Text style={{ flex: 1, color: m.done ? t.faint : t.text, fontSize: 15, textDecorationLine: m.done ? "line-through" : "none" }}>{m.title}</Text>
                   </Pressable>
                 ))}
                 {adding !== null ? (
@@ -335,7 +326,7 @@ export function GoalDetail({ id }: { id: string }) {
             {data.tasks.length ? (
               <>
                 <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: 28 }}>
-                  <Text style={{ color: t.text, fontSize: 22, fontWeight: "700" }}>Linked tasks</Text>
+                  <Text style={{ color: t.text, fontSize: 15, fontWeight: "600" }}>Linked tasks</Text>
                   <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small }}>{data.tasks.filter((x) => x.status !== "done").length} open</Text>
                 </View>
                 {data.tasks.map((x) => {
@@ -343,10 +334,8 @@ export function GoalDetail({ id }: { id: string }) {
                   const when = x.due_date ? (x.due_date === view?.today ? "Today" : WD[parse(x.due_date).getDay()]) : "";
                   return (
                     <View key={x.id} style={{ flexDirection: "row", alignItems: "center", minHeight: 60, borderBottomWidth: 1, borderColor: t.divider }}>
-                      <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: isDone ? 0 : 2, borderColor: x.priority === "high" ? t.warn : x.priority === "med" ? t.med : t.faint, backgroundColor: isDone ? t.line : "transparent", alignItems: "center", justifyContent: "center", marginRight: 14 }}>
-                        {isDone ? <Icon name="check" color={t.sub} size={14} /> : null}
-                      </View>
-                      <Text numberOfLines={1} style={{ flex: 1, color: isDone ? t.faint : t.text, fontSize: 18, textDecorationLine: isDone ? "line-through" : "none" }}>{x.title}</Text>
+                      <View style={{ width: 28, marginRight: 12, alignItems: "center" }}>{isDone ? <Diamond size={18} fill={t.turmeric} /> : <Diamond size={18} stroke={x.priority === "high" ? t.accent : t.faint} />}</View>
+                      <Text numberOfLines={1} style={{ flex: 1, color: isDone ? t.faint : t.text, fontSize: 15, textDecorationLine: isDone ? "line-through" : "none" }}>{x.title}</Text>
                       <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.body, marginLeft: 10 }}>{when}</Text>
                     </View>
                   );
@@ -382,3 +371,5 @@ export function GoalDetail({ id }: { id: string }) {
     </View>
   );
 }
+
+

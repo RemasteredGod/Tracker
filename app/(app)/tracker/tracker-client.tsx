@@ -5,7 +5,8 @@ import {
   archiveHabit, createHabit, createMetric, deleteHabit, deleteMetric, logMetric, setHabitLog, updateHabit, type HabitInput,
 } from "@/app/habit-actions";
 import { Dialog, Label } from "@/components/dialog";
-import { IconCheck, IconClose, IconPlus } from "@/components/icons";
+import { Diamond } from "@/components/diamond";
+import { IconClose, IconPlus } from "@/components/icons";
 import { btn, field } from "@/components/ui";
 
 const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
@@ -21,26 +22,21 @@ export function HabitDayCell({
       await setHabitLog(habitId, date, !value);
     });
 
-  if (size === "lg") {
-    return (
-      <button onClick={toggle} disabled={pending} aria-label={`${label}, ${value ? "done" : "not done"}`} aria-pressed={value} className="flex size-11 shrink-0 items-center justify-center">
-        {value ? (
-          <span className="flex size-10 items-center justify-center rounded-full bg-accent text-accent-ink"><IconCheck size={18} strokeWidth={2.8} /></span>
-        ) : (
-          <span className="size-10 rounded-full border-[1.5px] border-ghost-2" />
-        )}
-      </button>
-    );
-  }
+  const big = size === "lg";
   return (
-    <button onClick={toggle} disabled={pending} aria-label={`${label}, ${value ? "done" : "not done"}`} aria-pressed={value} className="flex h-10 items-center justify-center">
-      {value ? (
-        <span className={`flex size-6 items-center justify-center rounded-md bg-accent text-accent-ink ${today ? "shadow-[0_0_0_2px_var(--color-card),0_0_0_3px_var(--color-accent)]" : ""}`}>
-          {today && <IconCheck size={13} strokeWidth={3} />}
-        </span>
-      ) : (
-        <span className={`size-6 rounded-md hover:border-accent ${today ? "border-[1.5px] border-ghost" : "border border-transparent bg-edge"}`} />
-      )}
+    <button
+      onClick={toggle}
+      disabled={pending}
+      aria-label={`${label}, ${value ? "done" : "not done"}`}
+      aria-pressed={value}
+      className={`flex shrink-0 items-center justify-center ${big ? "size-11" : "h-10"}`}
+    >
+      <Diamond
+        size={big ? 30 : 26}
+        done={value}
+        fill={value ? undefined : "var(--color-raised)"}
+        color={value ? undefined : today ? "var(--color-dim)" : "var(--color-ghost)"}
+      />
     </button>
   );
 }
@@ -213,7 +209,7 @@ export function MetricRow({ metric }: { metric: { id: string; name: string; unit
           <span
             key={i}
             title={v === null ? "no entry" : String(v)}
-            className={`flex-1 rounded-t-sm ${v === null ? "h-px bg-edge" : i === metric.series.length - 1 ? "bg-accent" : "bg-accent/45"}`}
+            className={`flex-1 rounded-t-sm ${v === null ? "h-px bg-edge" : i === metric.series.length - 1 ? "bg-done" : "bg-done-deep"}`}
             style={v === null ? undefined : { height: `${max === min ? 60 : 20 + ((v - min) / (max - min)) * 80}%` }}
           />
         ))}

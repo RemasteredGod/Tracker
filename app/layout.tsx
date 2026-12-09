@@ -1,13 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import { FormatProvider } from "@/components/format-context";
 import { appTimeZone, parseFmt } from "@/lib/dates";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import "./globals.css";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
 export const metadata: Metadata = {
   title: "Tracker",
@@ -17,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0B0C0E",
+  themeColor: "#0E1020",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -32,8 +28,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const forced = layout === "vertical" || layout === "horizontal" ? layout : undefined;
 
   return (
-    <html lang="en" data-layout={forced} data-theme={theme} data-tz={appTimeZone()} data-datefmt={fmt.order} data-clock={fmt.clock} className={`${inter.variable} ${jetbrains.variable}`}>
-      <body className="min-h-dvh text-[13px] antialiased">
+    <html lang="en" data-layout={forced} data-theme={theme} data-tz={appTimeZone()} data-datefmt={fmt.order} data-clock={fmt.clock}>
+      <body className="min-h-dvh text-[14px] antialiased">
         <FormatProvider value={fmt}>{children}</FormatProvider>
         <ServiceWorkerRegister />
       </body>
