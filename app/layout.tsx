@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
+import { Anek_Latin } from "next/font/google";
 import { FormatProvider } from "@/components/format-context";
 import { appTimeZone, parseFmt } from "@/lib/dates";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import "./globals.css";
+
+const anek = Anek_Latin({ subsets: ["latin"], variable: "--font-anek", display: "swap", fallback: ["system-ui", "sans-serif"] });
 
 export const metadata: Metadata = {
   title: "Tracker",
@@ -28,7 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const forced = layout === "vertical" || layout === "horizontal" ? layout : undefined;
 
   return (
-    <html lang="en" data-layout={forced} data-theme={theme} data-tz={appTimeZone()} data-datefmt={fmt.order} data-clock={fmt.clock}>
+    <html lang="en" className={anek.variable} data-layout={forced} data-theme={theme} data-tz={appTimeZone()} data-datefmt={fmt.order} data-clock={fmt.clock}>
       <body className="min-h-dvh text-[14px] antialiased">
         <FormatProvider value={fmt}>{children}</FormatProvider>
         <ServiceWorkerRegister />
