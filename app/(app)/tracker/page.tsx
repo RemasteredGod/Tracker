@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { initFormat } from "@/lib/format";
+import { Diamond } from "@/components/diamond";
 import { IconFlame } from "@/components/icons";
+import { ProgressTabs } from "@/components/shell/nav";
 import { SetupNotice } from "@/components/setup-notice";
 import { Card, Empty, Page, PageTitle } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
@@ -10,9 +12,9 @@ import { SetupError, db, must } from "@/lib/supabase";
 import type { HabitRow } from "@/lib/types";
 import { HabitDayCell, HabitMenu, MetricRow, NewHabitButton, NewMetricForm } from "./tracker-client";
 
-export const metadata = { title: "Tracker · Tracker" };
+export const metadata = { title: "Habits - Tracker" };
 
-const HEAT = ["bg-edge", "bg-accent/25", "bg-accent/45", "bg-accent/70", "bg-accent"];
+const HEAT = ["bg-heat-0", "bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"];
 
 function frequencyLabel(h: HabitRow): string {
   if (h.target_per_week) return `${h.target_per_week}× a week`;
@@ -123,10 +125,12 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
         <NewHabitButton />
       </header>
 
+      <ProgressTabs />
+
       {/* Phone: today's check-ins */}
       <section aria-label="Today's habits" className="flex flex-col gap-2 sm:hidden">
         {views.map(({ row, view }) => (
-          <div key={row.id} className="flex items-center gap-3 rounded-xl border border-edge bg-card p-3">
+          <div key={row.id} className="flex items-center gap-3 rounded-2xl bg-card p-3">
             {view.scheduledToday ? (
               <HabitDayCell habitId={row.id} date={today} done={view.todayDone} size="lg" label={row.name} />
             ) : (
@@ -137,7 +141,7 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
               <span className="text-xs text-dim">{frequencyLabel(row)}{row.target_per_week ? ` · ${view.streakLabel.split("/")[0]} done` : ""}</span>
             </div>
             <div className="flex flex-col items-end text-xs">
-              <span className={`flex items-center gap-1 font-mono ${view.todayDone && view.currentStreakDays ? "text-accent" : "text-muted"}`}>
+              <span className={`flex items-center gap-1 font-mono ${view.todayDone && view.currentStreakDays ? "text-done" : "text-muted"}`}>
                 {view.currentStreakDays > 0 && view.todayDone && <IconFlame size={11} />}
                 {view.streakLabel}
               </span>
@@ -170,10 +174,10 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
                 {weekDays.map((d, i) => {
                   const cell = view.week[i];
                   if (cell === "off") return <span key={d} className="text-center text-[11px] text-faint">—</span>;
-                  if (d > today) return <span key={d} className="flex justify-center"><span className="size-6 rounded-md border border-dashed border-ghost-3" /></span>;
+                  if (d > today) return <span key={d} className="flex justify-center"><Diamond size={26} dashed color="var(--color-ghost)" /></span>;
                   return <HabitDayCell key={d} habitId={row.id} date={d} done={cell === "done"} today={d === today} label={`${row.name} ${formatShortDate(d)}`} />;
                 })}
-                <span className={`flex items-center justify-end gap-1 font-mono text-xs ${view.todayDone && view.currentStreakDays ? "text-accent" : "text-muted"}`}>
+                <span className={`flex items-center justify-end gap-1 font-mono text-xs ${view.todayDone && view.currentStreakDays ? "text-done" : "text-muted"}`}>
                   {view.todayDone && view.currentStreakDays > 0 && <IconFlame size={11} />}
                   {view.streakLabel}
                 </span>

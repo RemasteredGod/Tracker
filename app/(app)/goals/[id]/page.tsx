@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { initFormat } from "@/lib/format";
 import { notFound } from "next/navigation";
+import { Diamond } from "@/components/diamond";
 import { SetupNotice } from "@/components/setup-notice";
 import { Card, Chip, Page, ProgressBar } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
@@ -11,7 +12,7 @@ import { dueLabels } from "@/lib/tasks";
 import { EditGoalButton, GoalStatusButton } from "../goal-forms";
 import { DeleteGoalButton, LinkTaskForm, MilestoneList, NumericUpdate, Reflection, UnlinkButton } from "./goal-detail";
 
-export const metadata = { title: "Goal · Tracker" };
+export const metadata = { title: "Goal - Tracker" };
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const TYPE_LABEL = { milestone: "Milestones", numeric: "Number", tasks: "Linked tasks" } as const;
@@ -32,7 +33,7 @@ function PaceChart({ history, created, target, today }: { history: { date: ISODa
     <figure className="m-0 flex flex-col gap-2">
       <figcaption className="flex items-center gap-4 text-[11px] text-muted">
         <span>Progress over time</span>
-        <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-accent" />Progress</span>
+        <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-done" />Progress</span>
         {target && <span className="flex items-center gap-1.5"><span className="h-0 w-3 border-t border-dashed border-dim" />On pace</span>}
       </figcaption>
       <svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} className="h-40 w-full" preserveAspectRatio="none" role="img" aria-label={`Progress from ${formatDayMonth(created)} to ${formatDayMonth(today)}`}>
@@ -40,7 +41,7 @@ function PaceChart({ history, created, target, today }: { history: { date: ISODa
           <line key={p} x1={0} x2={W} y1={y(p)} y2={y(p)} stroke="var(--color-rule)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
         ))}
         {target && <line x1={x(created)} y1={y(0)} x2={x(target)} y2={y(100)} stroke="var(--color-dim)" strokeDasharray="4 4" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />}
-        <path d={path} fill="none" stroke="var(--color-accent)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        <path d={path} fill="none" stroke="var(--color-done)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
         <line x1={x(today)} x2={x(today)} y1={0} y2={H} stroke="var(--color-ghost-2)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
       </svg>
       <div className="flex justify-between font-mono text-[10px] text-dim">
@@ -76,12 +77,19 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
         <span className="truncate text-ink">{goal.title}</span>
       </nav>
 
+      {goal.status === "completed" && (
+        <div role="status" className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl bg-done px-5 py-4 text-done-ink">
+          <span className="flex items-center gap-2 text-[17px] font-bold"><Diamond size={20} done color="var(--color-done-ink)" /> Goal completed</span>
+          <span className="text-[14px] font-medium">{progress}{data.targetLabel ? ` · target ${data.targetLabel}` : ""}</span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-5 min-[1280px]:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-5">
           <header className="flex flex-col gap-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-2">
-                <h1 className="text-2xl font-semibold tracking-[-0.02em]">{goal.title}</h1>
+                <h1 className="text-[30px] leading-[1.1] font-bold tracking-[-0.01em]" style={{ fontStretch: "110%" }}>{goal.title}</h1>
                 <div className="flex flex-wrap gap-1.5">
                   <Chip tone={goal.status === "active" ? "accent" : goal.status === "paused" ? "med" : "default"}>{cap(goal.status)}</Chip>
                   <Chip>{cap(goal.category)}</Chip>
@@ -123,7 +131,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
                 </div>
               )}
               {ahead !== null && goal.status === "active" && (
-                <span className={`text-xs ${ahead >= 0 ? "text-accent" : "text-warn-ink"}`}>
+                <span className={`text-xs ${ahead >= 0 ? "text-done" : "text-warn-ink"}`}>
                   {ahead >= 0 ? `${ahead} pts ahead of pace` : `${-ahead} pts behind pace`}
                 </span>
               )}
@@ -153,7 +161,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
               <ul className="flex flex-col">
                 {linked.map((t, i) => (
                   <li key={t.id} className={`group flex min-h-10 items-center gap-2 ${i < linked.length - 1 ? "border-b border-rule" : ""}`}>
-                    <span className={`size-2 shrink-0 rounded-full ${t.status === "done" ? "bg-accent" : "border border-ghost"}`} />
+                    <Diamond size={16} done={t.status === "done"} color={t.status === "done" ? undefined : "var(--color-dim)"} />
                     <Link href={`/tasks?task=${t.id}`} className={`min-w-0 flex-1 truncate hover:text-accent-hover ${t.status === "done" ? "text-dim line-through" : ""}`}>{t.title}</Link>
                     <span className="font-mono text-[11px] text-dim">{dueLabels(t, data.today).short}</span>
                     <UnlinkButton taskId={t.id} title={t.title} />

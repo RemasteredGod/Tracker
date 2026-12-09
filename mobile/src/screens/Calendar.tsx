@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
 import { Text } from "../ui/Text";
 import { getCalendar, type CalendarItem } from "../api";
 import { useLoad } from "../hooks";
 import { usePrefs } from "../prefs";
 import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
-import { Icon, Loading, ErrorBanner, Segmented } from "../ui/kit";
+import { Diamond, Icon, Loading, ErrorBanner, Segmented } from "../ui/kit";
 
 type View_ = "agenda" | "day" | "week" | "month";
 const VIEWS: { key: View_; label: string }[] = [{ key: "agenda", label: "Agenda" }, { key: "day", label: "Day" }, { key: "week", label: "Week" }, { key: "month", label: "Month" }];
@@ -83,40 +83,40 @@ export default function Calendar() {
   const dm = fromISO(sel);
   const color = (it: CalendarItem) => (it.kind === "event" ? t.info : t.accent);
 
-  const synced = !data ? "" : !data.calendar.configured ? "Google Calendar is not connected"
-    : data.calendar.error ? data.calendar.error
-    : `Google events are read-only \u00b7 synced ${data.calendar.syncedMinutesAgo ?? 0} min ago`;
-
   const dayHeader = (iso: string) => {
-    const rel = iso === todayIso ? "TODAY" : iso === addDays(todayIso, 1) ? "TOMORROW" : null;
+    const rel = iso === todayIso ? "Today" : iso === addDays(todayIso, 1) ? "Tomorrow" : WD_SUN[fromISO(iso).getDay()];
     return (
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 16, marginBottom: 6 }}>
-        <Text style={{ color: t.sub, fontSize: type.small, fontWeight: "700", letterSpacing: 1 }}>{rel ? `${rel} \u00b7 ${longDay(iso)}` : longDay(iso)}</Text>
-
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginTop: 14, marginBottom: 4 }}>
+        <Text accessibilityRole="header" style={{ color: t.text, fontSize: 15, fontWeight: "600" }}>{iso === todayIso || iso === addDays(todayIso, 1) ? `${rel}, ${WD_SUN[fromISO(iso).getDay()]} ${fromISO(iso).getDate()}` : `${rel} ${fromISO(iso).getDate()} ${MONTHS[fromISO(iso).getMonth()].slice(0, 3)}`}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><Diamond size={10} stroke={t.faint} /><Text style={{ fontSize: 11, color: t.faint }}>Task</Text></View>
+          {data?.calendar.configured ? <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><View style={{ width: 7, height: 7, borderRadius: 2, backgroundColor: t.info }} /><Text style={{ fontSize: 11, color: t.faint }}>Google</Text></View> : null}
+        </View>
       </View>
     );
   };
-
   const nowLine = (
-    <View key="now" accessibilityLabel={`Now, ${hhmm(nowMin)}`} style={{ flexDirection: "row", alignItems: "center", minHeight: 28 }}>
-      <Text style={{ width: 62, color: t.accent, fontFamily: mono, fontSize: type.body }}>{hhmm(nowMin)}</Text>
-      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.accent, marginRight: 8 }} />
+    <View key="now" accessibilityLabel={`Now, ${hhmm(nowMin)}`} style={{ flexDirection: "row", alignItems: "center", gap: 8, height: 18 }}>
+      <Text style={{ color: t.accent, fontSize: 11, fontWeight: "600" }}>now {hhmm(nowMin)}</Text>
       <View style={{ flex: 1, height: 1, backgroundColor: t.accent }} />
     </View>
   );
 
+  const marker = (it: CalendarItem) => (it.kind === "event"
+    ? <View style={{ width: 22, alignItems: "center" }}><View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: t.info }} /></View>
+    : <View style={{ width: 22, alignItems: "center" }}>{it.done ? <Diamond size={14} fill={t.turmeric} /> : <Diamond size={14} stroke={it.date < todayIso ? t.accent : t.faint} />}</View>);
+
   const itemRow = (it: CalendarItem, past: boolean) => {
     const len = it.startMin !== null && it.endMin !== null ? it.endMin - it.startMin : null;
     return (
-      <View key={it.key} style={{ flexDirection: "row", alignItems: "center", minHeight: 44, opacity: past ? 0.5 : 1 }}>
-        <Text style={{ width: 62, color: t.sub, fontFamily: mono, fontSize: type.body }}>{it.startMin === null ? "" : hhmm(it.startMin)}</Text>
-        <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color(it), marginRight: 14 }} />
-        <Text numberOfLines={1} style={{ flex: 1, color: it.done ? t.faint : t.text, fontSize: 18, textDecorationLine: it.done ? "line-through" : "none" }}>{it.title}</Text>
-        {len ? <Text style={{ color: t.faint, fontFamily: mono, fontSize: type.small, marginLeft: 8 }}>{dur(len)}</Text> : null}
+      <View key={it.key} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, borderBottomWidth: 1, borderColor: t.line, opacity: past ? 0.55 : 1 }}>
+        <Text style={{ width: 46, color: it.kind === "event" ? t.info : t.faint, fontSize: 12, fontWeight: "600" }}>{it.startMin === null ? "" : hhmm(it.startMin)}</Text>
+        {marker(it)}
+        <Text numberOfLines={1} style={{ flex: 1, color: it.done ? t.faint : it.kind === "event" ? t.sub : t.text, fontSize: 15, textDecorationLine: it.done ? "line-through" : "none" }}>{it.title}</Text>
+        {len ? <Text style={{ color: t.faint, fontSize: 12 }}>{dur(len)}</Text> : null}
       </View>
     );
   };
-
   /** One day as rows: all-day and untimed first, then timed items with the now line in place. */
   const dayRows = (iso: string) => {
     const items = byDay.get(iso) ?? [];
@@ -125,10 +125,10 @@ export default function Calendar() {
     const out: React.ReactNode[] = [];
     for (const it of head) {
       out.push(
-        <View key={it.key} style={{ flexDirection: "row", alignItems: "center", minHeight: 40 }}>
-          <Text style={{ width: 62, color: t.faint, fontFamily: mono, fontSize: type.small }}>{it.allDay ? "all day" : "any"}</Text>
-          <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color(it), marginRight: 14 }} />
-          <Text numberOfLines={1} style={{ flex: 1, color: it.done ? t.faint : t.text, fontSize: 18, textDecorationLine: it.done ? "line-through" : "none" }}>{it.title}</Text>
+        <View key={it.key} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, borderBottomWidth: 1, borderColor: t.line }}>
+          <Text style={{ width: 46, color: t.faint, fontSize: 12 }}>{it.allDay ? "all day" : "any"}</Text>
+          {marker(it)}
+          <Text numberOfLines={1} style={{ flex: 1, color: it.done ? t.faint : t.text, fontSize: 15, textDecorationLine: it.done ? "line-through" : "none" }}>{it.title}</Text>
         </View>,
       );
     }
@@ -173,7 +173,7 @@ export default function Calendar() {
           {timed.map((it) => {
             const len = Math.max(30, (it.endMin ?? (it.startMin ?? 0) + 30) - (it.startMin ?? 0));
             return (
-              <View key={it.key} style={{ position: "absolute", left: 70, right: 0, top: y(it.startMin ?? 0), height: Math.max(28, (len / 60) * HOUR_PX - 2),
+              <View key={it.key} style={{ position: "absolute", left: 70, right: 0, top: y(it.startMin ?? 0), height: Math.max(48, (len / 60) * HOUR_PX - 2),
                 backgroundColor: it.kind === "event" ? t.infoSoft : t.accentSoft, borderLeftWidth: 3, borderLeftColor: color(it), borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
                 <Text numberOfLines={1} style={{ color: t.text, fontSize: type.small, textDecorationLine: it.done ? "line-through" : "none" }}>{it.title}</Text>
               </View>
@@ -198,7 +198,7 @@ export default function Calendar() {
       body = (
         <View style={{ flexDirection: "row", marginTop: 8 }}>
           <View style={{ width: 46 }}>
-            <View style={{ height: 44 + rows * 26 }} />
+            <View style={{ height: 44 + rows * 38 }} />
             <View style={{ height: hours.length * HOUR_PX }}>
               {hours.map((h) => <Text key={h} style={{ position: "absolute", top: (h - DAY_START) * HOUR_PX - 8, color: t.faint, fontFamily: mono, fontSize: type.tiny }}>{hhmm(h * 60)}</Text>)}
             </View>
@@ -215,7 +215,7 @@ export default function Calendar() {
                   </Pressable>
                   {Array.from({ length: rows }, (_, ri) => {
                     const it = allDay[ci][ri];
-                    return <View key={ri} style={{ height: 26, paddingHorizontal: 3 }}>{it ? <View style={{ flex: 1, borderRadius: 6, backgroundColor: it.kind === "event" ? t.infoSoft : t.accentSoft, justifyContent: "center", paddingHorizontal: 6 }}><Text numberOfLines={1} style={{ color: t.text, fontSize: type.tiny }}>{it.title}</Text></View> : null}</View>;
+                    return <View key={ri} style={{ height: 38, paddingHorizontal: 3 }}>{it ? <View style={{ flex: 1, borderRadius: 6, backgroundColor: it.kind === "event" ? t.infoSoft : t.accentSoft, justifyContent: "center", paddingHorizontal: 6 }}><Text numberOfLines={2} ellipsizeMode="tail" style={{ color: t.text, fontSize: type.tiny }}>{it.title}</Text></View> : null}</View>;
                   })}
                   <View style={{ height: hours.length * HOUR_PX }}>
                     {hours.map((h) => <View key={h} style={{ position: "absolute", top: (h - DAY_START) * HOUR_PX, left: 0, right: 0, height: 1, backgroundColor: t.divider }} />)}
@@ -223,9 +223,10 @@ export default function Calendar() {
                       const len = Math.max(30, (it.endMin ?? (it.startMin ?? 0) + 30) - (it.startMin ?? 0));
                       return (
                         <Pressable key={it.key} onPress={() => { setSel(d); setView("day"); }} accessibilityRole="button" accessibilityLabel={`${it.title}, ${hhmm(it.startMin ?? 0)}`}
-                          style={{ position: "absolute", left: 3, right: 3, top: y(it.startMin ?? 0), height: Math.max(28, (len / 60) * HOUR_PX - 2), backgroundColor: it.kind === "event" ? t.infoSoft : t.accentSoft,
+                          style={{ position: "absolute", left: 3, right: 3, top: y(it.startMin ?? 0), height: Math.max(48, (len / 60) * HOUR_PX - 2), backgroundColor: it.kind === "event" ? t.infoSoft : t.accentSoft,
                             borderLeftWidth: 3, borderLeftColor: color(it), borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, overflow: "hidden" }}>
-                          <Text numberOfLines={2} style={{ color: t.text, fontSize: type.tiny, textDecorationLine: it.done ? "line-through" : "none" }}>{it.title}</Text>
+                          <Text numberOfLines={2} ellipsizeMode="tail" style={{ color: t.text, fontSize: type.tiny, textDecorationLine: it.done ? "line-through" : "none" }}>{it.title}</Text>
+                          <Text numberOfLines={1} style={{ color: t.faint, fontFamily: mono, fontSize: 10, marginTop: 1 }}>{hhmm(it.startMin ?? 0)}</Text>
                         </Pressable>
                       );
                     })}
@@ -274,15 +275,15 @@ export default function Calendar() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: LIST_BOTTOM + 56 }}
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: LIST_BOTTOM + 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
         <View style={{ flexDirection: "row", alignItems: "center", minHeight: 48 }}>
-          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, color: t.text, fontSize: 30, fontWeight: "700", letterSpacing: -0.3 }}>
             {MONTHS[dm.getMonth()]} <Text style={{ color: t.sub }}>{dm.getFullYear()}</Text>
           </Text>
           <Pressable onPress={() => setSel(monthGrid ? addMonths(sel, -1) : addDays(sel, -7))} accessibilityRole="button" accessibilityLabel={monthGrid ? "Previous month" : "Previous week"} style={{ width: 40, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Icon name="back" color={t.sub} size={22} /></Pressable>
           <Pressable onPress={() => setSel(monthGrid ? addMonths(sel, 1) : addDays(sel, 7))} accessibilityRole="button" accessibilityLabel={monthGrid ? "Next month" : "Next week"} style={{ width: 40, height: MIN_TAP, alignItems: "center", justifyContent: "center" }}><Icon name="forward" color={t.sub} size={22} /></Pressable>
-          <Pressable onPress={() => setSel(todayIso)} accessibilityRole="button" accessibilityLabel="Go to today" style={{ height: 36, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: t.line, justifyContent: "center", marginLeft: 4 }}>
+          <Pressable onPress={() => setSel(todayIso)} accessibilityRole="button" accessibilityLabel="Go to today" style={{ height: 36, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, borderColor: t.ring, justifyContent: "center", marginLeft: 4 }}>
             <Text style={{ color: t.text, fontSize: 14, fontWeight: "500" }}>Today</Text>
           </Pressable>
         </View>
@@ -295,8 +296,8 @@ export default function Calendar() {
             const dc = dot(iso);
             return (
               <Pressable hitSlop={HIT} key={iso} onPress={() => setSel(iso)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${WD[i]} ${fromISO(iso).getDate()}`}
-                style={{ flex: 1, height: 64, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.accent : "transparent" }}>
-                <Text style={{ color: on ? t.onAccent : t.faint, fontSize: 12 }}>{WD[i]}</Text>
+                style={{ flex: 1, height: 64, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.accent : "transparent" }}>
+                <Text style={{ color: on ? t.onAccent : t.faint, fontSize: 11 }}>{WD[i]}</Text>
                 <Text style={{ color: on ? t.onAccent : t.text, fontSize: 18, fontWeight: "500", marginVertical: 2 }}>{fromISO(iso).getDate()}</Text>
                 <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: dc ? (on ? t.onAccent : dc) : "transparent" }} />
               </Pressable>
@@ -304,22 +305,18 @@ export default function Calendar() {
           })}
         </View>
 
-        {monthGrid ? null : (
-          <View accessibilityLabel="Legend" style={{ flexDirection: "row", alignItems: "center", marginTop: 12 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: t.accent, marginRight: 6 }} /><Text style={{ color: t.faint, fontSize: 12, marginRight: 14 }}>Task</Text>
-            <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: t.info, marginRight: 6 }} /><Text style={{ color: t.faint, fontSize: 12 }}>Google</Text>
-          </View>
-        )}
         {error ? (
           <ErrorBanner title="Couldn't load calendar" text={error} onRetry={reload} />
         ) : null}
         {body}
+        {data?.calendar.configured ? (
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 20 }}>
+            <Icon name="lock" color={t.faint} size={12} />
+            <Text style={{ fontSize: 12, color: t.faint }}>Google events are read-only{data.calendar.syncedMinutesAgo !== null ? ` \u00b7 synced ${data.calendar.syncedMinutesAgo} min ago` : ""}</Text>
+          </View>
+        ) : null}
       </ScrollView>
-      {data ? (
-        <View style={{ borderTopWidth: 1, borderColor: t.line, height: 40, flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
-          <Icon name="lock" color={t.faint} size={14} /><Text style={{ color: t.faint, fontSize: 12, marginLeft: 6 }}>{synced}</Text>
-        </View>
-      ) : null}
     </View>
   );
 }
+

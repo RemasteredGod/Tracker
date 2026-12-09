@@ -287,7 +287,7 @@ export function QuickAddSheet({
           e.preventDefault();
           c.submit(c.asking);
         }}
-        className="animate-sheet flex max-h-[92dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-2xl border border-edge bg-panel p-4 pb-[max(16px,env(safe-area-inset-bottom))] sm:rounded-2xl"
+        className="animate-sheet flex max-h-[92dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-[20px] border border-edge bg-card p-4 pb-[max(16px,env(safe-area-inset-bottom))] sm:rounded-2xl"
       >
         <div className="flex items-center justify-between">
           <h2 className="text-[15px] font-semibold">{title}</h2>
@@ -338,7 +338,7 @@ export function QuickAddSheet({
 }
 
 /** Button (tablet top bar) or floating button (phone) that opens the quick-add sheet. */
-export function QuickAddButton({ variant }: { variant: "bar" | "fab" }) {
+export function QuickAddButton({ variant }: { variant: "bar" | "fab" | "side" | "rail" | "tab" }) {
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState<QuickAddResult | null>(null);
 
@@ -348,20 +348,46 @@ export function QuickAddButton({ variant }: { variant: "bar" | "fab" }) {
     return () => clearTimeout(t);
   }, [toast]);
 
+  useEffect(() => {
+    if (variant !== "side" && variant !== "rail" && variant !== "tab") return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.key.toLowerCase() !== "n" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      e.preventDefault();
+      setOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [variant]);
+
   return (
     <>
-      {variant === "bar" ? (
+      {variant === "side" ? (
+        <button onClick={() => setOpen(true)} className="flex h-11 w-full items-center gap-2.5 rounded-xl bg-accent px-3.5 font-semibold text-accent-ink hover:bg-accent-hover">
+          <IconPlus size={18} strokeWidth={2.4} /> New task
+          <kbd className="ml-auto rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-[11px] text-accent-hover">N</kbd>
+        </button>
+      ) : variant === "rail" ? (
+        <button onClick={() => setOpen(true)} aria-label="New task" title="New task (N)" className="flex size-11 items-center justify-center rounded-xl bg-accent text-accent-ink hover:bg-accent-hover">
+          <IconPlus size={20} strokeWidth={2.4} />
+        </button>
+      ) : variant === "tab" ? (
+        <button onClick={() => setOpen(true)} aria-label="New task" className="mx-auto -mt-1 flex size-12 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-[0_6px_18px_rgba(0,0,0,0.5)]">
+          <IconPlus size={22} strokeWidth={2.4} />
+        </button>
+      ) : variant === "bar" ? (
         <button
           onClick={() => setOpen(true)}
           className="flex h-10 items-center gap-1.5 rounded-[10px] bg-accent pr-4 pl-3 font-semibold text-accent-ink hover:bg-accent-hover"
         >
-          <IconPlus size={16} strokeWidth={2.4} /> Quick add
+          <IconPlus size={16} strokeWidth={2.4} /> New task
         </button>
       ) : (
         <button
           onClick={() => setOpen(true)}
           aria-label="Quick add"
-          className="fixed right-5 bottom-[calc(92px+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-[18px] bg-accent text-accent-ink shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
+          className="fixed right-5 bottom-[calc(92px+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-[0_6px_18px_rgba(0,0,0,0.5)]"
         >
           <IconPlus size={24} strokeWidth={2.4} />
         </button>

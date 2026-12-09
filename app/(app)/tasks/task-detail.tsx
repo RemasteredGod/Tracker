@@ -8,14 +8,15 @@ import { createTask, deleteTask, restoreDue, restoreTasks, skipOccurrence, snooz
 import { useToast } from "@/components/toast";
 import { useFormat } from "@/components/format-context";
 import { addDays, formatShortDate, formatTimeOfDay, startOfWeek } from "@/lib/dates";
-import { IconCheck, IconClose } from "@/components/icons";
+import { Diamond } from "@/components/diamond";
+import { IconClose } from "@/components/icons";
 import { RepeatPicker } from "@/components/repeat-picker";
 import { btn, field } from "@/components/ui";
 import { clientToday } from "@/components/when-picker";
 import type { TaskRow } from "@/lib/types";
 
-const row = "grid grid-cols-[96px_1fr] items-center gap-3 min-h-10";
-const dt = "text-[13px] text-dim";
+const row = "grid grid-cols-[96px_1fr] items-center gap-3 min-h-11 border-b border-rule";
+const dt = "text-[14px] text-dim";
 const snooze = "h-7 rounded-full bg-raised px-2.5 text-xs font-medium text-muted hover:text-ink disabled:opacity-50";
 const input = "h-9 w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 text-ink outline-none hover:border-edge focus:border-accent";
 
@@ -76,10 +77,10 @@ export function TaskDetail({
       <Link href={closeHref} scroll={false} aria-label="Close details" className="fixed inset-0 z-40 bg-black/50 min-[1280px]:hidden" />
       <aside
         aria-label="Task details"
-        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col gap-4 overflow-y-auto rounded-t-2xl border border-edge bg-panel p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-sm sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-[420px] sm:rounded-none sm:border-y-0 sm:border-r-0 min-[1280px]:sticky min-[1280px]:top-0 min-[1280px]:h-dvh min-[1280px]:w-[400px] min-[1280px]:shrink-0"
+        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col gap-4 overflow-y-auto rounded-t-[20px] border border-edge bg-panel p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-sm sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-[420px] sm:rounded-none sm:border-y-0 sm:border-r-0 min-[1280px]:sticky min-[1280px]:top-0 min-[1280px]:h-dvh min-[1280px]:w-[360px] min-[1280px]:shrink-0"
       >
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs text-dim">
+          <span className={`font-mono text-[14px] font-semibold ${task.due_date && task.due_date <= today && !done ? "text-accent" : "text-dim"}`}>
             {task.due_date ? `${formatShortDate(task.due_date, fmt)} ${task.due_date.slice(0, 4)}${task.due_time ? ` · ${formatTimeOfDay(task.due_time, fmt)}` : ""}` : "No due date"}
           </span>
           <span className="flex-1" />
@@ -96,11 +97,7 @@ export function TaskDetail({
             aria-pressed={done}
             className="mt-1.5 flex size-6 shrink-0 items-center justify-center"
           >
-            {done ? (
-              <span className="flex size-[22px] items-center justify-center rounded-full bg-accent text-accent-ink"><IconCheck size={14} strokeWidth={3} /></span>
-            ) : (
-              <span className="size-[22px] rounded-full border-[1.5px] border-ghost hover:border-accent" />
-            )}
+            <Diamond size={24} done={done} color={done ? undefined : "var(--color-dim)"} />
           </button>
           <textarea
             value={title}
@@ -109,11 +106,11 @@ export function TaskDetail({
             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), (e.target as HTMLTextAreaElement).blur())}
             aria-label="Title"
             rows={2}
-            className={`min-w-0 flex-1 resize-none rounded-md border border-transparent bg-transparent px-1 py-0.5 text-lg font-semibold outline-none hover:border-edge focus:border-accent ${done ? "text-dim line-through" : ""}`}
+            className={`min-w-0 flex-1 resize-none rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[26px] leading-[1.1] font-bold outline-none hover:border-edge focus:border-accent ${done ? "text-dim line-through" : ""}`}
           />
         </div>
 
-        <dl className="flex flex-col border-y border-rule py-2">
+        <dl className="flex flex-col">
           <div className={row}>
             <dt className={dt}>Status</dt>
             <dd>
@@ -208,18 +205,14 @@ export function TaskDetail({
 
         <section aria-label="Subtasks" className="flex flex-col gap-1">
           <div className="flex items-baseline gap-2">
-            <h3 className="font-semibold">Checklist</h3>
-            {subtasks.length > 0 && <span className="font-mono text-[11px] text-dim">{subDone}/{subtasks.length}</span>}
+            <h3 className="text-[17px] font-bold">Checklist</h3>
+            {subtasks.length > 0 && <span className="ml-auto font-mono text-[13px] font-semibold text-muted">{subDone}/{subtasks.length}</span>}
           </div>
           {subtasks.map((s) => (
             <div key={s.id} className="group flex min-h-9 items-center gap-2.5">
-              <input
-                type="checkbox"
-                checked={s.status === "done"}
-                onChange={(e) => startTransition(() => setTaskDone(s.id, e.target.checked))}
-                className="size-4 shrink-0 accent-accent"
-                aria-label={s.title}
-              />
+              <button type="button" aria-pressed={s.status === "done"} aria-label={s.title} onClick={() => startTransition(() => setTaskDone(s.id, s.status !== "done"))} className="flex size-9 shrink-0 items-center justify-center">
+                <Diamond size={22} done={s.status === "done"} color={s.status === "done" ? undefined : "var(--color-dim)"} />
+              </button>
               <span className={`flex-1 ${s.status === "done" ? "text-dim line-through" : ""}`}>{s.title}</span>
               <button
                 onClick={() =>
@@ -251,20 +244,28 @@ export function TaskDetail({
         </section>
 
         <label className="flex flex-col gap-1.5">
-          <span className="font-semibold">Notes</span>
+          <span className="text-[17px] font-bold">Notes</span>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             onBlur={() => notes !== (task.notes ?? "") && save({ notes })}
             rows={4}
             placeholder="Add notes"
-            className="rounded-lg border border-edge-2 bg-card p-3 text-ink outline-none placeholder:text-dim focus:border-accent"
+            className="rounded-xl border border-edge-2 bg-card p-3 text-ink outline-none placeholder:text-dim focus:border-accent"
           />
         </label>
 
         {error && <p className="text-xs text-warn-ink">{error}</p>}
 
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-rule pt-3 text-[11px] text-dim">
+        <button
+          onClick={() => setStatus(done ? "todo" : "done")}
+          disabled={pending}
+          className="mt-auto h-12 shrink-0 rounded-[14px] bg-accent text-[15px] font-bold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
+        >
+          {done ? "Mark not done" : "Mark done"}
+        </button>
+
+        <div className="flex items-center justify-between gap-2 border-t border-rule pt-3 text-[12px] text-dim">
           <span>
             {task.created_at && `Created ${task.created_at.slice(0, 10)}`}
             {pending && " · saving…"}

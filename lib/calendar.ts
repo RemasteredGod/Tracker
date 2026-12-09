@@ -123,7 +123,8 @@ export async function getCalendarEvents(
   toISO: ISODate,
   tz: string,
 ): Promise<{ events: CalEvent[]; status: CalendarStatus }> {
-  const url = process.env.GOOGLE_CALENDAR_ICS_URL?.trim();
+  // Google Calendar is off unless CALENDAR_ENABLED=true (off for the offline-first iteration; set it to bring the feed back).
+  const url = process.env.CALENDAR_ENABLED === "true" ? process.env.GOOGLE_CALENDAR_ICS_URL?.trim() : undefined;
   if (!url) return { events: [], status: { configured: false, syncedMinutesAgo: null, error: null } };
 
   try {

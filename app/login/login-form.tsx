@@ -30,7 +30,7 @@ export function LoginForm({ next }: { next: string }) {
   return (
     <>
       {state.error && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-[10px] border border-warn/30 bg-warn/8 px-3.5 py-3 text-[13px] text-warn-ink">
+        <div role="alert" className="flex items-start gap-2.5 rounded-xl bg-accent-soft px-3.5 py-3 text-[14px] text-warn-ink">
           <IconAlert className="mt-px shrink-0" />
           <span>
             {state.error}
@@ -42,7 +42,7 @@ export function LoginForm({ next }: { next: string }) {
       <form action={action} className="flex flex-col gap-4">
         <input type="hidden" name="next" value={next} />
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="login-id" className="text-[13px] font-medium text-muted">ID</label>
+          <label htmlFor="login-id" className="text-[14px] font-semibold text-muted">ID</label>
           <input
             id="login-id"
             name="id"
@@ -52,13 +52,13 @@ export function LoginForm({ next }: { next: string }) {
             spellCheck={false}
             required
             autoFocus
-            className="h-[42px] rounded-lg border border-ghost-3 bg-card px-3 text-ink outline-none focus:border-accent"
+            className="h-12 rounded-xl border border-edge-2 bg-card px-3.5 text-[16px] text-ink outline-none focus:border-accent"
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="login-password" className="text-[13px] font-medium text-muted">Password</label>
+          <label htmlFor="login-password" className="text-[14px] font-semibold text-muted">Password</label>
           <div
-            className={`flex h-[42px] items-center rounded-lg border bg-card pr-1 pl-3 focus-within:border-accent ${invalid ? "border-warn" : "border-ghost-3"}`}
+            className={`flex h-12 items-center rounded-xl border bg-card pr-1 pl-3.5 focus-within:border-accent ${invalid ? "border-warn" : "border-edge-2"}`}
           >
             <input
               id="login-password"
@@ -67,7 +67,7 @@ export function LoginForm({ next }: { next: string }) {
               autoComplete="current-password"
               aria-invalid={invalid || undefined}
               required
-              className="min-w-0 flex-1 bg-transparent text-ink outline-none"
+              className="min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none"
             />
             <button
               type="button"
@@ -80,13 +80,13 @@ export function LoginForm({ next }: { next: string }) {
           </div>
         </div>
         <label className="flex cursor-pointer items-center gap-2.5">
-          <input type="checkbox" name="remember" defaultChecked className="size-4 accent-accent" />
-          <span className="text-[13px]">Remember me for 30 days</span>
+          <input type="checkbox" name="remember" defaultChecked className="size-5 accent-accent" />
+          <span className="flex flex-col"><span className="text-[14px]">Remember this device</span><span className="text-[13px] text-dim">Stay signed in for 30 days</span></span>
         </label>
         <button
           type="submit"
           disabled={locked || pending}
-          className="flex h-11 items-center justify-center gap-2 rounded-[10px] bg-accent font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-edge disabled:text-muted"
+          className="flex h-[52px] items-center justify-center gap-2 rounded-[14px] bg-accent text-[16px] font-bold text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-edge disabled:text-muted"
         >
           {locked && <span className="font-mono text-[13px]">{Math.floor(lockedFor / 60)}:{String(lockedFor % 60).padStart(2, "0")}</span>}
           {pending ? "Signing in…" : "Sign in"}

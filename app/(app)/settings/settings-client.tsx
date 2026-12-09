@@ -11,7 +11,7 @@ function Segmented<T extends string>({
   const [current, setCurrent] = useOptimistic(value);
   const [, startTransition] = useTransition();
   return (
-    <div role="radiogroup" aria-label={label} className="flex w-fit flex-wrap rounded-lg border border-edge bg-panel p-1">
+    <div role="radiogroup" aria-label={label} className="flex w-fit flex-wrap rounded-xl border border-edge bg-card p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -23,7 +23,7 @@ function Segmented<T extends string>({
               await onChange(o.value);
             })
           }
-          className={`flex min-h-9 flex-col items-start justify-center rounded-md px-3.5 py-1 text-left ${current === o.value ? "bg-raised text-ink" : "text-muted hover:text-ink"}`}
+          className={`flex min-h-9 flex-col items-start justify-center rounded-lg px-3.5 py-1 text-left ${current === o.value ? "bg-active text-ink" : "text-muted hover:text-ink"}`}
         >
           <span className="font-medium">{o.label}</span>
           {o.hint && <span className="text-[11px] text-dim">{o.hint}</span>}
@@ -73,7 +73,7 @@ export function CalendarRefresh() {
     <button
       disabled={pending}
       onClick={() => startTransition(() => refreshCalendar())}
-      className="inline-flex h-9 items-center rounded-lg border border-edge bg-card px-3.5 font-medium hover:bg-raised disabled:opacity-60"
+      className="inline-flex h-11 items-center rounded-xl border border-edge-2 px-4 font-bold hover:bg-raised disabled:opacity-60"
     >
       {pending ? "Refreshing…" : "Refresh"}
     </button>
@@ -83,7 +83,7 @@ export function CalendarRefresh() {
 export function TagChip({ tag, count }: { tag: string; count: number }) {
   const [pending, startTransition] = useTransition();
   return (
-    <span className={`inline-flex h-8 items-center gap-1 rounded-md bg-raised pr-1 pl-2.5 font-mono text-xs ${pending ? "opacity-50" : ""}`}>
+    <span className={`inline-flex h-9 items-center gap-1 rounded-lg bg-raised pr-1 pl-2.5 text-[14px] ${pending ? "opacity-50" : ""}`}>
       #{tag}
       <span className="text-dim">{count}</span>
       <button

@@ -6,20 +6,19 @@ import { useToast } from "@/components/toast";
 import { describeRule } from "@/lib/recurrence";
 import { useOptimistic, useTransition } from "react";
 import { setHabitToday, setTaskDone } from "@/app/actions";
-import { IconCheck, IconRepeat, IconTarget } from "@/components/icons";
+import { Diamond } from "@/components/diamond";
+import { IconRepeat, IconTarget } from "@/components/icons";
 import type { HabitView, Priority, TaskView } from "@/lib/types";
 
 const PRIORITY_LABEL: Record<Priority, string> = { high: "High", med: "Med", low: "Low" };
 const PRIORITY_BADGE: Record<Priority, string> = {
-  high: "text-warn-ink bg-warn/12",
-  med: "text-med bg-med/10",
-  low: "text-muted bg-raised",
+  high: "text-warn",
+  med: "text-muted",
+  low: "text-dim",
 };
-const PRIORITY_RING: Record<Priority, string> = {
-  high: "border-warn",
-  med: "border-med",
-  low: "border-ghost",
-};
+/** Open diamond outline: madder for high priority or overdue, faint otherwise. */
+const openColor = (t: { priority: Priority; overdue?: boolean }) =>
+  t.priority === "high" || t.overdue ? "var(--color-accent)" : "var(--color-dim)";
 
 function useToggle(initial: boolean, commit: (next: boolean) => Promise<void>) {
   const [value, setOptimistic] = useOptimistic(initial);
@@ -40,20 +39,14 @@ function useToggle(initial: boolean, commit: (next: boolean) => Promise<void>) {
 
 export function PriorityBadge({ priority }: { priority: Priority }) {
   return (
-    <span className={`w-11 shrink-0 rounded py-0.5 text-center text-[11px] font-medium ${PRIORITY_BADGE[priority]}`}>
+    <span className={`w-11 shrink-0 text-right text-[12px] font-semibold ${PRIORITY_BADGE[priority]}`}>
       {PRIORITY_LABEL[priority]}
     </span>
   );
 }
 
-function CheckCircle({ done, size, ring }: { done: boolean; size: number; ring: string }) {
-  return done ? (
-    <span className="flex items-center justify-center rounded-full bg-accent text-accent-ink" style={{ width: size, height: size }}>
-      <IconCheck size={size - 6} strokeWidth={3} />
-    </span>
-  ) : (
-    <span className={`rounded-full border-[1.5px] ${ring} transition-colors group-hover/check:border-accent`} style={{ width: size, height: size }} />
-  );
+function CheckCircle({ done, size, color }: { done: boolean; size: number; color: string }) {
+  return <Diamond size={size} done={done} color={done ? undefined : color} />;
 }
 
 /**
@@ -95,7 +88,7 @@ export function TaskRow({
           aria-pressed={done}
           className="group/check -mx-3 flex size-11 shrink-0 items-center justify-center"
         >
-          <CheckCircle done={done} size={20} ring={PRIORITY_RING[task.priority]} />
+          <CheckCircle done={done} size={22} color={openColor(task)} />
         </button>
         {title(`min-w-0 flex-1 truncate text-sm ${titleCls}`)}
         {task.dueShort && <span className={`font-mono text-xs ${task.overdue ? "text-warn" : "text-ink"}`}>{task.dueShort}</span>}
@@ -104,7 +97,7 @@ export function TaskRow({
   }
 
   return (
-    <div className={`flex min-h-[42px] items-center gap-3 ${border} ${selected ? "-mx-2 rounded-md bg-raised px-2" : ""}`}>
+    <div className={`flex min-h-[42px] items-center gap-3 ${border} ${selected ? "-mx-3 rounded-xl bg-raised px-3" : ""}`}>
       <button
         onClick={toggle}
         disabled={pending}
@@ -112,7 +105,7 @@ export function TaskRow({
         aria-pressed={done}
         className="group/check -m-2 flex size-9 shrink-0 items-center justify-center"
       >
-        <CheckCircle done={done} size={variant === "full" ? 18 : 20} ring="border-ghost" />
+        <CheckCircle done={done} size={variant === "full" ? 20 : 22} color={openColor(task)} />
       </button>
       <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap">
         {title(`truncate ${titleCls}`)}
@@ -141,40 +134,19 @@ export function HabitTodayToggle({ habit, variant }: { habit: HabitView; variant
   const [done, toggle, pending] = useToggle(habit.todayDone, (next) => setHabitToday(habit.id, next));
   const label = `${habit.name} today, ${done ? "done" : "not done"}`;
 
+  const size = variant === "circle" ? 30 : variant === "square-lg" ? 26 : 24;
+  const body = <Diamond size={size} done={done} fill={done ? undefined : "var(--color-raised)"} color={done ? undefined : "var(--color-dim)"} />;
   if (variant === "circle") {
     return (
-      <button
-        onClick={toggle}
-        disabled={pending}
-        aria-label={label}
-        aria-pressed={done}
-        className="flex min-w-0 flex-col items-center gap-1.5"
-      >
-        {done ? (
-          <span className="flex size-12 items-center justify-center rounded-full bg-accent text-accent-ink">
-            <IconCheck size={20} strokeWidth={2.8} />
-          </span>
-        ) : (
-          <span className="size-12 rounded-full border-[1.5px] border-ghost-2 bg-card" />
-        )}
+      <button onClick={toggle} disabled={pending} aria-label={label} aria-pressed={done} className="flex min-w-0 flex-col items-center gap-1.5">
+        <span className="flex size-11 items-center justify-center">{body}</span>
         <span className="w-full truncate text-center text-[11px] text-muted">{habit.shortName}</span>
       </button>
     );
   }
-
-  const box = variant === "square-lg" ? 28 : 26;
   return (
     <button onClick={toggle} disabled={pending} aria-label={label} aria-pressed={done} className="flex h-11 w-full items-center justify-center">
-      {done ? (
-        <span
-          className="flex items-center justify-center rounded-[7px] bg-accent text-accent-ink shadow-[0_0_0_2px_var(--color-card),0_0_0_3px_var(--color-accent)]"
-          style={{ width: box, height: box }}
-        >
-          <IconCheck size={box / 2 + 1} strokeWidth={3} />
-        </span>
-      ) : (
-        <span className="rounded-[7px] border-[1.5px] border-ghost hover:border-accent" style={{ width: box, height: box }} />
-      )}
+      {body}
     </button>
   );
 }

@@ -1,9 +1,9 @@
-import { ComponentRef, useEffect, useRef, useState } from "react";
+﻿import { ComponentRef, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "../ui/Text";
 import { ApiError, login } from "../api";
-import { HIT, MIN_TAP, mono, type, useTheme } from "../theme";
-import { Icon } from "../ui/kit";
+import { HIT, useTheme, useTopBand } from "../theme";
+import { Diamond, Icon } from "../ui/kit";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -47,69 +47,80 @@ export function Login({ onDone }: { onDone: () => void }) {
   }
 
   const locked = wait > 0;
-  const field = (on: boolean, bad = false) => ({
-    borderWidth: 1, borderColor: bad ? t.warn : on ? t.accent : t.line, backgroundColor: t.card, color: t.text,
-    borderRadius: 14, paddingHorizontal: 14, minHeight: 52, fontSize: type.body,
-  }) as const;
-  const label = { color: t.sub, fontSize: type.small, marginBottom: 8, marginTop: 16 } as const;
+  const field = (border: string, w = 1) => ({ flexDirection: "row", alignItems: "center", height: 50, backgroundColor: t.card, borderWidth: w, borderColor: border, borderRadius: 12 }) as const;
+  const input = { flex: 1, minWidth: 0, height: 50, paddingHorizontal: 14, color: t.text, fontSize: 16 } as const;
+  const label = { color: t.sub, fontSize: 14, fontWeight: "600", marginBottom: 6 } as const;
+  useTopBand(t.accent);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior="padding">
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 24 }} keyboardShouldPersistTaps="handled">
-        <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: t.accent, alignItems: "center", justifyContent: "center", marginBottom: 28 }}>
-          <Icon name="check" color={t.onAccent} size={24} />
-        </View>
-        <Text accessibilityRole="header" style={{ fontSize: type.title, fontWeight: "700", color: t.text, letterSpacing: -0.3 }}>Sign in to Reachify</Text>
-        <Text style={{ color: t.sub, fontSize: type.body, marginTop: 8 }}>Your tasks, calendar and goals on every device.</Text>
-
-        {error ? (
-          <View accessibilityRole="alert" style={{ flexDirection: "row", borderWidth: 1, borderColor: t.warn + "55", backgroundColor: t.warnSoft, borderRadius: 14, padding: 14, marginTop: 28 }}>
-            <View style={{ marginRight: 12, marginTop: 2 }}><Icon name={locked ? "alert" : "circlealert"} color={t.warn} size={20} /></View>
-            <Text style={{ color: t.warn, fontSize: type.body, flex: 1 }}>{locked ? `${error.replace(/\.$/, "")}. Try again in a few seconds.` : error}</Text>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <View style={{ height: 300, backgroundColor: t.accent, paddingHorizontal: 24, paddingBottom: 28, justifyContent: "flex-end", gap: 14 }}>
+          <Diamond size={48} fill={t.onTurmeric} />
+          <View style={{ gap: 4 }}>
+            <Text accessibilityRole="header" style={{ fontSize: 40, fontWeight: "700", letterSpacing: -0.4, lineHeight: 41, color: t.onAccent }}>Tracker</Text>
+            <Text style={{ fontSize: 16, fontWeight: "500", color: t.onMadderMuted }}>Your day in one place: tasks, calendar, habits and goals.</Text>
           </View>
-        ) : null}
+        </View>
 
-        <Text style={label}>ID</Text>
-        <TextInput style={field(focus === "id")} autoCapitalize="none" autoCorrect={false} maxLength={256} value={id} onChangeText={setId}
-          onFocus={() => setFocus("id")} onBlur={() => setFocus(null)} returnKeyType="next" onSubmitEditing={() => pw.current?.focus()}
-          accessibilityLabel="ID" selectionColor={t.accent} />
+        <View style={{ paddingTop: 28, paddingHorizontal: 24, gap: 16 }}>
+          {error ? (
+            <View accessibilityRole="alert" style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, padding: 12, borderRadius: 12, backgroundColor: "#E5603F1F", borderWidth: 1, borderColor: "#E5603F73" }}>
+              <Icon name={locked ? "alert" : "circlealert"} color={t.madderLight} size={18} />
+              <Text style={{ flex: 1, color: t.madderLight, fontSize: 14 }}>{locked || /match|wrong|invalid/i.test(error) ? "That ID and password don\u2019t match. Each wrong try adds a short wait." : error}</Text>
+            </View>
+          ) : null}
 
-        <Text style={label}>Password</Text>
-        <View>
-          <TextInput ref={pw} style={{ ...field(focus === "pw", !!error), paddingRight: 64 }} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false} maxLength={256}
-            value={password} onChangeText={setPassword} onFocus={() => setFocus("pw")} onBlur={() => setFocus(null)}
-            returnKeyType="go" onSubmitEditing={submit} accessibilityLabel="Password" selectionColor={t.accent} />
-          <Pressable hitSlop={HIT} onPress={() => setShow((s) => !s)} accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"}
-            style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 64, alignItems: "center", justifyContent: "center" }}>
-            <Icon name={show ? "eyeoff" : "eye"} color={t.sub} size={22} />
+          <View>
+            <Text style={label}>ID</Text>
+            <View style={field(focus === "id" ? t.accent : t.ruleStrong)}>
+              <TextInput style={input} autoCapitalize="none" autoCorrect={false} maxLength={256} value={id} onChangeText={setId}
+                onFocus={() => setFocus("id")} onBlur={() => setFocus(null)} returnKeyType="next" onSubmitEditing={() => pw.current?.focus()}
+                accessibilityLabel="ID" selectionColor={t.accent} />
+            </View>
+          </View>
+
+          <View>
+            <Text style={label}>Password</Text>
+            <View style={field(focus === "pw" ? t.turmeric : error ? t.accent : t.ruleStrong, focus === "pw" || error ? 1.5 : 1)}>
+              <TextInput ref={pw} style={input} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false} maxLength={256}
+                value={password} onChangeText={setPassword} onFocus={() => setFocus("pw")} onBlur={() => setFocus(null)}
+                returnKeyType="go" onSubmitEditing={submit} accessibilityLabel="Password" selectionColor={t.accent} />
+              <Pressable hitSlop={HIT} onPress={() => setShow((s) => !s)} accessibilityRole="button" accessibilityLabel={show ? "Hide password" : "Show password"}
+                style={{ width: 44, height: 42, marginRight: 4, borderRadius: 9, alignItems: "center", justifyContent: "center" }}>
+                <Icon name={show ? "eyeoff" : "eye"} color={t.faint} size={19} />
+              </Pressable>
+            </View>
+          </View>
+
+          <Pressable onPress={() => setRemember((r) => !r)} accessibilityRole="checkbox" accessibilityState={{ checked: remember }} accessibilityLabel="Remember this device"
+            style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 }}>
+            <View style={{ width: 20, height: 20, borderRadius: 4, backgroundColor: remember ? t.accent : "transparent", borderWidth: remember ? 0 : 1.5, borderColor: t.faint, alignItems: "center", justifyContent: "center" }}>
+              {remember ? <Icon name="check" color={t.onAccent} size={14} /> : null}
+            </View>
+            <View>
+              <Text style={{ color: t.text, fontSize: 15, fontWeight: "500" }}>Remember this device</Text>
+              <Text style={{ color: t.faint, fontSize: 13 }}>Stay signed in for 30 days</Text>
+            </View>
+          </Pressable>
+
+          <Pressable onPress={submit} disabled={busy || locked} accessibilityRole="button" accessibilityLabel={locked ? `Sign in, wait ${clock(wait)}` : "Sign in"}
+            accessibilityState={{ disabled: busy || locked }}
+            style={{ height: 54, borderRadius: 14, overflow: "hidden", backgroundColor: locked ? t.card : t.accent, borderWidth: locked ? 1 : 0, borderColor: t.ring, alignItems: "center", justifyContent: "center", flexDirection: "row", opacity: busy ? 0.7 : 1 }}>
+            {locked ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * (waitTotal - wait)) / Math.max(1, waitTotal)}%`, backgroundColor: "#E5603F2E" }} /> : null}
+            {locked ? <Text style={{ color: t.text, fontSize: 17, marginRight: 10 }}>{clock(wait)}</Text> : null}
+            <Text style={{ color: locked ? t.sub : t.onAccent, fontWeight: "700", fontSize: 17 }}>{busy ? "Signing in..." : "Sign in"}</Text>
           </Pressable>
         </View>
-        {error ? <Text style={{ color: t.sub, fontSize: type.small, marginTop: 8 }}>Each wrong try adds a short wait.</Text> : null}
 
-        <Pressable hitSlop={HIT} onPress={() => setRemember((r) => !r)} accessibilityRole="checkbox" accessibilityState={{ checked: remember }} accessibilityLabel="Remember me"
-          style={{ flexDirection: "row", alignItems: "center", minHeight: MIN_TAP, marginTop: 20 }}>
-          <View style={{ width: 20, height: 20, borderRadius: 5, backgroundColor: remember ? t.accent : "transparent", borderWidth: remember ? 0 : 1.5, borderColor: t.faint, alignItems: "center", justifyContent: "center" }}>
-            {remember ? <Icon name="check" color={t.onAccent} size={14} /> : null}
+        <View style={{ flex: 1, minHeight: 60, justifyContent: "flex-end", alignItems: "center", paddingBottom: 30 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Icon name="lock" color={t.faint} size={13} />
+            <Text style={{ color: t.faint, fontSize: 13 }}>Private, single-user app</Text>
           </View>
-          <View style={{ marginLeft: 14, flex: 1 }}>
-            <Text style={{ color: t.text, fontSize: type.body }}>Remember me</Text>
-            <Text style={{ color: t.sub, fontSize: type.small }}>Stay signed in on this device for 30 days</Text>
-          </View>
-        </Pressable>
-
-        <Pressable onPress={submit} disabled={busy || locked} accessibilityRole="button" accessibilityLabel={locked ? `Sign in, wait ${clock(wait)}` : "Sign in"}
-          accessibilityState={{ disabled: busy || locked }}
-          style={{ marginTop: 20, minHeight: 50, borderRadius: 14, overflow: "hidden", backgroundColor: locked ? t.line : t.accent, alignItems: "center", justifyContent: "center", flexDirection: "row", opacity: busy ? 0.7 : 1 }}>
-          {locked ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * (waitTotal - wait)) / Math.max(1, waitTotal)}%`, backgroundColor: t.warnSoft, opacity: 1 }} /> : null}
-          {locked ? <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.body, marginRight: 8 }}>{clock(wait)}</Text> : null}
-          <Text style={{ color: locked ? t.sub : t.onAccent, fontWeight: "700", fontSize: type.body }}>{busy ? "Signing in..." : "Sign in"}</Text>
-        </Pressable>
-
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: 64 }}>
-          <Icon name="lock" color={t.faint} size={14} />
-          <Text style={{ color: t.faint, fontSize: type.small, marginLeft: 8 }}>Private, single-user app</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
+

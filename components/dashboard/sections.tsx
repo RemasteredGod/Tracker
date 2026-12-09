@@ -42,7 +42,7 @@ function Dot() {
 
 function GroupLabel({ children, tone = "dim", first = false }: { children: React.ReactNode; tone?: "warn" | "dim"; first?: boolean }) {
   return (
-    <div className={`text-[11px] font-semibold tracking-[0.06em] uppercase ${tone === "warn" ? "text-warn" : "text-dim"} ${first ? "pt-1 pb-0.5" : "pt-3.5 pb-0.5"}`}>
+    <div className={`text-[11px] font-semibold ${tone === "warn" ? "text-warn" : "text-dim"} ${first ? "pt-1 pb-0.5" : "pt-3.5 pb-0.5"}`}>
       {children}
     </div>
   );
@@ -510,7 +510,7 @@ export function NextUpCard({ data }: D) {
   return (
     <Link href="/calendar" className="flex flex-col gap-2.5 rounded-xl border border-edge bg-card px-4 py-3.5">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold tracking-[0.06em] text-dim uppercase">Next up</span>
+        <span className="text-[13px] font-semibold text-dim">Next up</span>
         {next && <span className={`font-mono text-[11px] ${next.kind === "event" ? "text-gcal" : "text-accent"}`}>{next.startMin <= data.nowMin ? "now" : `in ${formatDuration(next.startMin - data.nowMin)}`}</span>}
       </div>
       {next ? (

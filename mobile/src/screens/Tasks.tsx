@@ -1,17 +1,17 @@
-import { ComponentRef, useEffect, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+﻿import { ComponentRef, useEffect, useRef, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from "react-native";
 import { Text, TextInput } from "../ui/Text";
 import { listTags, parseTask, queryTasks, quickAdd, setDone, type ParsedTaskPreview, type TaskRow } from "../api";
 import { useAct, useLoad } from "../hooks";
 import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 import { Chips, FormModal } from "../ui/Form";
-import { Icon, Loading, toast, ErrorBanner, Segmented } from "../ui/kit";
+import { Diamond, Icon, Loading, toast, ErrorBanner, Segmented } from "../ui/kit";
 import { dayLabel, SwipeTask } from "../ui/SwipeTask";
 import { TaskEditor } from "../ui/TaskEditor";
 
 type Tab = "today" | "upcoming" | "list" | "board";
 const TABS: { key: Tab; label: string }[] = [
-  { key: "today", label: "Today" }, { key: "upcoming", label: "Upcoming" }, { key: "list", label: "List" }, { key: "board", label: "Board" },
+  { key: "today", label: "Today" }, { key: "upcoming", label: "Upcoming" }, { key: "list", label: "All" }, { key: "board", label: "Board" },
 ];
 interface TabData { tab: Tab; overdue: TaskRow[]; main: TaskRow[]; done: TaskRow[]; next: TaskRow | null; today: string | null }
 
@@ -39,15 +39,15 @@ const localISO = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 
 function Label({ text, count, color }: { text: string; count?: string; color: string }) {
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 18, marginBottom: 4 }}>
-      <Text style={{ color, fontSize: type.small, fontWeight: "700", letterSpacing: 1 }}>{text}</Text>
-      {count ? <Text style={{ color, fontFamily: mono, fontSize: type.small }}>{count}</Text> : null}
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginTop: 12, paddingVertical: 4 }}>
+      <Text accessibilityRole="header" style={{ color, fontSize: 15, fontWeight: "600" }}>{text}</Text>
+      {count ? <Text style={{ color, fontSize: 12, fontWeight: "600" }}>{count}</Text> : null}
     </View>
   );
 }
-
 export default function Tasks() {
   const t = useTheme();
+  const winW = useWindowDimensions().width;
   const act = useAct();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [tab, setTab] = useState<Tab>("today");
@@ -98,9 +98,9 @@ export default function Tasks() {
   );
 
   const todayIso = data?.today ?? localISO();
-  const chip = (label: string, key: string, color = t.sub, bg = t.raised) => (
-    <View key={key} style={{ backgroundColor: bg, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, marginRight: 8 }}>
-      <Text style={{ color, fontFamily: mono, fontSize: type.small }}>{label}</Text>
+  const chip = (label: string, key: string, color = t.text, bg = t.raised) => (
+    <View key={key} style={{ backgroundColor: bg, borderRadius: 6, paddingHorizontal: 8, height: 24, justifyContent: "center", marginRight: 6 }}>
+      <Text style={{ color, fontSize: 12, fontWeight: "600" }}>{label}</Text>
     </View>
   );
   const previewDate = parsed?.due_date ? `${dayLabel(parsed.due_date)}${parsed.due_time ? ` \u00b7 ${parsed.due_time}` : ""}` : null;
@@ -118,13 +118,13 @@ export default function Tasks() {
     body = (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 16, marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
         {cols.map((c) => (
-          <View key={c.title} style={{ width: 280, marginRight: 12 }}>
+          <View key={c.title} style={{ width: Math.min(280, winW - 124), marginRight: 12 }}>
             <Text style={{ color: t.faint, fontFamily: mono, fontSize: 11, fontWeight: "500", letterSpacing: 0.8, marginBottom: 8 }}>{c.title.toUpperCase()}  {c.rows.length}</Text>
             {c.rows.map((r) => {
               const meta = [r.due_date ? dayLabel(r.due_date) : null, ...(r.tags ?? []).map((x) => `#${x}`)].filter(Boolean);
               return (
                 <Pressable key={r.id} onPress={() => setEditing(r)} accessibilityRole="button" accessibilityLabel={`Edit ${r.title}`}
-                  style={{ alignSelf: "stretch", backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 14, padding: 14, marginBottom: 8 }}>
+                  style={{ alignSelf: "stretch", backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 12, padding: 14, marginBottom: 8 }}>
                   <Text numberOfLines={3} style={{ color: r.status === "done" ? t.faint : t.text, fontSize: 16, fontWeight: "500", textDecorationLine: r.status === "done" ? "line-through" : "none" }}>{r.title}</Text>
                   {meta.length ? (
                     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
@@ -142,20 +142,18 @@ export default function Tasks() {
     const clear = !overdue.length && !main.length;
     body = (
       <>
-        {overdue.length ? (<><Label text="OVERDUE" count={String(overdue.length)} color={t.warn} />{overdue.map((r) => row(r, { overdue: true, showDate: true }))}</>) : null}
+        {overdue.length ? (<><Label text="Overdue" count={String(overdue.length)} color={t.accent} />{overdue.map((r) => row(r, { overdue: true, showDate: true }))}</>) : null}
         {main.length || overdue.length ? (
           <>
-            <Label text={`TODAY \u00b7 ${dayLabel(todayIso).toUpperCase()}`} count={`${(data.done ?? []).length}/${(data.done ?? []).length + (data.main ?? []).length}`} color={t.sub} />
+            <Label text="Today" count={`${(data.done ?? []).length} of ${(data.done ?? []).length + (data.main ?? []).length} done`} color={t.faint} />
             {main.map((r) => row(r))}
             {done.map((r) => row(r))}
           </>
         ) : null}
         {clear && !q ? (
           <View style={{ alignItems: "center", paddingTop: 72, paddingBottom: 40 }}>
-            <View style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: t.accent, alignItems: "center", justifyContent: "center" }}>
-              <Icon name="check" color={t.accent} size={36} />
-            </View>
-            <Text accessibilityRole="header" style={{ color: t.text, fontSize: 24, fontWeight: "700", marginTop: 22 }}>All clear for today</Text>
+            <View style={{ flexDirection: "row" }}>{[0, 1, 2, 3, 4].map((i) => <View key={i} style={{ marginHorizontal: -3 }}><Diamond size={34} fill={t.turmeric} /></View>)}</View>
+            <Text accessibilityRole="header" style={{ color: t.text, fontSize: 20, fontWeight: "700", marginTop: 22 }}>All clear for today</Text>
             <Text style={{ color: t.sub, fontSize: type.body, textAlign: "center", marginTop: 10, lineHeight: 24 }}>
               {done.length ? `You finished ${done.length} task${done.length === 1 ? "" : "s"}. ` : ""}
               {data.next ? <>Next up is <Text style={{ color: t.text }}>{data.next.title}</Text>{data.next.due_date ? `, ${dayLabel(data.next.due_date).split(" ")[0]}` : ""}{data.next.due_time ? <Text style={{ fontFamily: mono }}> at {data.next.due_time.slice(0, 5)}</Text> : null}.</> : "Nothing is planned yet."}
@@ -169,10 +167,10 @@ export default function Tasks() {
               </Pressable>
             </View>
             {done.length ? (
-              <View style={{ alignSelf: "stretch", marginTop: 56, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, borderRadius: 14, overflow: "hidden" }}>
+              <View style={{ alignSelf: "stretch", marginTop: 56, backgroundColor: t.card, borderRadius: 10, overflow: "hidden" }}>
                 <Pressable hitSlop={HIT} onPress={() => setDoneOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: doneOpen }} accessibilityLabel={`Done today, ${done.length}`}
                   style={{ flexDirection: "row", alignItems: "center", minHeight: 56, paddingHorizontal: 14 }}>
-                  <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.line, alignItems: "center", justifyContent: "center" }}><Icon name="check" color={t.sub} size={14} /></View>
+                  <Diamond size={14} fill={t.turmeric} />
                   <Text style={{ color: t.text, fontSize: type.body, marginLeft: 12, flex: 1 }}>Done today</Text>
                   <Text style={{ color: t.sub, fontFamily: mono, marginRight: 12 }}>{done.length}</Text>
                   <Text style={{ color: t.sub, fontSize: 16 }}>{doneOpen ? "\u2303" : "\u2304"}</Text>
@@ -188,7 +186,7 @@ export default function Tasks() {
     const days = [...new Set(main.map((r) => r.due_date ?? ""))];
     body = main.length ? days.map((d) => (
       <View key={d || "none"}>
-        <Label text={d ? dayLabel(d).toUpperCase() : "NO DATE"} count={String(main.filter((r) => (r.due_date ?? "") === d).length)} color={t.sub} />
+        <Label text={d ? dayLabel(d) : "No date"} count={String(main.filter((r) => (r.due_date ?? "") === d).length)} color={t.faint} />
         {main.filter((r) => (r.due_date ?? "") === d).map((r) => row(r))}
       </View>
     )) : <Text style={{ color: t.sub, textAlign: "center", marginTop: 48, fontSize: type.body }}>Nothing upcoming.</Text>;
@@ -204,10 +202,13 @@ export default function Tasks() {
   );
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: LIST_BOTTOM }} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pull} colors={[t.accent]} tintColor={t.accent} progressBackgroundColor={t.card} />}>
       <View style={{ flexDirection: "row", alignItems: "center", minHeight: 56 }}>
-        <Text accessibilityRole="header" style={{ flex: 1, color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3 }}>Tasks</Text>
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" style={{ color: t.text, fontSize: 30, fontWeight: "700", letterSpacing: -0.3, lineHeight: 32 }}>Tasks</Text>
+          <Text style={{ color: t.sub, fontSize: 13, marginTop: 2 }}>{!data || data.tab !== "today" ? "Open tasks" : (data.main.length + data.overdue.length) ? `${data.main.length + data.overdue.length} open${data.overdue.length ? ` \u00b7 ${data.overdue.length} overdue` : ""}` : "Nothing open today"}</Text>
+        </View>
         {iconBtn("search", "Search tasks", search !== null, () => setSearch((s) => (s === null ? "" : null)))}
         {iconBtn("filter", "Filter by tag", !!tag, () => setFilter({ draft: tag ?? "" }))}
       </View>
@@ -222,24 +223,29 @@ export default function Tasks() {
         </Pressable>
       ) : null}
 
-      <View style={{ borderWidth: 1, borderColor: boxOpen ? t.accent : t.line, backgroundColor: t.card, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 0, paddingBottom: boxOpen && parsed ? 12 : 0, marginTop: 4 }}>
+      <View style={{ borderWidth: boxOpen ? 1.5 : 1, borderColor: boxOpen ? t.accent : t.ruleStrong, backgroundColor: t.card, borderRadius: 12, paddingLeft: 14, paddingRight: 10, paddingVertical: 6, paddingBottom: boxOpen && parsed ? 10 : 6, marginTop: 4 }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <Text style={{ color: boxOpen ? t.accent : t.sub, fontSize: 26, marginRight: 14 }}>+</Text>
+          <Icon name="plus" color={boxOpen ? t.accent : t.sub} size={18} />
           <TextInput ref={input} value={text} onChangeText={setText} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onSubmitEditing={add} returnKeyType="done" maxLength={300}
-            accessibilityLabel="New task" placeholder={focus ? "Add a task \u2014 \u201CCall home sun 6pm\u201D" : "Add a task"} placeholderTextColor={t.faint} selectionColor={t.accent}
-            style={{ flex: 1, height: 48, paddingVertical: 12, color: t.text, fontSize: 16 }} />
+            accessibilityLabel="New task" placeholder={"Capture a task: \u201CCall home sun 6pm\u201D"} placeholderTextColor={t.faint} selectionColor={t.accent}
+            style={{ flex: 1, height: 36, marginLeft: 8, paddingVertical: 0, color: t.text, fontSize: 15, fontWeight: "500" }} />
+          {text.trim() ? (
+            <Pressable onPress={add} disabled={adding} accessibilityRole="button" accessibilityLabel="Add task" style={{ height: 36, paddingHorizontal: 14, borderRadius: 9, backgroundColor: t.accent, justifyContent: "center" }}>
+              <Text style={{ color: t.onAccent, fontSize: 14, fontWeight: "600" }}>Add</Text>
+            </Pressable>
+          ) : null}
         </View>
         {text.trim() && parsed ? (
-          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", rowGap: 8 }}>
-            {previewDate ? chip(previewDate, "d", t.info, t.infoSoft) : null}
+          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", rowGap: 6, marginTop: 6 }}>
+            {previewDate ? chip(previewDate, "d") : null}
             {parsed.tags.map((x) => chip(`#${x}`, `t${x}`))}
             {parsed.repeat ? chip(`\u21BB ${parsed.repeat}`, "r") : null}
-            <Pressable onPress={add} disabled={adding} accessibilityRole="button" accessibilityLabel="Add task" hitSlop={8}><Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small }}>Return to add</Text></Pressable>
+            
           </View>
         ) : null}
       </View>
 
-      <Segmented items={TABS} value={tab} onChange={setTab} style={{ marginTop: 14 }} />
+      <Segmented items={TABS} value={tab} onChange={setTab} style={{ marginTop: 10 }} />
 
       {error ? (
         <ErrorBanner title="Couldn't load tasks" text={error} onRetry={reload} />
@@ -257,3 +263,5 @@ export default function Tasks() {
     </ScrollView>
   );
 }
+
+
