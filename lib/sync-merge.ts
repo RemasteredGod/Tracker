@@ -9,13 +9,13 @@ export type SyncTable = "tasks" | "habits" | "habit_logs" | "goals" | "goal_mile
 /** Fields the phone may write, per table. `append` tables never conflict: rows are inserted or removed, never edited. */
 export const SYNC_TABLES: Record<SyncTable, { fields: readonly string[]; append: boolean }> = {
   tasks: {
-    fields: ["title", "notes", "due_date", "due_time", "priority", "status", "tags", "goal_id", "parent_id", "recurrence", "sort_order", "reminder_offset", "completed_at"],
+    fields: ["title", "notes", "due_date", "due_time", "priority", "status", "tags", "goal_id", "parent_id", "recurrence", "sort_order", "reminder_offset"],
     append: false,
   },
   habits: { fields: ["name", "short_name", "icon", "color", "days", "target_per_week", "archived", "sort_order"], append: false },
   habit_logs: { fields: ["habit_id", "date"], append: true },
   goals: {
-    fields: ["title", "description", "category", "type", "target_value", "current_value", "unit", "timeframe", "target_date", "status", "started_at", "completed_at", "reflection"],
+    fields: ["title", "description", "category", "type", "target_value", "current_value", "unit", "timeframe", "target_date", "status", "started_at", "reflection"],
     append: false,
   },
   goal_milestones: { fields: ["goal_id", "title", "done", "sort_order", "done_at"], append: false },

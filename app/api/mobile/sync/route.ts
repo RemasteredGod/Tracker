@@ -113,8 +113,8 @@ async function getRow(table: SyncTable, id: string): Promise<Row | null> {
 /** Column values for a write. Tasks go through the same validation as every other task write. */
 function cleanValues(table: SyncTable, fields: Record<string, unknown>, currentDue?: string | null): Record<string, unknown> {
   if (table !== "tasks") return fields;
-  const { parent_id, status, completed_at, ...rest } = fields; // status is applied by setTaskDoneRow so repeating tasks spawn their next copy
-  void status; void completed_at;
+  const { parent_id, status, ...rest } = fields; // status is applied by setTaskDoneRow so repeating tasks spawn their next copy
+  void status;
   const out = cleanTaskPatch(rest as TaskPatch, currentDue);
   if (parent_id !== undefined) out.parent_id = typeof parent_id === "string" && UUID.test(parent_id) ? parent_id : null;
   return out;
@@ -169,6 +169,8 @@ async function mergeAndWrite(op: Op, existing: Row): Promise<OpResult> {
   const { table } = op;
   const { apply, dropped } = mergeUpdate({ server: existing, fields: op.fields, baseFields: op.base_fields, baseUpdatedAt: op.base_updated_at });
   const values = cleanValues(table, apply, existing.due_date as string | null | undefined);
+  // Same stamp the goal routes use: completed_at follows the status flip (the phone never sends it).
+  if (table === "goals" && "status" in apply && apply.status !== existing.status) values.completed_at = apply.status === "completed" ? new Date().toISOString() : null;
   if (Object.keys(values).length) must(await db().from(table).update(values).eq("id", existing.id));
   if (table === "tasks" && "status" in apply) {
     const done = apply.status === "done";
