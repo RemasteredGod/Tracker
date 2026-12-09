@@ -1,4 +1,4 @@
-﻿import { File, Paths } from "expo-file-system";
+import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { ReactNode, useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, View } from "react-native";
@@ -122,7 +122,7 @@ export function Settings() {
           <View style={{ flex: 1, paddingRight: 12 }}>
             <Text style={{ color: t.text, fontSize: 15, fontWeight: "500" }}>Sync</Text>
             <Text style={{ color: t.sub, fontSize: type.small, marginTop: 4 }}>
-              {!sync.online ? "Offline" : sync.syncing ? "Syncing..." : sync.error ?? (sync.lastSyncAt ? `Synced ${new Date(sync.lastSyncAt).toTimeString().slice(0, 5)}` : "Not synced yet")}
+              {!sync.online ? "Offline" : sync.syncing ? "Syncing..." : sync.limited ? "Limited sync" : sync.error ?? (sync.lastSyncAt ? `Synced ${new Date(sync.lastSyncAt).toTimeString().slice(0, 5)}` : "Not synced yet")}
               {sync.pending ? ` \u00b7 ${sync.pending} waiting` : ""}
             </Text>
           </View>
