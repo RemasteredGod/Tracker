@@ -140,7 +140,7 @@ function layoutLanes(items: Item[]): (Item & { lane: number; lanes: number })[] 
 
 function Swatch({ kind, ghost }: { kind: Item["kind"]; ghost?: boolean }) {
   if (ghost) return <span className="size-[7px] shrink-0 rounded-[2px] border border-accent/70" />;
-  return <span className={`size-[7px] shrink-0 rounded-[2px] ${kind === "event" ? "bg-gcal" : kind === "booking" ? "bg-med" : "bg-accent"}`} />;
+  return <span className={`size-[7px] shrink-0 rounded-[2px] ${kind === "event" ? "bg-gcal" : kind === "booking" ? "bg-accent" : "bg-accent"}`} />;
 }
 
 function ItemTitle({ item, className = "" }: { item: Item; className?: string }) {
@@ -231,7 +231,7 @@ function TimeGrid({ days, items, today, nowMin, addHref }: { days: ISODate[]; it
                 const height = Math.max(22, y(i.end) - top - 2);
                 const style = { top: top + 1, height, left: `calc(${(i.lane / i.lanes) * 100}% + 3px)`, width: `calc(${100 / i.lanes}% - 6px)` };
                 const cls = `absolute overflow-hidden rounded-md px-2 py-1 text-xs ${
-                  i.kind === "event" ? "bg-gcal/18 text-ink" : i.kind === "booking" ? "bg-med/15 text-ink" : i.ghost ? "border border-dashed border-accent/40 bg-card/60 text-muted" : "border border-accent/45 bg-card"
+                  i.kind === "event" ? "bg-gcal/18 text-ink" : i.kind === "booking" ? "bg-accent/25 text-ink" : i.ghost ? "border border-dashed border-accent/40 bg-card/60 text-muted" : "border border-accent/45 bg-card"
                 } ${i.done || (d < today || (d === today && i.end <= nowMin)) ? "opacity-60" : ""}`;
                 const body = (
                   <>
@@ -295,7 +295,7 @@ function MonthGrid({ anchor, items, today, addHref }: { anchor: ISODate; items: 
               {/* Phone: dots only */}
               <div className="pointer-events-none relative flex flex-wrap gap-0.5 px-1 sm:hidden">
                 {list.slice(0, 4).map((i) => (
-                  <span key={i.key} className={`size-1.5 rounded-full ${i.kind === "event" ? "bg-gcal" : i.kind === "booking" ? "bg-med" : "bg-accent"}`} />
+                  <span key={i.key} className={`size-1.5 rounded-full ${i.kind === "event" ? "bg-gcal" : i.kind === "booking" ? "bg-accent" : "bg-accent"}`} />
                 ))}
               </div>
               <div className="pointer-events-none relative hidden flex-col gap-0.5 text-[11px] sm:flex">
