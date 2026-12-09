@@ -1,5 +1,6 @@
 import { PhoneDashboard, TabletDashboard, VerticalDashboard, WideDashboard } from "@/components/dashboard/layouts";
 import { initFormat } from "@/lib/format";
+import { TodaySpotlight } from "@/components/onboarding";
 import { SetupNotice } from "@/components/setup-notice";
 import { requireSession } from "@/lib/auth";
 import { loadDashboard } from "@/lib/dashboard";
@@ -23,6 +24,7 @@ export default async function DashboardPage() {
       <div className="lay-tablet"><TabletDashboard data={data} /></div>
       <div className="lay-wide"><WideDashboard data={data} /></div>
       <div className="lay-vertical"><VerticalDashboard data={data} /></div>
+      <TodaySpotlight />
     </>
   );
 }

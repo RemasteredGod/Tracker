@@ -194,7 +194,7 @@ export function HabitRows({ data }: D) {
 export function HabitToday({ data }: D) {
   const habits = data.habits.filter((h) => h.scheduledToday);
   return (
-    <section aria-label="Habit check-in" className="flex flex-col gap-1">
+    <section aria-label="Habit check-in" data-spotlight="habits" className="flex flex-col gap-1">
       <SectionHead title="Habits" meta={`${data.habitsDoneToday} of ${data.habitsScheduledToday} today`} href="/tracker" />
       {habits.length ? (
         <div className="grid grid-cols-5 gap-x-1.5 gap-y-2">

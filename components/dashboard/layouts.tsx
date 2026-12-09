@@ -11,7 +11,7 @@ type D = { data: DashboardData };
 function SideColumn({ data }: D) {
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Habits" className="flex flex-col">
+      <section aria-label="Habits" data-spotlight="habits" className="flex flex-col">
         <SectionHead title="Habits" meta={`${data.habitsDoneToday} of ${data.habitsScheduledToday} today`} href="/tracker" />
         <HabitRows data={data} />
       </section>
@@ -77,7 +77,7 @@ export function VerticalDashboard({ data }: D) {
         </section>
         <TaskSections data={data} variant="full" withTomorrow />
         <div className="grid grid-cols-2 gap-10">
-          <section aria-label="Habits" className="flex flex-col">
+          <section aria-label="Habits" data-spotlight="habits" className="flex flex-col">
             <SectionHead title="Habits" meta={`${data.habitsDoneToday} of ${data.habitsScheduledToday} today`} href="/tracker" />
             <HabitRows data={data} />
           </section>
