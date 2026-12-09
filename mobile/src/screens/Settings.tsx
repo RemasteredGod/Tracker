@@ -1,17 +1,16 @@
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, View } from "react-native";
 import { Text } from "../ui/Text";
-import { API_URL, AuthError, clearSession, fetchExport, getCalendar, listGoals, listTags, refreshCalendar } from "../api";
-import { useAct, useLoad } from "../hooks";
+import { API_URL, AuthError, clearSession, fetchExport, listGoals, listTags } from "../api";
+import { syncNow, useSyncStatus } from "../local/sync";
+import { useLoad } from "../hooks";
 import { wipeExportFiles } from "../exports";
 import { usePrefs, type Prefs } from "../prefs";
 import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useAuth, useTheme } from "../theme";
-import { toast } from "../ui/kit";
 
 const CSV_TABLES = ["tasks", "goals", "goal_milestones", "goal_updates", "habits", "habit_logs", "journal_entries", "weekly_reviews"];
-const localISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 function Label({ text }: { text: string }) {
   const t = useTheme();
@@ -39,40 +38,22 @@ export function Settings() {
   const t = useTheme();
   const { signOut } = useAuth();
   const { prefs, setPref } = usePrefs();
-  const act = useAct();
-  const cal = useLoad(() => getCalendar(localISO(), localISO()));
+  const sync = useSyncStatus();
   const tags = useLoad(listTags);
   const goals = useLoad(listGoals);
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
   const [csvPick, setCsvPick] = useState(false);
   const [lists, setLists] = useState(false);
 
-  // The calendar check gives up after 8 s: "Could not check" and a Retry button, not "Checking..." forever.
-  const [calSlow, setCalSlow] = useState(false);
-  useEffect(() => {
-    if (!cal.loading) { setCalSlow(false); return; }
-    const id = setTimeout(() => setCalSlow(true), 8000);
-    return () => clearTimeout(id);
-  }, [cal.loading]);
-  const status = cal.data?.calendar;
-  const calFailed = !status && (!!cal.error || calSlow);
   const categories = [...new Map((goals.data ?? []).map((g) => [g.category, 0])).keys()].map((c) => ({ c, n: (goals.data ?? []).filter((g) => g.category === c).length }));
   const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "device time"; } catch { return "device time"; } })();
 
   function confirmSignOut() {
-    Alert.alert("Log out of this device?", "You will need your ID and password to sign in again.", [
+    Alert.alert("Log out of this device?", sync.pending ? `${sync.pending} change${sync.pending === 1 ? " is" : "s are"} not sent to the server yet and will be lost. You will need your ID and password to sign in again.` : "Data on this phone is removed. You will need your ID and password to sign in again.", [
       { text: "Cancel", style: "cancel" },
       { text: "Log out", style: "destructive", onPress: async () => { await clearSession(); signOut(); } },
     ]);
-  }
-  async function syncNow() {
-    setRefreshing(true);
-    const e = await act(() => refreshCalendar());
-    setRefreshing(false);
-    setSyncMsg(e);
-    if (!e) { toast("Calendar refreshed"); cal.reload(); }
   }
   /** Download from the server, save to the app cache, open the phone share sheet. */
   async function doExport(format: "json" | "csv", table?: string) {
@@ -130,29 +111,22 @@ export function Settings() {
           <Text style={{ color: t.text, fontSize: 16, fontWeight: "500" }}>Timezone</Text>
           <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.body }}>{tz}  {"\u203A"}</Text>
         </Pressable>
-        <View style={{ ...row, ...divider }}>
-          <View style={{ flex: 1, paddingRight: 12 }}>
-            <Text style={{ color: t.text, fontSize: 16, fontWeight: "500" }}>Google Calendar</Text>
-            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, marginRight: 8, backgroundColor: status?.configured && !status.error ? t.accent : t.faint }} />
-              <Text style={{ color: t.sub, fontSize: type.small, flexShrink: 1 }}>
-                {!status ? (calFailed ? "Could not check" : "Checking...") : !status.configured ? "Not connected" : status.error ?? `Read-only \u00b7 synced ${status.syncedMinutesAgo ?? 0} min ago`}
-              </Text>
-            </View>
-          </View>
-          {calFailed ? (
-            <Pressable onPress={() => { setCalSlow(false); cal.reload(); }} accessibilityRole="button" accessibilityLabel="Retry calendar check" style={{ ...outline, marginRight: 8 }}>
-              <Text style={{ color: t.text, fontSize: 14, fontWeight: "600" }}>Retry</Text>
-            </Pressable>
-          ) : null}
-          <Pressable onPress={syncNow} disabled={refreshing || status?.configured === false} accessibilityRole="button" accessibilityLabel="Refresh Google Calendar" style={{ ...outline, opacity: refreshing || status?.configured === false ? 0.5 : 1 }}>
-            <Text style={{ color: t.text, fontSize: 17 }}>{refreshing ? "..." : "Refresh"}</Text>
-          </Pressable>
-        </View>
       </Card>
 
       <Label text="ORGANIZE AND DATA" />
       <Card>
+        <View style={row}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            <Text style={{ color: t.text, fontSize: 16, fontWeight: "500" }}>Sync</Text>
+            <Text style={{ color: t.sub, fontSize: type.small, marginTop: 4 }}>
+              {!sync.online ? "Offline" : sync.syncing ? "Syncing..." : sync.error ?? (sync.lastSyncAt ? `Synced ${new Date(sync.lastSyncAt).toTimeString().slice(0, 5)}` : "Not synced yet")}
+              {sync.pending ? ` \u00b7 ${sync.pending} waiting` : ""}
+            </Text>
+          </View>
+          <Pressable onPress={() => { void syncNow({ pull: true }); }} disabled={sync.syncing} accessibilityRole="button" accessibilityLabel="Sync now" style={{ ...outline, opacity: sync.syncing ? 0.5 : 1 }}>
+            <Text style={{ color: t.text, fontSize: 17 }}>{sync.syncing ? "..." : "Sync now"}</Text>
+          </Pressable>
+        </View>
         <Pressable onPress={() => setLists(true)} accessibilityRole="button" style={row}>
           <Text style={{ color: t.text, fontSize: 16, fontWeight: "500" }}>Tags and goal categories</Text>
           <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.body }}>{tags.data?.length ?? "-"}  {"\u00b7"}  {goals.data ? categories.length : "-"}  {"\u203A"}</Text>

@@ -83,10 +83,6 @@ export default function Calendar() {
   const dm = fromISO(sel);
   const color = (it: CalendarItem) => (it.kind === "event" ? t.info : t.accent);
 
-  const synced = !data ? "" : !data.calendar.configured ? "Google Calendar is not connected"
-    : data.calendar.error ? data.calendar.error
-    : `Google events are read-only \u00b7 synced ${data.calendar.syncedMinutesAgo ?? 0} min ago`;
-
   const dayHeader = (iso: string) => {
     const rel = iso === todayIso ? "TODAY" : iso === addDays(todayIso, 1) ? "TOMORROW" : null;
     return (
@@ -305,22 +301,11 @@ export default function Calendar() {
           })}
         </View>
 
-        {monthGrid ? null : (
-          <View accessibilityLabel="Legend" style={{ flexDirection: "row", alignItems: "center", marginTop: 12 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: t.accent, marginRight: 6 }} /><Text style={{ color: t.faint, fontSize: 12, marginRight: 14 }}>Task</Text>
-            <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: t.info, marginRight: 6 }} /><Text style={{ color: t.faint, fontSize: 12 }}>Google</Text>
-          </View>
-        )}
         {error ? (
           <ErrorBanner title="Couldn't load calendar" text={error} onRetry={reload} />
         ) : null}
         {body}
       </ScrollView>
-      {data ? (
-        <View style={{ borderTopWidth: 1, borderColor: t.line, height: 40, flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
-          <Icon name="lock" color={t.faint} size={14} /><Text style={{ color: t.faint, fontSize: 12, marginLeft: 6 }}>{synced}</Text>
-        </View>
-      ) : null}
     </View>
   );
 }

@@ -31,31 +31,6 @@ function Heading({ title, note, link, onLink }: { title: string; note?: string; 
   );
 }
 
-function Banner({ failed, loadedAt, nextIn, hasData, onRetry, t }: { failed: boolean; loadedAt: number | null; nextIn: number; hasData: boolean; onRetry: () => void; t: Theme }) {
-  if (!failed) return null;
-  const d = loadedAt ? new Date(loadedAt) : null;
-  const when = d ? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : null;
-  return (
-    <View accessibilityRole="alert" style={{ backgroundColor: t.warnSoft, borderColor: t.warn + "55", borderWidth: 1, borderRadius: 16, padding: 16, marginTop: 16 }}>
-      <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <Icon name="wifioff" color={t.warn} size={22} />
-        <Text style={{ color: t.warn, fontSize: 17, fontWeight: "700", marginLeft: 12 }}>Can{"\u2019"}t reach the server</Text>
-      </View>
-      <Text style={{ color: t.text, fontSize: type.body, marginTop: 4 }}>
-        {hasData && when ? `Showing what loaded at ${when}. ` : "Nothing is saved on this device yet. "}Changes won{"\u2019"}t save until you{"\u2019"}re back online.
-      </Text>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 }}>
-        <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small }}>Next try in {clock(nextIn)}</Text>
-        <Pressable hitSlop={HIT} onPress={onRetry} accessibilityRole="button" accessibilityLabel="Retry now"
-          style={{ minHeight: 44, paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: t.warn, flexDirection: "row", alignItems: "center" }}>
-          <Icon name="refresh" color={t.warn} size={16} />
-          <Text style={{ color: t.warn, fontSize: type.body, fontWeight: "600", marginLeft: 8 }}>Retry now</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
 /** Pill with an optional icon; `value` is set in the mono font like the design. */
 function Chip({ label, value, after, icon }: { label?: string; value: string; after?: string; icon?: "flame" }) {
   const t = useTheme();
@@ -71,7 +46,6 @@ function Chip({ label, value, after, icon }: { label?: string; value: string; af
 
 function SetupCard({ setup, goTab, t }: { setup: NonNullable<TodayData["setup"]>; goTab: (k: string) => void; t: Theme }) {
   const rows = [
-    { done: setup.calendarLinked, title: setup.calendarLinked ? "Google Calendar connected" : "Connect Google Calendar", sub: setup.calendarLinked ? "Read-only from your iCal link" : "Add your iCal link on the website", go: undefined },
     { done: setup.hasTask, title: "Add your first task", sub: "Try \u201cPlan the week sun 9am #personal\u201d", go: "tasks" },
     { done: setup.hasGoal, title: "Set a goal", sub: "Milestones, a number, or linked tasks", go: "goals" },
     { done: setup.hasHabit, title: "Add a habit", sub: "Daily, set weekdays, or a few times a week", go: "habits" },
@@ -82,9 +56,9 @@ function SetupCard({ setup, goTab, t }: { setup: NonNullable<TodayData["setup"]>
       <View style={{ padding: 16 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
           <Text style={{ color: t.text, fontSize: 18, fontWeight: "700" }}>Get set up</Text>
-          <Text style={{ color: t.faint, fontFamily: mono, fontSize: type.small }}>{n} of 4</Text>
+          <Text style={{ color: t.faint, fontFamily: mono, fontSize: type.small }}>{n} of 3</Text>
         </View>
-        <View style={{ marginTop: 12 }}><Bar pct={(n / 4) * 100} color={t.accent} /></View>
+        <View style={{ marginTop: 12 }}><Bar pct={(n / 3) * 100} color={t.accent} /></View>
       </View>
       {rows.map((r) => (
         <Pressable hitSlop={HIT} key={r.title} disabled={r.done || !r.go} onPress={() => r.go && goTab(r.go)} accessibilityRole="button" accessibilityLabel={`${r.title}${r.done ? ", done" : ""}`}
@@ -106,7 +80,7 @@ function SetupCard({ setup, goTab, t }: { setup: NonNullable<TodayData["setup"]>
 
 export default function Today() {
   const t = useTheme();
-  const { data, loadedAt, loading, refreshing, failed, error, stale, nextIn, reload, pull, retryNow } = useToday();
+  const { data, loadedAt, loading, refreshing, error, stale, reload, pull, retryNow } = useToday();
   const act = useAct();
   const nav = useNav();
   const [msg, setMsg] = useState<string | null>(null);
@@ -116,17 +90,15 @@ export default function Today() {
   // Re-render each 30 s so the "in 1h 20m" countdown moves.
   useEffect(() => { const i = setInterval(() => setTick((n) => n + 1), 30000); return () => clearInterval(i); }, []);
 
-  const offline = failed;
-  const blocked = () => { if (offline) { toast("You're offline. Changes can't save."); return true; } return false; };
+  // The screen reads the phone copy, so it works offline: nothing is greyed out or disabled (the app-wide banner shows the state).
+  const offline = false;
   const toggleTask = async (task: TaskView) => {
-    if (blocked()) return;
     const e = await act(() => setDone(task.id, !task.done));
     setMsg(e);
     if (!e && !task.done) toast("Task done");
     reload();
   };
   const toggleHabit = async (id: string, done: boolean) => {
-    if (blocked()) return;
     const e = await act(() => setHabit(id, !done));
     setMsg(e);
     if (!e && !done) toast("Habit checked in");
@@ -187,7 +159,7 @@ export default function Today() {
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.sub, fontFamily: mono, fontSize: type.small, marginTop: 6 }}>{data ? dateLine(data.today) : ""}</Text>
             <Text accessibilityRole="header" style={{ color: t.text, fontSize: type.title, fontWeight: "700", letterSpacing: -0.3, marginTop: 4 }}>
-              {data ? `${empty ? "Welcome" : data.greeting}, ${data.name}` : "Dashboard"}
+              {data ? (data.name ? `${empty ? "Welcome" : data.greeting}, ${data.name}` : empty ? "Welcome" : data.greeting) : "Dashboard"}
             </Text>
           </View>
           {!empty && !offline ? (
@@ -200,8 +172,7 @@ export default function Today() {
           </Pressable>
         </View>
 
-        <Banner failed={failed} loadedAt={loadedAt} nextIn={nextIn} hasData={!!data} onRetry={retryNow} t={t} />
-        {error && !failed ? (
+          {error ? (
           <ErrorBanner title="Couldn't load today" text={error} onRetry={retryNow} />
         ) : null}
         {msg ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: type.small, marginTop: 12 }}>{msg}</Text> : null}
@@ -310,7 +281,7 @@ export default function Today() {
         )}
       </ScrollView>
 
-      <Pressable onPress={() => !blocked() && setAdding("")} accessibilityRole="button" accessibilityLabel="Add a task" accessibilityState={{ disabled: offline }}
+      <Pressable onPress={() => setAdding("")} accessibilityRole="button" accessibilityLabel="Add a task" accessibilityState={{ disabled: offline }}
         style={{ position: "absolute", right: 20, bottom: 20, width: 56, height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center",
           backgroundColor: offline ? t.raised : t.accent, borderWidth: offline ? 1 : 0, borderColor: t.line, elevation: offline ? 0 : 4 }}>
         <Icon name="plus" color={offline ? t.faint : t.onAccent} size={26} />

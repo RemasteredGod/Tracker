@@ -9,6 +9,7 @@ import { Text } from "./src/ui/Text";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { getSession } from "./src/api";
 import { wipeExportFiles } from "./src/exports";
+import { startSync } from "./src/local/sync";
 import { NavContext, type Route } from "./src/nav";
 import Calendar from "./src/screens/Calendar";
 import Goals from "./src/screens/Goals";
@@ -24,6 +25,7 @@ import { PrefsProvider } from "./src/prefs";
 import { AuthContext, MIN_TAP, useIsLight, useTheme } from "./src/theme";
 import { ScreenBoundary } from "./src/ui/ScreenBoundary";
 import { Icon, type IconName } from "./src/ui/kit";
+import { SyncBanner } from "./src/ui/SyncBanner";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -46,6 +48,9 @@ function Main() {
   const Active = TABS.find((x) => x.key === tab)!.C;
   const top = stack.at(-1);
   const nav = useMemo(() => ({ push: (r: Route) => setStack((s) => [...s, r]), pop: () => { setStack((s) => s.slice(0, -1)); setRev((r) => r + 1); }, goTab: (key: string) => { setStack([]); setTab(key); } }), []);
+
+  // Sync with the server while signed in: now, when the network returns, when the app comes forward, and after edits.
+  useEffect(() => startSync(), []);
 
   // Back closes a pushed screen, then goes to Dashboard, then leaves the app.
   useEffect(() => {
