@@ -10,7 +10,8 @@
     "vapid": "web-push generate-vapid-keys",
     "session-cookie": "node scripts/dev-session-cookie.mjs",
     "mock-db": "node scripts/mock-postgrest.mjs",
-    "smoke": "node scripts/oauth-mcp-smoke.mjs"
+    "smoke": "node scripts/oauth-mcp-smoke.mjs",
+    "test:sync": "node --test scripts/sync-merge.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
