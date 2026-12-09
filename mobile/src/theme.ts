@@ -1,4 +1,4 @@
-﻿import { createContext, useContext } from "react";
+﻿import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 import { Platform, useColorScheme } from "react-native";
 import { usePrefs } from "./prefs";
 
@@ -38,3 +38,10 @@ export const mono = undefined;
 export const AuthContext = createContext<{ signOut: () => void }>({ signOut: () => {} });
 export const useAuth = () => useContext(AuthContext);
 
+
+/** Colour of the strip behind the status bar. Screens with a full-bleed madder or turmeric band set it while mounted (the design bleeds the band to the top edge). */
+let band: string | null = null;
+const bandSubs = new Set<() => void>();
+const setBand = (c: string | null) => { band = c; bandSubs.forEach((f) => f()); };
+export const useBandColor = () => useSyncExternalStore((f) => { bandSubs.add(f); return () => { bandSubs.delete(f); }; }, () => band, () => band);
+export const useTopBand = (color: string | null) => { useEffect(() => { setBand(color); return () => { if (band === color) setBand(null); }; }, [color]); };

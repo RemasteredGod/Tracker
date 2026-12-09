@@ -1,7 +1,7 @@
 ﻿import { ReactNode, useEffect, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, ToastAndroid, View, type ViewStyle } from "react-native";
 import { Text } from "./Text";
-import { Activity, Calendar, Check as CheckIcon, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock, Download, Ellipsis, Eye, EyeOff, Flame, LayoutGrid, ListChecks, ListFilter, Lock, LogOut, Minus, Pause, Pencil, Play, Plus, Repeat, RefreshCw, RotateCcw, Search, Share2, SlidersHorizontal, SquareCheck, Target, Trash2, TriangleAlert, TrendingUp, WifiOff, X } from "lucide-react-native";
+import { Activity, ChartNoAxesColumn, Sunrise, Calendar, Check as CheckIcon, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock, Download, Ellipsis, Eye, EyeOff, Flame, LayoutGrid, ListChecks, ListFilter, Lock, LogOut, Minus, Pause, Pencil, Play, Plus, Repeat, RefreshCw, RotateCcw, Search, Share2, SlidersHorizontal, SquareCheck, Target, Trash2, TriangleAlert, TrendingUp, WifiOff, X } from "lucide-react-native";
 import Svg, { Polygon } from "react-native-svg";
 import { HIT, LIST_BOTTOM, MIN_TAP, mono, type, useTheme } from "../theme";
 
@@ -13,7 +13,7 @@ const ICONS = {
   checksq: SquareCheck, search: Search, filter: ListFilter, today: Calendar, calendar: Calendar, dashboard: LayoutGrid, tracker: Activity, habits: Activity,
   growth: TrendingUp, back: ChevronLeft, forward: ChevronRight, down: ChevronDown, tasks: SquareCheck, goals: Target, settings: SlidersHorizontal,
   plus: Plus, minus: Minus, check: CheckIcon, more: Ellipsis, close: X, clock: Clock, repeat: Repeat, subtasks: ListChecks, logout: LogOut, edit: Pencil,
-  trash: Trash2, pause: Pause, play: Play, reopen: RotateCcw, done: CircleCheck, download: Download, share: Share2,
+  sunrise: Sunrise, progress: ChartNoAxesColumn, trash: Trash2, pause: Pause, play: Play, reopen: RotateCcw, done: CircleCheck, download: Download, share: Share2,
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -195,6 +195,7 @@ export const fmtMin = (m: number) => {
   const mm = String(m % 60).padStart(2, "0");
   return `${h % 12 || 12}:${mm} ${h < 12 ? "AM" : "PM"}`;
 };
+
 
 
 

@@ -1,9 +1,9 @@
-import { useRef } from "react";
+﻿import { useRef } from "react";
 import { Animated, PanResponder, Pressable, View } from "react-native";
 import { Text } from "./Text";
 import type { TaskRow } from "../api";
-import { MIN_TAP, mono, priorityColor, type, useTheme } from "../theme";
-import { Icon } from "./kit";
+import { useTheme } from "../theme";
+import { Check, Icon } from "./kit";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -38,40 +38,38 @@ export function SwipeTask({ task, overdue, showDate, onDone, onOpen, disabled }:
 
   const when = isDone
     ? `done ${task.completed_at ? new Date(task.completed_at).toTimeString().slice(0, 5) : ""}`.trim()
-    : showDate && task.due_date ? `${dayLabel(task.due_date)}${task.due_time ? ` ${task.due_time.slice(0, 5)}` : ""}` : task.due_time ? task.due_time.slice(0, 5) : "";
-  const ring = isDone ? t.faint : overdue ? t.warn : priorityColor(t, task.priority);
+    : showDate && task.due_date ? `${dayLabel(task.due_date)}` : task.due_time ? task.due_time.slice(0, 5) : "";
+  const ring = overdue || task.priority === "high" ? t.accent : t.faint;
   const meta: string[] = [];
   if (task.subtasks && task.subtasks.total) meta.push(`${task.subtasks.done}/${task.subtasks.total}`);
   if (task.goal_title) meta.push(`\u25CE ${task.goal_title}`);
-  for (const tag of task.tags ?? []) meta.push(`#${tag}`);
+  for (const tag of task.tags ?? []) meta.push(tag);
   if (task.repeat) meta.push(`\u21BB ${task.repeat}`);
+  const timeFirst = !showDate && !isDone && !!task.due_time;
 
   return (
-    <View style={{ borderBottomWidth: 1, borderColor: t.divider }}>
+    <View style={{ borderBottomWidth: 1, borderColor: t.line, marginHorizontal: -20 }}>
       {!isDone && !disabled ? (
-        <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 150, backgroundColor: t.accent, flexDirection: "row", alignItems: "center", paddingLeft: 24 }}>
-          <Icon name="check" color={t.onAccent} size={22} />
-          <Text style={{ color: t.onAccent, fontWeight: "700", fontSize: 18, marginLeft: 10 }}>Done</Text>
+        <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 150, backgroundColor: t.turmeric, flexDirection: "row", alignItems: "center", paddingLeft: 20 }}>
+          <Icon name="check" color={t.onTurmeric} size={18} />
+          <Text style={{ color: t.onTurmeric, fontWeight: "600", fontSize: 14, marginLeft: 8 }}>Done</Text>
         </View>
       ) : null}
-      <Animated.View {...(disabled || isDone ? {} : pan.panHandlers)} style={{ transform: [{ translateX: x }], backgroundColor: t.bg, flexDirection: "row", alignItems: "center", minHeight: 64 }}>
-        <Pressable onPress={onDone} disabled={disabled} accessibilityRole="checkbox" accessibilityState={{ checked: isDone }}
-          accessibilityLabel={`${isDone ? "Reopen" : "Complete"} ${task.title}`} style={{ width: MIN_TAP, height: MIN_TAP, justifyContent: "center" }}>
-          <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: isDone ? 0 : 2, borderColor: ring, backgroundColor: isDone ? t.line : "transparent", alignItems: "center", justifyContent: "center" }}>
-            {isDone ? <Icon name="check" color={t.sub} size={16} /> : null}
-          </View>
-        </Pressable>
-        <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Edit ${task.title}`} style={{ flex: 1, paddingVertical: 10, paddingRight: 8, minHeight: MIN_TAP, justifyContent: "center" }}>
-          <Text style={{ color: isDone ? t.faint : t.text, fontSize: 18, textDecorationLine: isDone ? "line-through" : "none" }}>{task.title}</Text>
+      <Animated.View {...(disabled || isDone ? {} : pan.panHandlers)} style={{ transform: [{ translateX: x }], backgroundColor: t.bg, flexDirection: "row", alignItems: "center", minHeight: 52, paddingLeft: 8, paddingRight: 20 }}>
+        <Check done={isDone} color={ring} onPress={onDone} label={`${isDone ? "Reopen" : "Complete"} ${task.title}`} />
+        <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Edit ${task.title}`} style={{ flex: 1, paddingVertical: 6, minHeight: 44, justifyContent: "center", marginLeft: -4 }}>
+          <Text numberOfLines={1} style={{ color: isDone ? t.faint : t.text, fontSize: 15, textDecorationLine: isDone ? "line-through" : "none" }}>{task.title}</Text>
           {when || meta.length ? (
-            <Text numberOfLines={1} style={{ fontFamily: mono, fontSize: type.small, marginTop: 4, color: t.sub }}>
-              {when ? <Text style={{ color: overdue && !isDone ? t.warn : t.sub }}>{when}</Text> : null}
-              {when && meta.length ? "  \u00b7  " : ""}
-              {meta.join("  \u00b7  ")}
+            <Text numberOfLines={1} style={{ fontSize: 12, color: t.faint }}>
+              {when ? <Text style={{ color: overdue && !isDone ? t.accent : timeFirst ? t.text : t.faint, fontWeight: "600" }}>{when}</Text> : null}
+              {when && meta.length ? " \u00b7 " : ""}
+              {meta.join(" \u00b7 ")}
             </Text>
           ) : null}
         </Pressable>
+        {task.priority === "high" && !isDone ? <Text style={{ fontSize: 12, fontWeight: "600", color: t.accent, marginLeft: 8 }}>High</Text> : null}
       </Animated.View>
     </View>
   );
 }
+
