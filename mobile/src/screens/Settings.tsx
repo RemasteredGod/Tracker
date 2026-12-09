@@ -91,10 +91,12 @@ export function Settings() {
 
       <Label text="Appearance" />
       <Card>
-        <View style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: t.line }}>
-          <Text style={{ color: t.text, fontSize: 15, fontWeight: "500", marginBottom: 10 }}>Theme</Text>
-          <Seg label="Theme" value={prefs.theme} onPick={(v) => setPref("theme", v)}
-            options={[{ v: "dark", label: "Dark" }, { v: "light", label: "Light" }, { v: "system", label: "System" }]} />
+        <View style={{ minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, borderBottomWidth: 1, borderColor: t.line }}>
+          <Text style={{ color: t.text, fontSize: 15, fontWeight: "500" }}>Theme</Text>
+          <View style={{ width: 216 }}>
+            <Seg label="Theme" value={prefs.theme} onPick={(v) => setPref("theme", v)}
+              options={[{ v: "dark", label: "Dark" }, { v: "light", label: "Light" }, { v: "system", label: "System" }]} />
+          </View>
         </View>
         <View style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: t.line }}>
           <Text style={{ color: t.text, fontSize: 15, fontWeight: "500", marginBottom: 10 }}>Layout</Text>

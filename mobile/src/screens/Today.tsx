@@ -116,7 +116,7 @@ export default function Today() {
         <View style={{ backgroundColor: t.accent, paddingTop: 18, paddingHorizontal: 20, paddingBottom: 16, gap: 12 }}>
           <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text accessibilityRole="header" style={{ fontSize: 32, fontWeight: "700", letterSpacing: -0.3, lineHeight: 34, color: t.onAccent }}>{data ? longDate(data.today) : "Today"}</Text>
+              <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 32, fontWeight: "700", letterSpacing: -0.3, lineHeight: 34, color: t.onAccent }}>{data ? longDate(data.today) : "Today"}</Text>
               <Text style={{ fontSize: 14, fontWeight: "500", color: t.onMadderMuted }}>{empty && data ? `Welcome${data.name ? `, ${data.name}` : ""}` : title}</Text>
             </View>
             <Pressable onPress={() => nav.push({ name: "settings" })} accessibilityRole="button" accessibilityLabel="Settings"
