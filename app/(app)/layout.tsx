@@ -1,5 +1,5 @@
 import { ToastProvider } from "@/components/toast";
-import { BottomTabs, IconRail, Sidebar, TopBar } from "@/components/shell/nav";
+import { BottomTabs, IconRail, Sidebar } from "@/components/shell/nav";
 import { displayName, requireSession } from "@/lib/auth";
 import { appTimeZone, zoned } from "@/lib/dates";
 import { db } from "@/lib/supabase";
@@ -27,12 +27,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <ToastProvider>
     <div className="flex min-h-dvh">
-      <div className="lay-wide"><Sidebar name={name} openTasks={openTasks} /></div>
-      <div className="lay-vertical"><IconRail name={name} /></div>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="lay-tablet"><TopBar name={name} /></div>
-        <main className="min-w-0 flex-1">{children}</main>
-      </div>
+      <div className="shell-side"><Sidebar name={name} openTasks={openTasks} /></div>
+      <div className="shell-rail"><IconRail name={name} /></div>
+      <main className="min-w-0 flex-1">{children}</main>
       <div className="lay-phone"><BottomTabs /></div>
     </div>
     </ToastProvider>

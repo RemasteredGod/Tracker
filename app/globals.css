@@ -144,6 +144,34 @@ html[data-theme="light"] {
   html[data-layout="horizontal"] .lay-wide { display: contents; }
 }
 
+/*
+ * App shell navigation: icon rail on tablets and the vertical monitor,
+ * full sidebar on landscape 1024px+, bottom tabs on phones.
+ */
+.shell-rail,
+.shell-side {
+  display: none;
+}
+@media (min-width: 640px) {
+  .shell-rail { display: contents; }
+}
+@media (min-width: 1024px) and (orientation: landscape) {
+  .shell-rail { display: none; }
+  .shell-side { display: contents; }
+}
+@media (min-width: 700px) and (min-height: 1100px) and (orientation: portrait) and (pointer: fine) {
+  .shell-side { display: none; }
+  .shell-rail { display: contents; }
+}
+@media (min-width: 700px) {
+  html[data-layout="vertical"] .shell-side { display: none; }
+  html[data-layout="vertical"] .shell-rail { display: contents; }
+}
+@media (min-width: 1024px) {
+  html[data-layout="horizontal"] .shell-rail { display: none; }
+  html[data-layout="horizontal"] .shell-side { display: contents; }
+}
+
 /* Phone bottom bar respects the iOS home indicator. */
 .safe-bottom {
   padding-bottom: max(12px, env(safe-area-inset-bottom));
