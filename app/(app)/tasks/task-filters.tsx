@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 const select =
-  "h-9 rounded-lg border border-edge bg-card px-2.5 text-[13px] text-ink outline-none focus:border-accent";
+  "h-11 rounded-xl border border-edge-2 bg-transparent px-3 text-[14px] font-semibold text-ink outline-none focus:border-accent";
 
 export function TaskFilters(props: {
   q: string;
@@ -52,7 +52,7 @@ export function TaskFilters(props: {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label className="flex h-9 min-w-0 flex-1 basis-48 items-center gap-2 rounded-lg border border-edge bg-card px-2.5 text-dim focus-within:border-accent sm:max-w-xs">
+      <label className="order-last flex h-11 min-w-0 basis-full items-center gap-2 rounded-xl border border-edge-2 px-3 text-dim focus-within:border-accent min-[900px]:order-none min-[900px]:ml-auto min-[900px]:basis-64">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
           <path d="M20 20l-3.5-3.5" />
@@ -63,7 +63,7 @@ export function TaskFilters(props: {
           onChange={(e) => setQ(e.target.value)}
           aria-label="Search tasks"
           placeholder="Search"
-          className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-dim"
+          className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-dim"
         />
         <kbd className="hidden rounded border border-ghost-3 px-1.5 font-mono text-[11px] sm:inline">/</kbd>
       </label>
@@ -85,11 +85,10 @@ export function TaskFilters(props: {
           <option key={g.id} value={g.id}>{g.title}</option>
         ))}
       </select>
-      <label className="flex h-9 cursor-pointer items-center gap-2 px-1 text-[13px] text-muted">
+      <label className="flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-edge-2 px-3 text-[14px] font-semibold text-ink">
         <input type="checkbox" checked={props.hideDone} onChange={(e) => set("hide", e.target.checked ? "done" : null)} className="size-4 accent-accent" />
         Hide done
       </label>
-      <span className="ml-auto font-mono text-[11px] text-dim">{props.summary}</span>
     </div>
   );
 }

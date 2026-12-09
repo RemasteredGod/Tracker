@@ -97,7 +97,7 @@ export function TaskRow({
   }
 
   return (
-    <div className={`flex min-h-[42px] items-center gap-3 ${border} ${selected ? "-mx-2 rounded-md bg-raised px-2" : ""}`}>
+    <div className={`flex min-h-[42px] items-center gap-3 ${border} ${selected ? "-mx-3 rounded-xl bg-raised px-3" : ""}`}>
       <button
         onClick={toggle}
         disabled={pending}

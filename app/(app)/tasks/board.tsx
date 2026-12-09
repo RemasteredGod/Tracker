@@ -53,20 +53,20 @@ export function Board({
             const [id, from] = e.dataTransfer.getData("text/plain").split("|");
             if (id) moveTask(id, from as Status, col.status);
           }}
-          className={`flex min-h-40 flex-col gap-2 rounded-xl border bg-panel p-3 ${over === col.status ? "border-accent" : "border-edge"}`}
+          className={`flex min-h-40 flex-col gap-2 rounded-2xl border bg-card p-3 ${over === col.status ? "border-accent" : "border-transparent"}`}
         >
           <div className="flex items-center justify-between px-1 pb-1">
-            <h2 className="text-[13px] font-semibold">{col.label}</h2>
-            <span className="font-mono text-[11px] text-dim">{col.tasks.length}</span>
+            <h2 className="text-[17px] font-bold">{col.label}</h2>
+            <span className="font-mono text-[13px] font-semibold text-muted">{col.tasks.length}</span>
           </div>
           {col.tasks.map((t) => (
             <article
               key={t.id}
               draggable
               onDragStart={(e) => e.dataTransfer.setData("text/plain", `${t.id}|${col.status}`)}
-              className="flex cursor-grab flex-col gap-2 rounded-lg border border-edge bg-card p-3 active:cursor-grabbing"
+              className="flex cursor-grab flex-col gap-2 rounded-xl bg-raised p-3 active:cursor-grabbing"
             >
-              <Link href={hrefs[t.id] ?? "/tasks"} scroll={false} className={`text-[13px] hover:text-accent-hover ${t.done ? "text-dim line-through" : ""}`}>
+              <Link href={hrefs[t.id] ?? "/tasks"} scroll={false} className={`text-[15px] hover:text-accent-hover ${t.done ? "text-dim line-through" : ""}`}>
                 {t.title}
               </Link>
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-dim">
@@ -85,7 +85,7 @@ export function Board({
                 aria-label={`Move ${t.title}`}
                 value={col.status}
                 onChange={(e) => moveTask(t.id, col.status, e.target.value as Status)}
-                className="h-8 rounded-md border border-edge bg-panel px-2 text-xs text-muted md:hidden"
+                className="h-11 rounded-xl border border-edge-2 bg-card px-2 text-[13px] text-muted md:hidden"
               >
                 <option value="todo">To do</option>
                 <option value="doing">In progress</option>
@@ -93,7 +93,7 @@ export function Board({
               </select>
             </article>
           ))}
-          {!col.tasks.length && <p className="px-1 py-4 text-center text-xs text-dim">Drop tasks here</p>}
+          {!col.tasks.length && <p className="px-1 py-4 text-center text-[13px] text-dim">Drop tasks here</p>}
         </section>
       ))}
     </div>
