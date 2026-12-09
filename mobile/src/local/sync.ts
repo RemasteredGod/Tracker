@@ -43,6 +43,9 @@ let failures = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let lastPullAt = 0;
 let started = false;
+let authLost: () => void = () => {};
+/** The app registers its sign-out here, so an expired session (401 during sync) returns to the sign-in screen. */
+export const onAuthLost = (f: () => void) => { authLost = f; };
 
 const clearTimer = () => { if (timer) clearTimeout(timer); timer = null; };
 const later = (ms: number, pull: boolean) => { clearTimer(); timer = setTimeout(() => { timer = null; void syncNow({ pull }); }, ms); };
@@ -163,7 +166,7 @@ export async function syncNow(opts: { pull?: boolean } = {}): Promise<void> {
     setStatus({ online: true, error: null, lastSyncAt: Date.now() });
     bumpData();
   } catch (e) {
-    if (e instanceof AuthError) { setStatus({ error: null }); }
+    if (e instanceof AuthError) { setStatus({ error: null }); authLost(); } // the token is gone: the app goes back to the sign-in screen
     else if (e instanceof OfflineError) setStatus({ online: false }); // the network listener calls us when it is back
     else {
       const msg = e instanceof ApiError ? e.message : "Sync failed.";
@@ -177,12 +180,17 @@ export async function syncNow(opts: { pull?: boolean } = {}): Promise<void> {
     running = false;
     await refreshCounts().catch(() => {});
     setStatus({ syncing: false });
-    if (again) { const a = again; again = null; void syncNow(a); }
+    // After a failure the backoff timer is already set: do not skip the wait because the user kept editing.
+    if (again && !timer) { const a = again; again = null; void syncNow(a); } else again = null;
   }
 }
 
 /** Called after every local edit. */
-const scheduleSoon = () => { void refreshCounts().catch(() => {}); if (status.online && !running) later(DEBOUNCE_MS, false); };
+const scheduleSoon = () => {
+  void refreshCounts().catch(() => {});
+  if (running) { again = again ?? { pull: false }; return; } // an edit made while a sync runs is sent right after it
+  if (status.online) later(DEBOUNCE_MS, false);
+};
 
 /** Starts the listeners. Call once after sign-in; returns a stop function. */
 export function startSync(): () => void {
