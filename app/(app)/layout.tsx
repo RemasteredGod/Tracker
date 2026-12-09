@@ -1,3 +1,4 @@
+import { Onboarding } from "@/components/onboarding";
 import { ToastProvider } from "@/components/toast";
 import { BottomTabs, IconRail, Sidebar } from "@/components/shell/nav";
 import { displayName, requireSession } from "@/lib/auth";
@@ -31,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="shell-rail"><IconRail name={name} /></div>
       <main className="min-w-0 flex-1">{children}</main>
       <div className="lay-phone"><BottomTabs /></div>
+      <Onboarding />
     </div>
     </ToastProvider>
   );

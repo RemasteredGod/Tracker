@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { initFormat } from "@/lib/format";
 import { logout } from "@/app/actions";
 import { IconLogout } from "@/components/icons";
+import { ReplayIntro } from "@/components/onboarding";
 import { Card, Page, PageTitle } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import { getCalendarEvents } from "@/lib/calendar";
@@ -80,6 +81,9 @@ export default async function SettingsPage() {
         </Row>
         <Row title="Layout" hint="Saved on this device only">
           <LayoutPicker current={mode} />
+        </Row>
+        <Row title="Intro" hint="Walk through the first-run tour again">
+          <ReplayIntro />
         </Row>
       </Card>
 

@@ -8,7 +8,8 @@ import { createTask, deleteTask, restoreDue, restoreTasks, skipOccurrence, snooz
 import { useToast } from "@/components/toast";
 import { useFormat } from "@/components/format-context";
 import { addDays, formatShortDate, formatTimeOfDay, startOfWeek } from "@/lib/dates";
-import { IconCheck, IconClose } from "@/components/icons";
+import { Diamond } from "@/components/diamond";
+import { IconClose } from "@/components/icons";
 import { RepeatPicker } from "@/components/repeat-picker";
 import { btn, field } from "@/components/ui";
 import { clientToday } from "@/components/when-picker";
@@ -76,7 +77,7 @@ export function TaskDetail({
       <Link href={closeHref} scroll={false} aria-label="Close details" className="fixed inset-0 z-40 bg-black/50 min-[1280px]:hidden" />
       <aside
         aria-label="Task details"
-        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col gap-4 overflow-y-auto rounded-t-2xl border border-edge bg-panel p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-sm sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-[420px] sm:rounded-none sm:border-y-0 sm:border-r-0 min-[1280px]:sticky min-[1280px]:top-0 min-[1280px]:h-dvh min-[1280px]:w-[400px] min-[1280px]:shrink-0"
+        className="fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col gap-4 overflow-y-auto rounded-t-[20px] border border-edge bg-panel p-5 pb-[max(20px,env(safe-area-inset-bottom))] text-sm sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-[420px] sm:rounded-none sm:border-y-0 sm:border-r-0 min-[1280px]:sticky min-[1280px]:top-0 min-[1280px]:h-dvh min-[1280px]:w-[360px] min-[1280px]:shrink-0"
       >
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs text-dim">
@@ -96,11 +97,7 @@ export function TaskDetail({
             aria-pressed={done}
             className="mt-1.5 flex size-6 shrink-0 items-center justify-center"
           >
-            {done ? (
-              <span className="flex size-[22px] items-center justify-center rounded-full bg-accent text-accent-ink"><IconCheck size={14} strokeWidth={3} /></span>
-            ) : (
-              <span className="size-[22px] rounded-full border-[1.5px] border-ghost hover:border-accent" />
-            )}
+            <Diamond size={24} done={done} color={done ? undefined : "var(--color-dim)"} />
           </button>
           <textarea
             value={title}
@@ -264,7 +261,15 @@ export function TaskDetail({
 
         {error && <p className="text-xs text-warn-ink">{error}</p>}
 
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-rule pt-3 text-[11px] text-dim">
+        <button
+          onClick={() => setStatus(done ? "todo" : "done")}
+          disabled={pending}
+          className="mt-auto h-12 shrink-0 rounded-[14px] bg-accent text-[15px] font-bold text-accent-ink hover:bg-accent-hover disabled:opacity-60"
+        >
+          {done ? "Mark not done" : "Mark done"}
+        </button>
+
+        <div className="flex items-center justify-between gap-2 border-t border-rule pt-3 text-[12px] text-dim">
           <span>
             {task.created_at && `Created ${task.created_at.slice(0, 10)}`}
             {pending && " · saving…"}
