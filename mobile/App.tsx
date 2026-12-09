@@ -1,11 +1,11 @@
 ﻿import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
-import { JetBrainsMono_400Regular, JetBrainsMono_500Medium } from "@expo-google-fonts/jetbrains-mono";
+import { AnekLatin_400Regular, AnekLatin_500Medium, AnekLatin_600SemiBold, AnekLatin_700Bold } from "@expo-google-fonts/anek-latin";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BackHandler, Pressable, View } from "react-native";
-import { Text } from "./src/ui/Text";
+import { setAnekOk, Text } from "./src/ui/Text";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { getSession } from "./src/api";
 import { wipeExportFiles } from "./src/exports";
@@ -122,8 +122,10 @@ function Root() {
   const [onboarded, setOnboarded] = useState(true);
   const band = useBandColor();
   // The splash stays up until the fonts load, so text never flashes in the system font. A font error also lifts it (system font is the fallback).
-  const [fonts, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, JetBrainsMono_400Regular, JetBrainsMono_500Medium });
+  const [fonts, fontError] = useFonts({ AnekLatin_400Regular, AnekLatin_500Medium, AnekLatin_600SemiBold, AnekLatin_700Bold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
   const fontsDone = fonts || !!fontError;
+  // If any font file failed, text falls back to Inter (also loaded, or the system font if that failed too).
+  setAnekOk(!fontError);
   useEffect(() => {
     if (fontsDone && ready) SplashScreen.hideAsync().catch(() => {});
   }, [fontsDone, ready]);
@@ -148,4 +150,5 @@ function Root() {
 export default function App() {
   return <SafeAreaProvider><PrefsProvider><Root /></PrefsProvider></SafeAreaProvider>;
 }
+
 
