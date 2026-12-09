@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { initFormat } from "@/lib/format";
+import { ProgressTabs } from "@/components/shell/nav";
 import { SetupNotice } from "@/components/setup-notice";
 import { Chip, Empty, Page, PageTitle, ProgressBar, TabLinks } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
@@ -7,7 +8,7 @@ import { loadGoalCards, type GoalCard } from "@/lib/goals-data";
 import { SetupError } from "@/lib/supabase";
 import { GoalStatusButton, NewGoalButton } from "./goal-forms";
 
-export const metadata = { title: "Goals · Tracker" };
+export const metadata = { title: "Goals - Tracker" };
 
 const TIMEFRAMES = ["yearly", "quarterly", "monthly", "weekly"] as const;
 const STATUSES = ["active", "paused", "completed", "dropped"] as const;
@@ -16,7 +17,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 function Card({ g }: { g: GoalCard }) {
   const inactive = g.status !== "active";
   return (
-    <article className={`relative flex flex-col gap-3 rounded-xl border border-edge bg-card p-4 sm:p-5 ${inactive ? "opacity-80" : ""}`}>
+    <article className={`relative flex flex-col gap-3 rounded-2xl bg-card p-4 sm:p-5 ${inactive ? "opacity-80" : ""}`}>
       <div className="flex flex-wrap items-center gap-1.5">
         <Chip>{cap(g.category)}</Chip>
         <Chip>{cap(g.timeframe)}</Chip>
@@ -103,7 +104,7 @@ export default async function GoalsPage({ searchParams }: { searchParams: Promis
                 href={href({ status: nextStatuses.length ? nextStatuses : [s] })}
                 aria-pressed={on}
                 scroll={false}
-                className={`flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] ${on ? "border-accent/50 bg-accent/10 text-ink" : "border-edge text-muted hover:text-ink"}`}
+                className={`flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] ${on ? "border-accent bg-accent-soft text-ink" : "border-edge text-muted hover:text-ink"}`}
               >
                 {cap(s)} <span className="font-mono text-[11px] text-dim">{counts[s]}</span>
               </Link>

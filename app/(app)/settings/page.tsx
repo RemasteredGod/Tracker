@@ -14,7 +14,7 @@ import { AiConnections } from "./ai-connections";
 import { InstallApp, NotificationsPanel } from "./notifications";
 import { CalendarRefresh, ClockPicker, DateOrderPicker, LayoutPicker, TagChip, ThemePicker } from "./settings-client";
 
-export const metadata = { title: "Settings · Tracker" };
+export const metadata = { title: "Settings - Tracker" };
 
 const DEFAULT_CATEGORIES = ["health", "career", "finance", "learning", "personal"];
 
@@ -117,6 +117,7 @@ export default async function SettingsPage() {
         <Row title="Timezone" hint={<>Set with the <span className="font-mono">APP_TIMEZONE</span> env var</>}>
           <span className="font-mono text-ink">{tz}</span>
         </Row>
+        {(status.configured || status.error) && (
         <Row
           title="Google Calendar · read-only"
           hint={
@@ -129,6 +130,7 @@ export default async function SettingsPage() {
         >
           {status.configured && <CalendarRefresh />}
         </Row>
+        )}
       </Card>
 
       <Card label="Tags and goal categories" className="p-5">

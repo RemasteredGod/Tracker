@@ -155,7 +155,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             hrefs={Object.fromEntries([...openF, ...doneF].map((t) => [t.id, link({ task: t.id })]))}
           />
         ) : groups.length ? (
-          <div className="flex flex-col rounded-xl border border-edge bg-card px-4 py-2 sm:px-5">
+          <div className="flex flex-col">
             <div className="hidden grid-cols-[1fr_auto] border-b border-rule pt-1 pb-2 text-[11px] text-dim min-[900px]:grid">
               <span className="pl-9">Task</span>
               <span className="flex gap-3">
@@ -166,8 +166,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             </div>
             {groups.map((g) => (
               <section key={g.key} aria-label={g.label}>
-                <div className={`flex items-center justify-between pt-4 pb-1 text-[11px] font-semibold tracking-[0.06em] uppercase ${g.tone === "warn" ? "text-warn" : "text-dim"}`}>
-                  <span>{g.label} · {g.tasks.length}</span>
+                <div className={`flex items-center justify-between pt-5 pb-1 text-[17px] font-bold ${g.tone === "warn" ? "text-warn" : "text-ink"}`}>
+                  <span>{g.label}</span><span className="font-mono text-[13px] font-semibold text-muted">{g.tasks.length}</span>
                   {g.key === "overdue" && g.tasks.length > 0 && <MoveOverdueButton />}
                 </div>
                 {g.tasks.map((t, i) => (

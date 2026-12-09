@@ -4,6 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import {
   addMilestone, deleteGoal, deleteMilestone, linkTask, saveReflection, setMilestoneDone, unlinkTask, updateGoal,
 } from "@/app/goal-actions";
+import { Diamond } from "@/components/diamond";
 import { IconClose } from "@/components/icons";
 import { btn, field } from "@/components/ui";
 
@@ -26,19 +27,21 @@ export function MilestoneList({
       <ul className="flex flex-col">
         {items.map((m, i) => (
           <li key={m.id} className={`group flex min-h-11 items-center gap-3 ${i < items.length - 1 ? "border-b border-rule" : ""}`}>
-            <input
-              type="checkbox"
-              checked={m.done}
+            <button
+              type="button"
+              aria-pressed={m.done}
               aria-label={m.title}
-              onChange={(e) => {
-                const done = e.target.checked;
+              onClick={() => {
+                const done = !m.done;
                 startTransition(async () => {
                   update({ id: m.id, done });
                   await setMilestoneDone(m.id, done);
                 });
               }}
-              className="size-[18px] shrink-0 accent-accent"
-            />
+              className="-mx-1 flex size-11 shrink-0 items-center justify-center"
+            >
+              <Diamond size={26} done={m.done} color={m.done ? undefined : "var(--color-dim)"} />
+            </button>
             <span className={`flex-1 ${m.done ? "text-dim line-through" : ""}`}>{m.title}</span>
             {m.done && m.doneLabel && <span className="font-mono text-[11px] text-dim">{m.doneLabel}</span>}
             <button

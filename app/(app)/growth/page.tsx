@@ -1,3 +1,4 @@
+import { ProgressTabs } from "@/components/shell/nav";
 import { Card, Page, PageTitle, TabLinks } from "@/components/ui";
 import { initFormat } from "@/lib/format";
 import { SetupNotice } from "@/components/setup-notice";
@@ -7,7 +8,7 @@ import { loadGrowth, RANGES, type RangeKey } from "@/lib/growth";
 import { SetupError } from "@/lib/supabase";
 import { JournalForm, ReviewForm } from "./growth-forms";
 
-export const metadata = { title: "Growth · Tracker" };
+export const metadata = { title: "Review - Tracker" };
 
 export default async function GrowthPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   await initFormat();
@@ -33,12 +34,14 @@ export default async function GrowthPage({ searchParams }: { searchParams: Promi
   return (
     <Page>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <PageTitle sub={data.rangeLabel}>Growth</PageTitle>
+        <PageTitle sub={data.rangeLabel}>Review</PageTitle>
         <div className="flex items-center gap-2">
           <TabLinks label="Range" size="sm" items={(Object.keys(RANGES) as RangeKey[]).map((k) => ({ label: k, href: k === "30d" ? "/growth" : `/growth?range=${k}`, active: k === range }))} />
           <a href="/api/export?format=json" className="hidden h-9 items-center gap-1.5 rounded-lg border border-edge bg-card px-3.5 font-medium hover:bg-raised sm:inline-flex">Export</a>
         </div>
       </header>
+
+      <ProgressTabs />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card className="gap-1 p-5">
@@ -49,7 +52,7 @@ export default async function GrowthPage({ searchParams }: { searchParams: Promi
         <Card className="gap-1 p-5">
           <span className="font-mono text-[28px] font-medium tracking-[-0.02em]">{data.habits.pct}%</span>
           <span className="text-[13px]">Habits kept</span>
-          <span className={`text-xs ${diff >= 0 ? "text-accent" : "text-warn-ink"}`}>
+          <span className={`text-xs ${diff >= 0 ? "text-done" : "text-warn-ink"}`}>
             {diff >= 0 ? "+" : ""}{diff} pts vs the {data.daysInRange} days before
             {data.habits.best && <span className="text-dim"> · best: {data.habits.best}</span>}
           </span>
@@ -73,7 +76,7 @@ export default async function GrowthPage({ searchParams }: { searchParams: Promi
                 <div
                   key={b.start}
                   title={`${b.label}: ${b.value} done${b.planned ? ` · ${b.planned} planned` : ""}`}
-                  className={`min-w-[2px] flex-1 rounded-t-sm ${b.value ? (b === peak ? "bg-accent" : "bg-accent/70") : "bg-edge"}`}
+                  className={`min-w-[2px] flex-1 rounded-t-sm ${b.value ? (b === peak ? "bg-done" : "bg-done-deep") : "bg-edge"}`}
                   style={{ height: b.value ? `${Math.max(4, (b.value / max) * 100)}%` : 3 }}
                 />
               ))}
@@ -94,7 +97,7 @@ export default async function GrowthPage({ searchParams }: { searchParams: Promi
                 {[0, 50, 100].map((p) => (
                   <line key={p} x1={0} x2={W} y1={H - (p / 100) * H} y2={H - (p / 100) * H} stroke="var(--color-rule)" vectorEffect="non-scaling-stroke" />
                 ))}
-                <polyline points={pts.map((p) => p.join(",")).join(" ")} fill="none" stroke="var(--color-accent)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+                <polyline points={pts.map((p) => p.join(",")).join(" ")} fill="none" stroke="var(--color-done)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
               </svg>
               <div className="flex justify-between font-mono text-[10px] text-dim">
                 <span>{data.habitWeeks[0]?.label}</span>
@@ -102,7 +105,7 @@ export default async function GrowthPage({ searchParams }: { searchParams: Promi
               </div>
             </figure>
           ) : (
-            <p className="text-[13px] text-dim">Add habits on the Tracker page to see this.</p>
+            <p className="text-[13px] text-dim">Add habits on the Habits page to see this.</p>
           )}
         </Card>
       </div>
@@ -120,7 +123,7 @@ export default async function GrowthPage({ searchParams }: { searchParams: Promi
               ["Missed most", data.review.summary.worst],
               ["Goal moved most", data.review.summary.goal],
             ].map(([k, v]) => (
-              <div key={k} className="flex flex-col gap-0.5 rounded-lg border border-rule bg-panel p-3">
+              <div key={k} className="flex flex-col gap-0.5 rounded-xl bg-raised p-3">
                 <dt className="text-[11px] text-dim">{k}</dt>
                 <dd className="truncate text-[13px]">{v}</dd>
               </div>
