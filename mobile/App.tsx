@@ -74,7 +74,7 @@ function Main({ onReplay }: { onReplay: () => void }) {
 
   const Active = TABS.find((x) => x.key === tab)?.C;
   const tabBtn = (x: (typeof TABS)[number]) => {
-    const on = tab === x.key;
+    const on = !top && tab === x.key; // pushed screens (Settings, Goal) light no tab, as in the design
     return (
       <Pressable key={x.key} onPress={() => { setStack([]); setTab(x.key); }} accessibilityRole="tab" accessibilityLabel={x.label} accessibilityState={{ selected: on }}
         style={{ flex: 1, height: 64, alignItems: "center", justifyContent: "center", gap: 3 }}>
