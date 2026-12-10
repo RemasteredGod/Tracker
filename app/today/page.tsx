@@ -16,7 +16,14 @@ import { BookingForm } from "./booking-form";
  * to two weeks ahead.
  */
 
-export const metadata: Metadata = { title: "Today - Yearlong" };
+// Public page: overrides the site-wide noindex. /day is the one address to index; /today and
+// /public are aliases that point their canonical at it.
+export const metadata: Metadata = {
+  title: "Today - Yearlong",
+  description: "See what is on the day and book a free slot with Yearlong.",
+  alternates: { canonical: "/day" },
+  robots: { index: true, follow: true },
+};
 
 const PRIORITY_DOT = { high: "bg-warn", med: "bg-med", low: "bg-ghost" } as const;
 const HOUR_PX = 44;
