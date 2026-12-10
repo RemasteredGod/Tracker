@@ -21,13 +21,13 @@ export function ReviewForm({ initial, summary }: { initial: string; summary: Rec
       }}
     >
       <label className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium text-muted">Your reflection</span>
+        <span className="font-semibold">Reflection</span>
         <textarea
           value={text}
           onChange={(e) => { setText(e.target.value); setSaved(false); }}
-          rows={4}
+          rows={6}
           placeholder="What worked this week? What will you change next week?"
-          className="rounded-lg border border-edge-2 bg-card p-3 text-ink outline-none placeholder:text-dim focus:border-accent"
+          className="resize-y rounded-[9px] border border-edge-2 bg-raised px-3 py-2.5 leading-[1.45] text-ink outline-none placeholder:text-dim focus:border-blue"
         />
       </label>
       <div className="flex items-center gap-2">
@@ -70,7 +70,7 @@ export function JournalForm({ initial, streak }: { initial: { went_well: string;
         {saved && <span className="text-xs text-dim">Saved</span>}
         {streak > 0 && (
           <span className="ml-auto flex items-center gap-1 text-xs text-muted">
-            <IconFlame size={12} className="text-accent" /> {streak}-day journaling streak
+            <IconFlame size={12} className="text-accent" /> <b className="text-accent-hover">{streak}-day</b> journaling streak
           </span>
         )}
       </div>

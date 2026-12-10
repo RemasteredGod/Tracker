@@ -25,7 +25,7 @@ export function MoveOverdueButton({ className = "" }: { className?: string }) {
           }
         })
       }
-      className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold tracking-normal normal-case text-warn-ink hover:bg-warn/10 disabled:opacity-50 ${className}`}
+      className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold tracking-normal normal-case text-warn-ink hover:bg-accent-soft disabled:opacity-50 ${className}`}
     >
       {pending ? "Moving…" : "Move all to today"}
     </button>

@@ -84,8 +84,8 @@ export function AddManualApp() {
   const [pending, start] = useTransition();
 
   return (
-    <details className="rounded-lg border border-edge px-3.5 py-3 text-[13px]">
-      <summary className="cursor-pointer font-medium text-muted">Add an app manually</summary>
+    <details className="rounded-[10px] border border-edge px-3.5 py-3 text-[13px]">
+      <summary className="cursor-pointer font-semibold text-muted">Add an app manually</summary>
       <p className="pt-2 text-xs text-dim">
         Only needed when an app can&apos;t register itself and asks you for a client ID and secret. You still have to press
         Allow when it sends you here; an app that isn&apos;t allowed within a day is removed, like any other unapproved one.
@@ -98,13 +98,13 @@ export function AddManualApp() {
           <input className={field} value={uri} onChange={(e) => setUri(e.target.value)} placeholder="https://example.com/oauth/callback" />
         </Label>
         <label className="flex items-center gap-2 text-muted">
-          <input type="checkbox" checked={wantsSecret} onChange={(e) => setWantsSecret(e.target.checked)} />
+          <input type="checkbox" className="size-4 accent-ink" checked={wantsSecret} onChange={(e) => setWantsSecret(e.target.checked)} />
           This app needs a client secret
         </label>
         {error && <p className="rounded-lg border border-warn/30 bg-warn/8 px-3 py-2 text-warn-ink">{error}</p>}
         {result && (
-          <div className="flex flex-col gap-1.5 rounded-lg border border-accent/30 bg-accent/8 px-3 py-2">
-            <span className="font-medium">Added. Copy these into the app now.</span>
+          <div className="flex flex-col gap-1.5 rounded-lg border border-edge bg-raised px-3 py-2">
+            <span className="font-semibold">Added. Copy these into the app now.</span>
             <code className="overflow-x-auto font-mono text-xs">client_id: {result.client_id}</code>
             {result.client_secret && (
               <code className="overflow-x-auto font-mono text-xs">client_secret: {result.client_secret}</code>

@@ -141,7 +141,7 @@ export function WhenPicker({ value, onChange, today }: { value: When; onChange: 
             type="time"
             value={value.time ?? ""}
             onChange={(e) => set({ time: e.target.value || null })}
-            className="h-8 rounded-lg border border-edge-2 bg-card px-2 text-[13px] text-ink outline-none focus:border-accent"
+            className="h-8 rounded-lg border border-edge-2 bg-card px-2 text-[13px] text-ink outline-none focus:border-blue"
           />
           {TIMES.map((t) => (
             <button key={t} type="button" onClick={() => set({ time: t })} className={chip(value.time === t)}>

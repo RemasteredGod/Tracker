@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { createGoal, setGoalStatus, updateGoal, type GoalInput } from "@/app/goal-actions";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { createGoal, deleteGoal, setGoalStatus, updateGoal, type GoalInput } from "@/app/goal-actions";
 import { Dialog, Label } from "@/components/dialog";
 import { IconPlus } from "@/components/icons";
 import { btn, field } from "@/components/ui";
@@ -71,7 +71,7 @@ export function GoalForm({
         <input value={v.title} onChange={(e) => set("title", e.target.value)} required placeholder="Read 24 books" className={field} />
       </Label>
       <Label text="Description">
-        <textarea value={v.description} onChange={(e) => set("description", e.target.value)} rows={2} placeholder="Why this matters (optional)" className={`${field} h-auto py-2`} />
+        <textarea value={v.description} onChange={(e) => set("description", e.target.value)} rows={2} placeholder="Why this matters (optional)" className={`${field} h-auto! py-2`} />
       </Label>
       <div className="grid grid-cols-2 gap-3">
         <Label text="Category">
@@ -98,7 +98,7 @@ export function GoalForm({
               ["numeric", "A number", "e.g. 19 / 24"],
               ["tasks", "Linked tasks", "Done tasks count"],
             ] as const).map(([value, label, hint]) => (
-              <label key={value} className={`flex cursor-pointer flex-col gap-0.5 rounded-lg border p-2.5 ${v.type === value ? "border-accent bg-accent/8" : "border-edge"}`}>
+              <label key={value} className={`flex cursor-pointer flex-col gap-0.5 rounded-lg border p-2.5 ${v.type === value ? "border-ink bg-active" : "border-edge"}`}>
                 <input type="radio" name="type" value={value} checked={v.type === value} onChange={() => set("type", value)} className="sr-only" />
                 <span className="text-[13px] font-medium">{label}</span>
                 <span className="text-[11px] text-dim">{hint}</span>
@@ -122,37 +122,31 @@ export function GoalForm({
       )}
       {v.type === "milestone" && allowTypeChange && submitLabel === "Create goal" && (
         <Label text="Milestones (one per line)">
-          <textarea value={milestones} onChange={(e) => setMilestones(e.target.value)} rows={3} placeholder={"Outline\nFirst draft\nShip it"} className={`${field} h-auto py-2`} />
+          <textarea value={milestones} onChange={(e) => setMilestones(e.target.value)} rows={3} placeholder={"Outline\nFirst draft\nShip it"} className={`${field} h-auto! py-2`} />
         </Label>
       )}
       <Label text="Target date">
         <input type="date" value={v.target_date} onChange={(e) => set("target_date", e.target.value)} className={field} />
       </Label>
       {error && <p className="text-xs text-warn-ink">{error}</p>}
-      <button type="submit" disabled={pending || !v.title.trim()} className={`${btn.primary} h-11`}>
+      <button type="submit" disabled={pending || !v.title.trim()} className={`${btn.primary} h-11!`}>
         {pending ? "Saving…" : submitLabel}
       </button>
     </form>
   );
 }
 
-export function NewGoalButton({ variant = "button" }: { variant?: "button" | "card" }) {
+/** Track-red action button (Add a goal). */
+const accentBtn =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-[9px] bg-accent px-4 font-bold text-accent-ink hover:bg-accent-hover disabled:opacity-60";
+
+export function NewGoalButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      {variant === "card" ? (
-        <button
-          onClick={() => setOpen(true)}
-          className="flex min-h-40 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-ghost-3 text-muted hover:border-accent hover:text-ink"
-        >
-          <span className="flex items-center gap-1.5 font-medium"><IconPlus size={16} /> New goal</span>
-          <span className="text-xs text-dim">Milestones, a number, or linked tasks</span>
-        </button>
-      ) : (
-        <button onClick={() => setOpen(true)} className={btn.primary}>
-          <IconPlus size={16} strokeWidth={2.2} /> New goal
-        </button>
-      )}
+      <button onClick={() => setOpen(true)} className={accentBtn}>
+        <IconPlus size={16} strokeWidth={2.4} /> Add a goal
+      </button>
       <Dialog open={open} onClose={() => setOpen(false)} title="New goal" wide>
         <GoalForm submitLabel="Create goal" onSubmit={(v, ms) => createGoal({ ...toInput(v), title: v.title, milestones: ms })} />
       </Dialog>
@@ -160,31 +154,88 @@ export function NewGoalButton({ variant = "button" }: { variant?: "button" | "ca
   );
 }
 
-export function EditGoalButton({ id, initial }: { id: string; initial: GoalFormValues }) {
-  const [open, setOpen] = useState(false);
+type Status = "active" | "paused" | "completed" | "dropped";
+
+/** Goal detail header: "Mark complete" for active goals plus a ⋯ menu (edit, pause/resume/reopen, delete). */
+export function GoalActions({ id, title, status, initial }: { id: string; title: string; status: Status; initial: GoalFormValues }) {
+  const [menu, setMenu] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setMenu(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
+  const run = (fn: () => Promise<void>) => {
+    setMenu(false);
+    startTransition(fn);
+  };
+  const item = "h-9 rounded-md px-3 text-left hover:bg-raised disabled:opacity-60";
+
   return (
-    <>
-      <button onClick={() => setOpen(true)} className={btn.secondary}>Edit</button>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Edit goal" wide>
+    <div ref={ref} className="relative flex shrink-0 items-center gap-2">
+      {status === "active" && (
+        <button disabled={pending} onClick={() => run(() => setGoalStatus(id, "completed"))} className={btn.secondary}>
+          Mark complete
+        </button>
+      )}
+      <button
+        onClick={() => setMenu((m) => !m)}
+        aria-label="Goal actions"
+        aria-haspopup="menu"
+        aria-expanded={menu}
+        className="flex size-[38px] items-center justify-center rounded-[9px] border border-edge bg-card text-ink hover:bg-raised"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
+      </button>
+      {menu && (
+        <div role="menu" className="absolute top-11 right-0 z-20 flex w-44 flex-col rounded-lg border border-edge bg-panel p-1 shadow-xl">
+          <button role="menuitem" onClick={() => { setMenu(false); setEditing(true); }} className={item}>Edit</button>
+          {status === "active" && <button role="menuitem" disabled={pending} onClick={() => run(() => setGoalStatus(id, "paused"))} className={item}>Pause</button>}
+          {status === "paused" && <button role="menuitem" disabled={pending} onClick={() => run(() => setGoalStatus(id, "active"))} className={item}>Resume</button>}
+          {status === "paused" && <button role="menuitem" disabled={pending} onClick={() => run(() => setGoalStatus(id, "completed"))} className={item}>Mark complete</button>}
+          {(status === "completed" || status === "dropped") && <button role="menuitem" disabled={pending} onClick={() => run(() => setGoalStatus(id, "active"))} className={item}>Reopen</button>}
+          <button
+            role="menuitem"
+            disabled={pending}
+            onClick={() => { setMenu(false); if (confirm(`Delete “${title}”? Linked tasks are kept.`)) startTransition(() => deleteGoal(id)); }}
+            className={`${item} text-warn-ink`}
+          >
+            Delete
+          </button>
+        </div>
+      )}
+      <Dialog open={editing} onClose={() => setEditing(false)} title="Edit goal" wide>
         <GoalForm
           initial={initial}
           submitLabel="Save"
           onSubmit={async (v) => {
             await updateGoal(id, toInput(v));
-            setOpen(false);
+            setEditing(false);
           }}
         />
       </Dialog>
-    </>
+    </div>
   );
 }
 
-export function GoalStatusButton({
-  id, status, label, variant = "secondary",
-}: { id: string; status: "active" | "paused" | "completed" | "dropped"; label: string; variant?: keyof typeof btn }) {
+export function GoalStatusButton({ id, status, label }: { id: string; status: Status; label: string }) {
   const [pending, startTransition] = useTransition();
   return (
-    <button disabled={pending} onClick={() => startTransition(() => setGoalStatus(id, status))} className={variant === "secondary" && label === "Resume" ? "h-7 rounded-md border border-edge px-2.5 text-xs text-ink hover:bg-raised" : btn[variant]}>
+    <button
+      disabled={pending}
+      onClick={() => startTransition(() => setGoalStatus(id, status))}
+      className="h-7 shrink-0 rounded-md border border-edge-2 bg-card px-2.5 text-xs font-semibold text-ink hover:bg-raised disabled:opacity-60"
+    >
       {label}
     </button>
   );

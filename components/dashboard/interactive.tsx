@@ -12,13 +12,13 @@ import type { HabitView, Priority, TaskView } from "@/lib/types";
 
 const PRIORITY_LABEL: Record<Priority, string> = { high: "High", med: "Med", low: "Low" };
 const PRIORITY_BADGE: Record<Priority, string> = {
-  high: "text-warn",
+  high: "rounded-full bg-accent-soft px-2 py-0.5 text-accent-hover",
   med: "text-muted",
   low: "text-dim",
 };
-/** Open diamond outline: madder for high priority or overdue, faint otherwise. */
+/** Open square outline: track red for high priority or overdue, ink otherwise. */
 const openColor = (t: { priority: Priority; overdue?: boolean }) =>
-  t.priority === "high" || t.overdue ? "var(--color-accent)" : "var(--color-dim)";
+  t.priority === "high" || t.overdue ? "var(--color-accent)" : "var(--color-ink)";
 
 function useToggle(initial: boolean, commit: (next: boolean) => Promise<void>) {
   const [value, setOptimistic] = useOptimistic(initial);
@@ -39,7 +39,7 @@ function useToggle(initial: boolean, commit: (next: boolean) => Promise<void>) {
 
 export function PriorityBadge({ priority }: { priority: Priority }) {
   return (
-    <span className={`w-11 shrink-0 text-right text-[12px] font-semibold ${PRIORITY_BADGE[priority]}`}>
+    <span className={`shrink-0 text-right text-[12.5px] font-bold ${priority === "high" ? "" : "w-11"} ${PRIORITY_BADGE[priority]}`}>
       {PRIORITY_LABEL[priority]}
     </span>
   );
@@ -91,13 +91,13 @@ export function TaskRow({
           <CheckCircle done={done} size={22} color={openColor(task)} />
         </button>
         {title(`min-w-0 flex-1 truncate text-sm ${titleCls}`)}
-        {task.dueShort && <span className={`font-mono text-xs ${task.overdue ? "text-warn" : "text-ink"}`}>{task.dueShort}</span>}
+        {task.dueShort && <span className={`text-[13px] font-semibold ${task.overdue ? "text-warn-ink" : "text-dim"}`}>{task.dueShort}</span>}
       </div>
     );
   }
 
   return (
-    <div className={`flex min-h-[42px] items-center gap-3 ${border} ${selected ? "-mx-3 rounded-xl bg-raised px-3" : ""}`}>
+    <div className={`flex min-h-[42px] items-center gap-3 ${border} ${selected ? "-mx-3 rounded-[9px] bg-active px-3" : ""}`}>
       <button
         onClick={toggle}
         disabled={pending}
@@ -108,34 +108,41 @@ export function TaskRow({
         <CheckCircle done={done} size={variant === "full" ? 20 : 22} color={openColor(task)} />
       </button>
       <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap">
-        {title(`truncate ${titleCls}`)}
+        {title(`truncate font-semibold ${titleCls}`)}
         {task.recurrence && (
           <span role="img" aria-label={describeRule(task.recurrence, null, fmt)} title={describeRule(task.recurrence, null, fmt)} className="shrink-0 text-dim">
             <IconRepeat size={12} />
           </span>
         )}
         {variant === "full" && task.goalTitle && (
-          <span className="flex shrink-0 items-center gap-1 text-[11px] text-dim">
+          <span className="flex shrink-0 items-center gap-1 text-[12.5px] text-blue">
             <IconTarget size={12} />
             {task.goalTitle}
           </span>
         )}
-        {task.subtasks && <span className="shrink-0 font-mono text-[11px] text-dim">{task.subtasks.done}/{task.subtasks.total}</span>}
+        {task.subtasks && <span className="shrink-0 text-[12.5px] text-dim">{task.subtasks.done}/{task.subtasks.total}</span>}
       </span>
-      {task.tags[0] && <span className="hidden shrink-0 font-mono text-[11px] text-dim min-[900px]:inline">#{task.tags[0]}</span>}
-      <span className={`w-20 shrink-0 text-right font-mono text-xs ${task.overdue ? "text-warn" : ""}`}>{task.dueLabel}</span>
+      {task.tags[0] && <span className="hidden shrink-0 text-[12.5px] text-dim min-[900px]:inline">#{task.tags[0]}</span>}
+      <span className={`w-20 shrink-0 text-right text-[13px] font-semibold ${task.overdue ? "text-warn-ink" : "text-muted"}`}>{task.dueLabel}</span>
       <PriorityBadge priority={task.priority} />
     </div>
   );
 }
 
 /** Today's check-in button for a habit. */
-export function HabitTodayToggle({ habit, variant }: { habit: HabitView; variant: "square" | "square-lg" | "circle" }) {
+export function HabitTodayToggle({ habit, variant }: { habit: HabitView; variant: "square" | "square-lg" | "circle" | "ring" }) {
   const [done, toggle, pending] = useToggle(habit.todayDone, (next) => setHabitToday(habit.id, next));
   const label = `${habit.name} today, ${done ? "done" : "not done"}`;
 
-  const size = variant === "circle" ? 30 : variant === "square-lg" ? 26 : 24;
-  const body = <Diamond size={size} done={done} fill={done ? undefined : "var(--color-raised)"} color={done ? undefined : "var(--color-dim)"} />;
+  const size = variant === "circle" || variant === "ring" ? 30 : variant === "square-lg" ? 26 : 24;
+  const body = <Diamond round size={size} done={done} color={done ? undefined : "var(--color-edge-2)"} />;
+  if (variant === "ring") {
+    return (
+      <button onClick={toggle} disabled={pending} aria-label={label} aria-pressed={done} className="-m-1.5 flex size-11 shrink-0 items-center justify-center">
+        {body}
+      </button>
+    );
+  }
   if (variant === "circle") {
     return (
       <button onClick={toggle} disabled={pending} aria-label={label} aria-pressed={done} className="flex min-w-0 flex-col items-center gap-1.5">
@@ -147,6 +154,26 @@ export function HabitTodayToggle({ habit, variant }: { habit: HabitView; variant
   return (
     <button onClick={toggle} disabled={pending} aria-label={label} aria-pressed={done} className="flex h-11 w-full items-center justify-center">
       {body}
+    </button>
+  );
+}
+
+/** Square check for one task (Today plan rows): ink outline, track red when high priority or overdue. */
+export function TaskCheck({ task }: { task: TaskView }) {
+  const toast = useToast();
+  const [done, toggle, pending] = useToggle(task.done, async (next) => {
+    await setTaskDone(task.id, next);
+    if (next) toast({ message: `Completed “${task.title}”`, action: { label: "Undo", run: () => setTaskDone(task.id, false) } });
+  });
+  return (
+    <button
+      onClick={toggle}
+      disabled={pending}
+      aria-label={`${done ? "Mark not done" : "Complete"}: ${task.title}`}
+      aria-pressed={done}
+      className="-m-2.5 flex size-10 shrink-0 items-center justify-center"
+    >
+      <Diamond size={19} done={done} color={done ? undefined : openColor(task)} />
     </button>
   );
 }

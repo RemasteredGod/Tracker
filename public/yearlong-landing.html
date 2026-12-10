@@ -440,6 +440,20 @@ footer a { color: #fff; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Launch notice: Register buttons before go-live. */
+.launch { width: min(92vw, 460px); padding: 0; border: 0; border-radius: 14px; background: var(--bib); color: var(--ink); box-shadow: 0 30px 60px -20px rgba(20, 20, 20, .55); }
+.launch::backdrop { background: rgba(20, 20, 20, .55); }
+.launch-band { display: flex; justify-content: space-between; padding: 12px 20px; background: var(--track); color: #fff; font-stretch: 78%; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: .85rem; border-radius: 14px 14px 0 0; }
+.launch-body { padding: 22px 22px 20px; }
+.launch h2 { margin: 0; font-stretch: 62%; font-weight: 900; font-size: 2.6rem; line-height: .95; text-transform: uppercase; }
+.launch p { margin: 10px 0 0; color: #4A4741; }
+.launch-clock { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 18px 0 6px; }
+.launch-clock div { padding: 10px 4px 8px; border-radius: 9px; background: #fff; box-shadow: inset 0 0 0 1px #E2E1DC; text-align: center; }
+.launch-clock b { display: block; font-stretch: 62%; font-weight: 900; font-size: 2.3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.launch-clock span { font-size: .78rem; color: #6E6A63; text-transform: uppercase; letter-spacing: .06em; }
+.launch-actions { display: flex; gap: 10px; margin-top: 18px; }
+.launch-actions .btn { flex: 1; }
 </style>
 </head>
 <body>
@@ -964,6 +978,57 @@ footer a { color: #fff; }
         status.textContent = "Saved as yearlong-2027-bib.png. Post it, then register before 12 January.";
       }, "image/png");
     });
+  });
+})();
+</script>
+<dialog class="launch" id="launch" aria-labelledby="launch-title" aria-describedby="launch-desc">
+  <div class="launch-band"><span>Yearlong 2027</span><span>Start line</span></div>
+  <div class="launch-body">
+    <h2 id="launch-title">We go live on 15 December</h2>
+    <p id="launch-desc">Registration opens when Yearlong launches on Tuesday 15 December 2026. Time until the start gun:</p>
+    <div class="launch-clock" role="timer" aria-live="off">
+      <div><b data-cd="d">0</b><span>Days</span></div>
+      <div><b data-cd="h">00</b><span>Hours</span></div>
+      <div><b data-cd="m">00</b><span>Min</span></div>
+      <div><b data-cd="s">00</b><span>Sec</span></div>
+    </div>
+    <div class="launch-actions">
+      <a class="btn btn-ink" href="#bib" data-launch-close>Make your bib</a>
+      <button class="btn btn-line" type="button" data-launch-close>Got it</button>
+    </div>
+  </div>
+</dialog>
+<script>
+(function () {
+  "use strict";
+  // Go-live: 15 December 2026, midnight India time.
+  var LAUNCH = new Date("2026-12-15T00:00:00+05:30");
+  var dlg = document.getElementById("launch");
+  if (!dlg || typeof dlg.showModal !== "function") return;
+  var timer = null;
+  function pad(n) { return n < 10 ? "0" + n : String(n); }
+  function tick() {
+    var ms = LAUNCH.getTime() - Date.now();
+    if (ms <= 0) { dlg.close(); return; }
+    var t = Math.floor(ms / 1000);
+    var parts = { d: Math.floor(t / 86400), h: pad(Math.floor(t / 3600) % 24), m: pad(Math.floor(t / 60) % 60), s: pad(t % 60) };
+    dlg.querySelectorAll("[data-cd]").forEach(function (el) { el.textContent = parts[el.getAttribute("data-cd")]; });
+  }
+  document.querySelectorAll('a[href="/login"]').forEach(function (a) {
+    if (!/register/i.test(a.textContent || "")) return;
+    a.addEventListener("click", function (e) {
+      if (Date.now() >= LAUNCH.getTime()) return; // Live: go straight to sign-up.
+      e.preventDefault();
+      tick();
+      dlg.showModal();
+      clearInterval(timer);
+      timer = setInterval(tick, 1000);
+    });
+  });
+  dlg.addEventListener("close", function () { clearInterval(timer); });
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+  dlg.querySelectorAll("[data-launch-close]").forEach(function (b) {
+    b.addEventListener("click", function () { dlg.close(); });
   });
 })();
 </script>

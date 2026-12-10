@@ -1,39 +1,49 @@
-/** The Bandha stepped ikat diamond, on a 14-unit grid. Filled turmeric = done; outline = open. Nothing else uses the shape. */
-const POINTS = "6,0 8,0 8,2 10,2 10,4 12,4 12,6 14,6 14,8 12,8 12,10 10,10 10,12 8,12 8,14 6,14 6,12 4,12 4,10 2,10 2,8 0,8 0,6 2,6 2,4 4,4 4,2 6,2";
-
+/**
+ * Yearlong check mark. Square = task, round = habit (`round`).
+ * Done: filled with a white tick. Open: outline only.
+ * (Kept under the old `Diamond` name so every call site picks up the new mark.)
+ */
 export function Diamond({
-  size = 18, done = false, color, fill, dashed = false, className,
+  size = 18, done = false, color, fill, dashed = false, round = false, className,
 }: {
   size?: number;
   done?: boolean;
-  /** Outline (or solid fill when `done`) colour. Defaults: turmeric when done, faint when open. */
+  /** Outline (or solid fill when `done`) colour. Defaults: ink when done, ghost-2 when open. */
   color?: string;
-  /** Fill for an open diamond (e.g. raised-2). */
+  /** Fill for an open mark. */
   fill?: string;
   dashed?: boolean;
+  /** Round mark, used for habits. */
+  round?: boolean;
   className?: string;
 }) {
-  const tone = color ?? (done ? "var(--color-done)" : "var(--color-dim)");
+  const tone = color ?? (done ? (round ? "var(--color-accent)" : "var(--color-solid)") : "var(--color-edge-2)");
+  const tick = !color && !round ? "var(--color-solid-ink)" : "#fff";
+  const rx = round ? 7 : 2.6;
   return (
-    <svg width={size} height={size} viewBox="-1 -1 16 16" aria-hidden="true" className={className} style={{ flexShrink: 0 }}>
-      <polygon
-        points={POINTS}
-        fill={done ? tone : (fill ?? "none")}
-        stroke={done ? "none" : tone}
-        strokeWidth={1.5}
-        strokeDasharray={dashed ? "2 1.6" : undefined}
-        strokeLinejoin="miter"
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" className={className} style={{ flexShrink: 0 }}>
+      <rect
+        x={1}
+        y={1}
+        width={14}
+        height={14}
+        rx={rx}
+        fill={done ? tone : (fill ?? "var(--color-card)")}
+        stroke={tone}
+        strokeWidth={done ? 0 : 1.8}
+        strokeDasharray={dashed ? "2.2 1.8" : undefined}
       />
+      {done && <path d="M4.4 8.3l2.4 2.4 4.8-5.2" fill="none" stroke={tick} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />}
     </svg>
   );
 }
 
-/** A row of diamonds touching tip to tip: milestone or streak chain. */
+/** A row of marks: milestone or streak chain. */
 export function DiamondChain({ total, done, size = 16 }: { total: number; done: number; size?: number }) {
   const n = Math.max(0, Math.min(total, 12));
   return (
-    <span className="inline-flex items-center" style={{ gap: 0 }} role="img" aria-label={`${done} of ${total}`}>
-      {Array.from({ length: n }, (_, i) => <Diamond key={i} size={size} done={i < done} />)}
+    <span className="inline-flex items-center gap-1" role="img" aria-label={`${done} of ${total}`}>
+      {Array.from({ length: n }, (_, i) => <Diamond key={i} size={size} done={i < done} color={i < done ? "var(--color-blue)" : undefined} />)}
     </span>
   );
 }

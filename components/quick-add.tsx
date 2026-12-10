@@ -102,7 +102,7 @@ function Chips({ c, compact = false }: { c: Composer; compact?: boolean }) {
   const { when, detected, parsed, today, fmt } = c;
   const base = `inline-flex items-center gap-1 rounded-full font-medium ${compact ? "h-6 px-2 text-[11px]" : "h-8 px-3 text-xs"}`;
   const tone = (auto: boolean, set: boolean) =>
-    auto ? "bg-accent-soft text-accent" : set ? "bg-raised text-ink" : "border border-dashed border-edge-2 text-dim hover:text-ink";
+    auto ? "bg-blue-soft text-blue" : set ? "bg-raised text-ink" : "border border-dashed border-edge-2 text-dim hover:text-ink";
   const open = () => c.setPanel(true);
 
   return (
@@ -138,7 +138,7 @@ function Panel({ c, onClose }: { c: Composer; onClose: () => void }) {
   return (
     <div className="flex flex-col gap-3">
       {c.asking && (
-        <div className="rounded-lg border border-accent/30 bg-accent-soft px-3 py-2 text-[13px]">
+        <div className="rounded-lg border border-blue/30 bg-blue-soft px-3 py-2 text-[13px]">
           <p className="font-medium text-ink">When is “{c.parsed?.title || c.text.trim()}” due?</p>
           <p className="text-xs text-muted">Pick a day, or add it without a date.</p>
         </div>
@@ -210,7 +210,7 @@ export function QuickAddInline({ className = "" }: { className?: string }) {
           c.submit(c.asking); // second Enter while asking adds without a date
         }}
       >
-        <label className="flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-lg border border-edge-2 bg-card px-2.5 text-dim focus-within:border-accent">
+        <label className="flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-lg border border-edge-2 bg-card px-2.5 text-dim focus-within:border-blue">
           <IconPlus size={15} />
           <input
             ref={inputRef}
@@ -303,7 +303,7 @@ export function QuickAddSheet({
           placeholder="Gym tomorrow 7am #health"
           enterKeyHint="done"
           disabled={c.pending}
-          className="h-12 rounded-[10px] border border-edge-2 bg-card px-3 text-base text-ink outline-none placeholder:text-dim focus:border-accent"
+          className="h-12 rounded-[10px] border border-edge-2 bg-card px-3 text-base text-ink outline-none placeholder:text-dim focus:border-blue"
         />
         <Chips c={c} />
         {!c.panel && !c.text.trim() && (
@@ -364,16 +364,16 @@ export function QuickAddButton({ variant }: { variant: "bar" | "fab" | "side" | 
   return (
     <>
       {variant === "side" ? (
-        <button onClick={() => setOpen(true)} className="flex h-11 w-full items-center gap-2.5 rounded-xl bg-accent px-3.5 font-semibold text-accent-ink hover:bg-accent-hover">
+        <button onClick={() => setOpen(true)} className="flex h-[42px] w-full items-center gap-2.5 rounded-[9px] bg-solid px-3 font-bold text-solid-ink hover:opacity-90" style={{ fontStretch: "85%" }}>
           <IconPlus size={18} strokeWidth={2.4} /> New task
-          <kbd className="ml-auto rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-[11px] text-accent-hover">N</kbd>
+          <kbd className="ml-auto rounded-[5px] bg-white/15 px-[7px] py-px text-[12px] font-bold">N</kbd>
         </button>
       ) : variant === "rail" ? (
-        <button onClick={() => setOpen(true)} aria-label="New task" title="New task (N)" className="flex size-11 items-center justify-center rounded-xl bg-accent text-accent-ink hover:bg-accent-hover">
+        <button onClick={() => setOpen(true)} aria-label="New task" title="New task (N)" className="flex size-[46px] items-center justify-center rounded-xl bg-solid text-solid-ink hover:opacity-90">
           <IconPlus size={20} strokeWidth={2.4} />
         </button>
       ) : variant === "tab" ? (
-        <button onClick={() => setOpen(true)} aria-label="New task" className="mx-auto -mt-1 flex size-12 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-[0_6px_18px_rgba(0,0,0,0.5)]">
+        <button onClick={() => setOpen(true)} aria-label="New task" className="mx-auto -mt-1 flex size-12 items-center justify-center rounded-2xl bg-solid text-solid-ink shadow-[0_6px_18px_rgba(0,0,0,0.18)]">
           <IconPlus size={22} strokeWidth={2.4} />
         </button>
       ) : variant === "bar" ? (
@@ -387,7 +387,7 @@ export function QuickAddButton({ variant }: { variant: "bar" | "fab" | "side" | 
         <button
           onClick={() => setOpen(true)}
           aria-label="Quick add"
-          className="fixed right-5 bottom-[calc(92px+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-[0_6px_18px_rgba(0,0,0,0.5)]"
+          className="fixed right-5 bottom-[calc(92px+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-[0_6px_18px_rgba(0,0,0,0.18)]"
         >
           <IconPlus size={24} strokeWidth={2.4} />
         </button>

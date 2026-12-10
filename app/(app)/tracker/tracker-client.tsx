@@ -11,9 +11,10 @@ import { btn, field } from "@/components/ui";
 
 const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
+/** Round check-in mark for one habit on one day (round = habit, square = task). */
 export function HabitDayCell({
   habitId, date, done, today = false, size = "md", label,
-}: { habitId: string; date: string; done: boolean; today?: boolean; size?: "md" | "lg"; label: string }) {
+}: { habitId: string; date: string; done: boolean; today?: boolean; size?: "md" | "lg" | "xl"; label: string }) {
   const [value, setValue] = useOptimistic(done);
   const [pending, startTransition] = useTransition();
   const toggle = () =>
@@ -22,20 +23,19 @@ export function HabitDayCell({
       await setHabitLog(habitId, date, !value);
     });
 
-  const big = size === "lg";
   return (
     <button
       onClick={toggle}
       disabled={pending}
       aria-label={`${label}, ${value ? "done" : "not done"}`}
       aria-pressed={value}
-      className={`flex shrink-0 items-center justify-center ${big ? "size-11" : "h-10"}`}
+      className={`flex shrink-0 items-center justify-center ${size === "md" ? "h-10 w-10" : "size-11"}`}
     >
       <Diamond
-        size={big ? 30 : 26}
+        round
+        size={size === "xl" ? 40 : size === "lg" ? 36 : 26}
         done={value}
-        fill={value ? undefined : "var(--color-raised)"}
-        color={value ? undefined : today ? "var(--color-dim)" : "var(--color-ghost)"}
+        color={value ? undefined : today ? "var(--color-dim)" : undefined}
       />
     </button>
   );
@@ -83,7 +83,7 @@ function HabitForm({ initial, onSubmit, submitLabel }: { initial?: HabitInput; o
         <legend className="pb-1.5 text-[13px] font-medium text-muted">Frequency</legend>
         <div className="flex flex-wrap gap-2">
           {([["daily", "Every day"], ["days", "Specific days"], ["weekly", "Times per week"]] as const).map(([v, l]) => (
-            <label key={v} className={`flex h-9 cursor-pointer items-center rounded-lg border px-3 text-[13px] ${freq === v ? "border-accent bg-accent/8" : "border-edge text-muted"}`}>
+            <label key={v} className={`flex h-9 cursor-pointer items-center rounded-lg border px-3 text-[13px] ${freq === v ? "border-ink bg-active font-semibold text-ink" : "border-edge text-muted"}`}>
               <input type="radio" name="freq" checked={freq === v} onChange={() => setFreq(v)} className="sr-only" />
               {l}
             </label>
@@ -100,7 +100,7 @@ function HabitForm({ initial, onSubmit, submitLabel }: { initial?: HabitInput; o
                   aria-pressed={on}
                   aria-label={["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i]}
                   onClick={() => setDays((d) => (on ? d.filter((x) => x !== i) : [...d, i]))}
-                  className={`size-10 rounded-lg text-[13px] font-medium ${on ? "bg-accent text-accent-ink" : "border border-edge text-muted"}`}
+                  className={`size-10 rounded-lg text-[13px] font-semibold ${on ? "bg-solid text-solid-ink" : "border border-edge text-muted"}`}
                 >
                   {l}
                 </button>
@@ -110,13 +110,13 @@ function HabitForm({ initial, onSubmit, submitLabel }: { initial?: HabitInput; o
         )}
         {freq === "weekly" && (
           <label className="flex items-center gap-2 text-[13px] text-muted">
-            <input type="number" min={1} max={7} value={target} onChange={(e) => setTarget(Number(e.target.value))} className={`${field} w-20`} />
+            <input type="number" min={1} max={7} value={target} onChange={(e) => setTarget(Number(e.target.value))} className={`${field} w-20!`} />
             times a week
           </label>
         )}
       </fieldset>
       {error && <p className="text-xs text-warn-ink">{error}</p>}
-      <button disabled={pending || !name.trim() || (freq === "days" && !days.length)} className={`${btn.primary} h-11`}>
+      <button disabled={pending || !name.trim() || (freq === "days" && !days.length)} className={`${btn.primary} h-11!`}>
         {pending ? "Saving…" : submitLabel}
       </button>
     </form>
@@ -127,8 +127,11 @@ export function NewHabitButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button onClick={() => setOpen(true)} className={btn.primary}>
-        <IconPlus size={16} strokeWidth={2.2} /> New habit
+      <button
+        onClick={() => setOpen(true)}
+        className="inline-flex h-10 items-center justify-center gap-2 rounded-[9px] bg-accent px-4 font-bold text-accent-ink hover:bg-accent-hover"
+      >
+        <IconPlus size={16} strokeWidth={2.4} /> <span><span className="sr-only">New </span>Habit</span>
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title="New habit">
         <HabitForm submitLabel="Add habit" onSubmit={async (v) => { await createHabit(v); setOpen(false); }} />
@@ -202,14 +205,14 @@ export function MetricRow({ metric }: { metric: { id: string; name: string; unit
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
         placeholder="today"
         aria-label={`${metric.name} today`}
-        className={`${field} h-9 w-24 font-mono ${pending ? "opacity-60" : ""}`}
+        className={`${field} h-9! w-24! ${pending ? "opacity-60" : ""}`}
       />
       <div className="flex h-8 flex-1 items-end gap-[3px]" role="img" aria-label={`${metric.name}, last 14 days`}>
         {metric.series.map((v, i) => (
           <span
             key={i}
             title={v === null ? "no entry" : String(v)}
-            className={`flex-1 rounded-t-sm ${v === null ? "h-px bg-edge" : i === metric.series.length - 1 ? "bg-done" : "bg-done-deep"}`}
+            className={`flex-1 rounded-t-sm ${v === null ? "h-px bg-edge" : i === metric.series.length - 1 ? "bg-solid" : "bg-ghost-2"}`}
             style={v === null ? undefined : { height: `${max === min ? 60 : 20 + ((v - min) / (max - min)) * 80}%` }}
           />
         ))}
@@ -242,8 +245,8 @@ export function NewMetricForm() {
         });
       }}
     >
-      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="+ New number, e.g. Sleep" aria-label="New tracker name" className={`${field} h-9 max-w-56 flex-1`} />
-      <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="unit" aria-label="Unit" className={`${field} h-9 w-24`} />
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="+ New number, e.g. Sleep" aria-label="New tracker name" className={`${field} h-9! max-w-56 flex-1`} />
+      <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="unit" aria-label="Unit" className={`${field} h-9! w-24!`} />
       <button disabled={pending || !name.trim()} className={btn.secondary}>Add</button>
     </form>
   );
