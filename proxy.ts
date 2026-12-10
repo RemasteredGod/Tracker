@@ -27,6 +27,16 @@ const LANDING = "/yearlong-landing.html";
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
+  // Old domain -> useyearlong.com, 308 so the path and query survive. Off unless
+  // CANONICAL_REDIRECT=1. The API and discovery paths are left alone: the phone app and
+  // connected AI apps still use reachify.quest (see mobile/src/net.ts, mobile/eas.json).
+  if (process.env.CANONICAL_REDIRECT === "1" && !pathname.startsWith("/api/") && !pathname.startsWith("/.well-known/")) {
+    const host = (request.headers.get("host") ?? "").split(":")[0].toLowerCase();
+    if (host === "reachify.quest" || host === "www.reachify.quest") {
+      return NextResponse.redirect(new URL(pathname + search, "https://useyearlong.com"), 308);
+    }
+  }
+
   if (CARRIES_OWN_CREDENTIALS(pathname)) return NextResponse.next();
 
   const signedIn = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
