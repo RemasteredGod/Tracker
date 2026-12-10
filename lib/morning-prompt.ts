@@ -1,5 +1,5 @@
 /** The morning check-in the MCP connector offers as a prompt; also shown in Settings for Cowork scheduled tasks. */
-export const MORNING_PROMPT = `Run my morning check-in for my Tracker.
+export const MORNING_PROMPT = `Run my morning check-in for my Yearlong.
 
 1. Call get_day_overview (no date) to see today: overdue tasks, yesterday's unfinished tasks, today's tasks, habits due today and yesterday's journal.
 2. Greet me briefly and ask how I'm feeling today (mood 1–5) and how yesterday went.

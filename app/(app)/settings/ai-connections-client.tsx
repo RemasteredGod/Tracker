@@ -42,7 +42,7 @@ export function DisconnectAll({ count }: { count: number }) {
       <Dialog open={open} onClose={() => setOpen(false)} title="Disconnect every AI app?">
         <p className="text-muted">
           {count === 1 ? "The connected app" : `All ${count} connected apps`} will lose access immediately. Each one has to
-          ask again, and you have to press Allow again. Nothing in your tracker is deleted.
+          ask again, and you have to press Allow again. Nothing in Yearlong is deleted.
         </p>
         <p className="text-xs text-dim">
           This is also what to press after changing your password or if you think a connection has leaked: AI tokens are

@@ -58,7 +58,7 @@ export function Login({ onDone }: { onDone: () => void }) {
         <View style={{ height: 300, backgroundColor: t.accent, paddingHorizontal: 24, paddingBottom: 28, justifyContent: "flex-end", gap: 14 }}>
           <Diamond size={48} fill={t.onTurmeric} />
           <View style={{ gap: 4 }}>
-            <Text accessibilityRole="header" style={{ fontSize: 40, fontWeight: "700", letterSpacing: -0.4, lineHeight: 41, color: t.onAccent }}>Tracker</Text>
+            <Text accessibilityRole="header" style={{ fontSize: 40, fontWeight: "700", letterSpacing: -0.4, lineHeight: 41, color: t.onAccent }}>Yearlong</Text>
             <Text style={{ fontSize: 16, fontWeight: "500", color: t.onMadderMuted }}>Your day in one place: tasks, calendar, habits and goals.</Text>
           </View>
         </View>

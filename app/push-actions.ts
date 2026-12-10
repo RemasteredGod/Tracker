@@ -37,5 +37,5 @@ export async function removePushSubscription(endpointOrId: string): Promise<void
 
 export async function sendTestPush(): Promise<number> {
   await requireSession();
-  return sendToAll({ title: "Tracker", body: "Notifications are working.", url: "/settings", tag: "test" });
+  return sendToAll({ title: "Yearlong", body: "Notifications are working.", url: "/settings", tag: "test" });
 }

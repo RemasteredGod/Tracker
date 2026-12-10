@@ -2,9 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
 /**
- * Every route except /login, /today and /public (public view of today's tasks), static
+ * Every route except /login, /day, /today and /public (public day and booking page), static
  * assets, the cron endpoint (CRON_SECRET) and the MCP/OAuth API (OAuth tokens) requires a valid
- * session cookie. Signed-out visitors to "/" see /today instead of the login.
+ * session cookie. Signed-out visitors to "/" see the Yearlong landing page.
  */
 
 /*
@@ -22,6 +22,8 @@ const CARRIES_OWN_CREDENTIALS = (p: string) =>
   p.startsWith("/api/oauth/") ||      // public OAuth endpoints; /decide checks the session itself
   p.startsWith("/.well-known/");      // discovery documents are public by design
 
+const LANDING = "/yearlong-landing.html";
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
@@ -33,12 +35,18 @@ export async function proxy(request: NextRequest) {
     return signedIn ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();
   }
 
-  // Public read-only view of today's tasks: shown at "/" to signed-out visitors.
-  if (pathname === "/today" || pathname === "/public") return NextResponse.next();
-  if (!signedIn && pathname === "/") {
-    // Keep the query (?date=) so the landing page's day picker works at "/".
+  // Public read-only day/booking page: /day (also /today and /public).
+  if (pathname === "/day") {
     const url = request.nextUrl.clone();
     url.pathname = "/today";
+    return NextResponse.rewrite(url);
+  }
+  if (pathname === "/today" || pathname === "/public") return NextResponse.next();
+  // The Yearlong landing page (a static file in public/) is shown at "/" to signed-out visitors.
+  if (pathname === LANDING) return NextResponse.next();
+  if (!signedIn && pathname === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = LANDING;
     return NextResponse.rewrite(url);
   }
 
@@ -52,5 +60,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|sw.js|icons/|api/cron/).*)"],
+  matcher: ["/((?!_next/|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|sitemap.xml|sw.js|icons/|api/cron/).*)"],
 };

@@ -153,10 +153,10 @@ async function journalFor(date: string) {
 
 export function buildMcpServer(caller: Caller): McpServer {
   const server = new McpServer(
-    { name: "tracker", title: "Tracker", version: "1.0.0" },
+    { name: "yearlong", title: "Yearlong", version: "1.0.0" },
     {
       instructions:
-        "Personal task, habit, goal and journal tracker for one person. Dates are YYYY-MM-DD in the user's timezone " +
+        "Yearlong: personal task, habit, goal and journal tracker for one person. Dates are YYYY-MM-DD in the user's timezone " +
         `(${appTimeZone()}); times are HH:MM 24-hour. Use get_day_overview first for anything about today. ` +
         "Task ids come from get_day_overview or list_tasks. Confirm with the user before deleting tasks or making bulk changes.",
     },
@@ -568,7 +568,7 @@ export function buildMcpServer(caller: Caller): McpServer {
     "get_recent_ai_activity",
     {
       title: "Recent AI changes",
-      description: "The latest changes made to the tracker by connected AI apps (which app, what, when).",
+      description: "The latest changes made to Yearlong by connected AI apps (which app, what, when).",
       inputSchema: { limit: z.number().int().min(1).max(100).optional().describe("Default 20.") },
     },
     ({ limit }) =>

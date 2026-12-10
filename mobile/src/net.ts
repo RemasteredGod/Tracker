@@ -85,5 +85,5 @@ export async function fetchExport(format: "json" | "csv", table?: string): Promi
   }
   if (res.status === 401) { await dropToken(); throw new AuthError("Session expired"); }
   if (!res.ok) throw new ApiError(`Export failed (${res.status})`, undefined, res.status);
-  return { filename: safeFileName(res.headers.get("x-filename") ?? "", `tracker-export.${format}`), text: await res.text() };
+  return { filename: safeFileName(res.headers.get("x-filename") ?? "", `yearlong-export.${format}`), text: await res.text() };
 }

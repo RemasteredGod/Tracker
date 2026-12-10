@@ -30,7 +30,7 @@ export function ReplayIntro() {
 }
 
 const STEPS = [
-  { title: "Welcome to Tracker", body: "One place for today's plan, your tasks, habits and goals. This takes a minute." },
+  { title: "Welcome to Yearlong", body: "One place for today's plan, your tasks, habits and goals. This takes a minute." },
   { title: "Add your first task", body: "Type it the way you say it. Quick add reads dates, times, tags and priority." },
   { title: "Tick habits with one tap", body: "Each habit is a diamond. Fill it today and the week reads as a woven streak." },
 ] as const;

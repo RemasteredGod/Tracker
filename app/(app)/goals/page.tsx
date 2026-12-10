@@ -8,7 +8,7 @@ import { loadGoalCards, type GoalCard } from "@/lib/goals-data";
 import { SetupError } from "@/lib/supabase";
 import { GoalStatusButton, NewGoalButton } from "./goal-forms";
 
-export const metadata = { title: "Goals - Tracker" };
+export const metadata = { title: "Goals - Yearlong" };
 
 const TIMEFRAMES = ["yearly", "quarterly", "monthly", "weekly"] as const;
 const STATUSES = ["active", "paused", "completed", "dropped"] as const;

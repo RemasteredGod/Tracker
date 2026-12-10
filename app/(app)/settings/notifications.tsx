@@ -109,7 +109,7 @@ export function NotificationsPanel({
         {state === "off" && <button disabled={pending} onClick={enable} className={btn.primary}>Turn on for this device</button>}
         {state === "denied" && <span className="text-xs text-warn-ink">Notifications are blocked for this site. Allow them in your browser’s site settings.</span>}
         {state === "ios-install" && (
-          <span className="text-xs text-muted">On iPhone and iPad, first add Tracker to your Home Screen (Share → Add to Home Screen), then open it from there and turn notifications on.</span>
+          <span className="text-xs text-muted">On iPhone and iPad, first add Yearlong to your Home Screen (Share → Add to Home Screen), then open it from there and turn notifications on.</span>
         )}
         {state === "unsupported" && <span className="text-xs text-dim">This browser doesn’t support notifications.</span>}
         {state === "loading" && <span className="text-xs text-dim">Checking…</span>}
