@@ -86,7 +86,10 @@ const nextConfig: NextConfig = {
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
       // Discovery documents carry the issuer, which depends on the request host.
       { source: "/.well-known/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
-      // The service worker must always be re-checked so fixes roll out.
+      // Static assets from public/ are not fingerprinted, so a long (not immutable) cache with revalidation.
+      { source: "/icons/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }] },
+      { source: "/fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, stale-while-revalidate=86400" }] },
+      { source: "/og-image.png", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },      // The service worker must always be re-checked so fixes roll out.
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
     ];
   },
