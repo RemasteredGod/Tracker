@@ -91,7 +91,7 @@ export function Sidebar({ name, openTasks }: { name: string; openTasks: number |
     <nav aria-label="Main" className="sticky top-0 flex h-dvh w-[232px] shrink-0 flex-col gap-0.5 border-r border-rule bg-panel px-3.5 py-5">
       <div className="flex items-center gap-2.5 px-1 pb-4">
         <Logo size={30} />
-        <span className="text-[17px] font-bold tracking-[-0.01em]" style={{ fontStretch: "110%" }}>Tracker</span>
+        <span className="text-[17px] font-bold tracking-[-0.01em]" style={{ fontStretch: "110%" }}>Yearlong</span>
       </div>
       <div className="pb-3"><QuickAddButton variant="side" /></div>
       {item(TODAY)}

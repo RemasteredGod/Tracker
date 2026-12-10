@@ -15,7 +15,7 @@ import { AiConnections } from "./ai-connections";
 import { InstallApp, NotificationsPanel } from "./notifications";
 import { CalendarRefresh, ClockPicker, DateOrderPicker, LayoutPicker, TagChip, ThemePicker } from "./settings-client";
 
-export const metadata = { title: "Settings - Tracker" };
+export const metadata = { title: "Settings - Yearlong" };
 
 const DEFAULT_CATEGORIES = ["health", "career", "finance", "learning", "personal"];
 
@@ -92,7 +92,7 @@ export default async function SettingsPage() {
             <Row title="Layout" hint="Saved on this device only">
               <LayoutPicker current={mode} />
             </Row>
-            <Row title="Install" hint="Open Tracker from your home screen or taskbar. Pages you've opened work offline.">
+            <Row title="Install" hint="Open Yearlong from your home screen or taskbar. Pages you've opened work offline.">
               <InstallApp />
             </Row>
           </Section>

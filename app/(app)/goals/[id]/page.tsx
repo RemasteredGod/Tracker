@@ -12,7 +12,7 @@ import { dueLabels } from "@/lib/tasks";
 import { EditGoalButton, GoalStatusButton } from "../goal-forms";
 import { DeleteGoalButton, LinkTaskForm, MilestoneList, NumericUpdate, Reflection, UnlinkButton } from "./goal-detail";
 
-export const metadata = { title: "Goal - Tracker" };
+export const metadata = { title: "Goal - Yearlong" };
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const TYPE_LABEL = { milestone: "Milestones", numeric: "Number", tasks: "Linked tasks" } as const;

@@ -1,5 +1,5 @@
 /*
- * Tracker service worker.
+ * Yearlong service worker.
  *  - Offline: pages are network-first; the last copy of each page you opened
  *    is shown when there is no connection. Hashed build assets are cache-first.
  *  - Push: shows reminders sent by /api/cron/reminders.
@@ -24,7 +24,7 @@ self.addEventListener("activate", (event) => {
 });
 
 const OFFLINE_HTML = `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Offline · Tracker</title><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0c0e;color:#e6e8ea;font:15px system-ui,sans-serif">
+<title>Offline · Yearlong</title><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0c0e;color:#e6e8ea;font:15px system-ui,sans-serif">
 <div style="max-width:320px;padding:24px;text-align:center"><p style="font-weight:600;font-size:17px">You’re offline</p>
 <p style="color:#a1a7ae">This page hasn’t been opened on this device yet. Pages you’ve opened before still work offline.</p>
 <button onclick="location.reload()" style="margin-top:8px;height:40px;padding:0 16px;border:0;border-radius:10px;background:#3dd68c;color:#06140d;font-weight:600">Try again</button></div></body></html>`;
@@ -81,10 +81,10 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: "Tracker", body: event.data ? event.data.text() : "" };
+    data = { title: "Yearlong", body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Tracker", {
+    self.registration.showNotification(data.title || "Yearlong", {
       body: data.body || "",
       tag: data.tag,
       renotify: Boolean(data.tag),

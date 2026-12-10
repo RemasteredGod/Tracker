@@ -527,7 +527,7 @@ await check("initialize negotiates 2025-11-25", async () => {
   });
   eq(res.status, 200, "status");
   eq(body.result?.protocolVersion, "2025-11-25", "protocolVersion");
-  eq(body.result?.serverInfo?.name, "tracker", "serverInfo.name");
+  eq(body.result?.serverInfo?.name, "yearlong", "serverInfo.name");
 });
 await check("tools/list returns all 15 tools with explicit annotations", async () => {
   const { body } = await mcp(access, "tools/list");

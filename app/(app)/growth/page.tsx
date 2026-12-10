@@ -8,7 +8,7 @@ import { loadGrowth, RANGES, type RangeKey } from "@/lib/growth";
 import { SetupError } from "@/lib/supabase";
 import { JournalForm, ReviewForm } from "./growth-forms";
 
-export const metadata = { title: "Review - Tracker" };
+export const metadata = { title: "Review - Yearlong" };
 
 export default async function GrowthPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   await initFormat();

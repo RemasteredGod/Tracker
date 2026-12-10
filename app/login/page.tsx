@@ -3,7 +3,7 @@ import { Diamond } from "@/components/diamond";
 import { IconLock } from "@/components/icons";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Sign in - Tracker" };
+export const metadata: Metadata = { title: "Sign in - Yearlong" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <section className="flex flex-col justify-between gap-10 bg-accent px-6 py-8 text-[#1a0905] md:w-[44%] md:px-[5%] md:py-12">
         <div className="flex items-center gap-2.5">
           <Diamond size={26} done color="#1a0905" />
-          <span className="text-[22px] font-bold" style={{ fontStretch: "110%" }}>Tracker</span>
+          <span className="text-[22px] font-bold" style={{ fontStretch: "110%" }}>Yearlong</span>
         </div>
         <div className="hidden flex-col gap-5 md:flex">
           <h2 className="max-w-[12ch] text-[56px] leading-[1.05] font-bold tracking-[-0.01em]" style={{ fontStretch: "118%" }}>Your day in one place.</h2>

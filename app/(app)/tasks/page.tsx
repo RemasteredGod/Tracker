@@ -13,7 +13,7 @@ import { Board } from "./board";
 import { TaskDetail } from "./task-detail";
 import { TaskFilters } from "./task-filters";
 
-export const metadata = { title: "Tasks - Tracker" };
+export const metadata = { title: "Tasks - Yearlong" };
 
 type Params = { view?: string; q?: string; tag?: string; priority?: string; goal?: string; hide?: string; task?: string };
 const VIEWS = ["list", "today", "upcoming", "board"] as const;

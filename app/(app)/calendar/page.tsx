@@ -17,7 +17,7 @@ import { SetupError, db, must } from "@/lib/supabase";
 import type { TaskRow } from "@/lib/types";
 import { cancelBooking } from "@/app/booking-actions";
 
-export const metadata = { title: "Calendar - Tracker" };
+export const metadata = { title: "Calendar - Yearlong" };
 
 const VIEWS = ["month", "week", "day", "agenda"] as const;
 type View = (typeof VIEWS)[number];

@@ -30,7 +30,7 @@ export function GET(req: Request) {
     authorization_servers: [base],
     bearer_methods_supported: ["header"],
     scopes_supported: SCOPES,
-    resource_name: "Tracker",
+    resource_name: "Yearlong",
     resource_documentation: `${base}/`,
   });
 }

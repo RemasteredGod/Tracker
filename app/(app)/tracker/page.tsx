@@ -12,7 +12,7 @@ import { SetupError, db, must } from "@/lib/supabase";
 import type { HabitRow } from "@/lib/types";
 import { HabitDayCell, HabitMenu, MetricRow, NewHabitButton, NewMetricForm } from "./tracker-client";
 
-export const metadata = { title: "Habits - Tracker" };
+export const metadata = { title: "Habits - Yearlong" };
 
 const HEAT = ["bg-heat-0", "bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"];
 

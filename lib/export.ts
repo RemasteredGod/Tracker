@@ -23,9 +23,9 @@ export async function buildExport(format: "json" | "csv", table: string): Promis
   if (format === "csv") {
     if (!EXPORT_TABLES.includes(table as (typeof EXPORT_TABLES)[number])) return "Unknown table";
     const rows = await allRows<Record<string, unknown>>(() => db().from(table).select("*"));
-    return { body: toCSV(rows), contentType: "text/csv; charset=utf-8", filename: `tracker-${table}-${stamp}.csv` };
+    return { body: toCSV(rows), contentType: "text/csv; charset=utf-8", filename: `yearlong-${table}-${stamp}.csv` };
   }
   const data: Record<string, unknown> = { exported_at: new Date().toISOString() };
   for (const t of EXPORT_TABLES) data[t] = await allRows(() => db().from(t).select("*"));
-  return { body: JSON.stringify(data, null, 2), contentType: "application/json; charset=utf-8", filename: `tracker-export-${stamp}.json` };
+  return { body: JSON.stringify(data, null, 2), contentType: "application/json; charset=utf-8", filename: `yearlong-export-${stamp}.json` };
 }

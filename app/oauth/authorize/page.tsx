@@ -11,7 +11,7 @@ import { allLoopback, nameHostWarning } from "@/lib/oauth-trust";
 import { SetupError } from "@/lib/supabase";
 import { Consent } from "./consent";
 
-export const metadata: Metadata = { title: "Connect an app · Tracker" };
+export const metadata: Metadata = { title: "Connect an app · Yearlong" };
 export const dynamic = "force-dynamic";
 // A metadata-document fetch plus a couple of database reads has to fit well
 // inside the budget a client allows a sign-in page.
@@ -130,7 +130,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   return (
     <Shell>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-xl font-semibold tracking-[-0.02em]">Connect {client.name} to Tracker?</h1>
+        <h1 className="text-xl font-semibold tracking-[-0.02em]">Connect {client.name} to Yearlong?</h1>
         <p className="text-[13px] text-dim">
           {verified ? (
             <>

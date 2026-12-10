@@ -16,7 +16,7 @@ import { BookingForm } from "./booking-form";
  * to two weeks ahead.
  */
 
-export const metadata: Metadata = { title: "Today - Tracker" };
+export const metadata: Metadata = { title: "Today - Yearlong" };
 
 const PRIORITY_DOT = { high: "bg-warn", med: "bg-med", low: "bg-ghost" } as const;
 const HOUR_PX = 44;
