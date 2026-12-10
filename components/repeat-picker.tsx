@@ -15,7 +15,7 @@ const UNITS: { freq: Freq; one: string; many: string }[] = [
 ];
 
 const small =
-  "h-9 min-w-0 rounded-lg border border-edge-2 bg-card px-2.5 text-[13px] text-ink outline-none focus:border-accent";
+  "h-9 min-w-0 rounded-lg border border-edge-2 bg-card px-2.5 text-[13px] text-ink outline-none focus:border-blue";
 
 /**
  * Google Calendar-style repeat menu: presets for the chosen date plus a

@@ -4,14 +4,16 @@ import { useOptimistic, useTransition } from "react";
 import { setLayoutMode } from "@/app/actions";
 import { refreshCalendar, removeTag, setFormat, setTheme } from "@/app/growth-actions";
 import { IconClose } from "@/components/icons";
+import { btn } from "@/components/ui";
 
+/** Segmented control: a sunken track with the chosen option raised as a white pill. */
 function Segmented<T extends string>({
   label, value, options, onChange,
 }: { label: string; value: T; options: { value: T; label: string; hint?: string }[]; onChange: (v: T) => Promise<void> }) {
   const [current, setCurrent] = useOptimistic(value);
   const [, startTransition] = useTransition();
   return (
-    <div role="radiogroup" aria-label={label} className="flex w-fit flex-wrap rounded-xl border border-edge bg-card p-1">
+    <div role="radiogroup" aria-label={label} className="flex w-fit max-w-full flex-wrap rounded-[10px] bg-active p-[3px]">
       {options.map((o) => (
         <button
           key={o.value}
@@ -23,17 +25,19 @@ function Segmented<T extends string>({
               await onChange(o.value);
             })
           }
-          className={`flex min-h-9 flex-col items-start justify-center rounded-lg px-3.5 py-1 text-left ${current === o.value ? "bg-active text-ink" : "text-muted hover:text-ink"}`}
+          className={`flex min-h-8 flex-col items-start justify-center rounded-lg px-3.5 py-1.5 text-left leading-tight ${
+            current === o.value ? "bg-card font-bold text-ink shadow-[0_1px_2px_rgba(20,20,20,.12)]" : "font-semibold text-muted hover:text-ink"
+          }`}
         >
-          <span className="font-medium">{o.label}</span>
-          {o.hint && <span className="text-[11px] text-dim">{o.hint}</span>}
+          <span>{o.label}</span>
+          {o.hint && <span className="text-[11px] font-medium text-dim">{o.hint}</span>}
         </button>
       ))}
     </div>
   );
 }
 
-export function ThemePicker({ current }: { current: "dark" | "light" | "system" }) {
+export function ThemePicker({ current }: { current: "light" | "dark" | "system" }) {
   return (
     <Segmented
       label="Theme"
@@ -44,8 +48,8 @@ export function ThemePicker({ current }: { current: "dark" | "light" | "system" 
         await setTheme(v);
       }}
       options={[
-        { value: "dark", label: "Dark" },
         { value: "light", label: "Light" },
+        { value: "dark", label: "Dark" },
         { value: "system", label: "System" },
       ]}
     />
@@ -59,9 +63,9 @@ export function LayoutPicker({ current }: { current: "auto" | "vertical" | "hori
       value={current}
       onChange={(v) => setLayoutMode(v)}
       options={[
-        { value: "auto", label: "Auto", hint: "Follows screen" },
-        { value: "vertical", label: "Vertical", hint: "Stacked, icon rail" },
-        { value: "horizontal", label: "Horizontal", hint: "Sidebar, grid" },
+        { value: "auto", label: "Auto" },
+        { value: "vertical", label: "Vertical" },
+        { value: "horizontal", label: "Horizontal" },
       ]}
     />
   );
@@ -70,31 +74,30 @@ export function LayoutPicker({ current }: { current: "auto" | "vertical" | "hori
 export function CalendarRefresh() {
   const [pending, startTransition] = useTransition();
   return (
-    <button
-      disabled={pending}
-      onClick={() => startTransition(() => refreshCalendar())}
-      className="inline-flex h-11 items-center rounded-xl border border-edge-2 px-4 font-bold hover:bg-raised disabled:opacity-60"
-    >
+    <button disabled={pending} onClick={() => startTransition(() => refreshCalendar())} className={btn.secondary}>
       {pending ? "Refreshing…" : "Refresh"}
     </button>
   );
 }
 
+/** One row of the Tags card: name, task count, remove. */
 export function TagChip({ tag, count }: { tag: string; count: number }) {
   const [pending, startTransition] = useTransition();
   return (
-    <span className={`inline-flex h-9 items-center gap-1 rounded-lg bg-raised pr-1 pl-2.5 text-[14px] ${pending ? "opacity-50" : ""}`}>
-      #{tag}
-      <span className="text-dim">{count}</span>
-      <button
-        disabled={pending}
-        onClick={() => confirm(`Remove #${tag} from ${count} task${count === 1 ? "" : "s"}?`) && startTransition(() => removeTag(tag))}
-        aria-label={`Remove ${tag} tag`}
-        className="flex size-6 items-center justify-center rounded text-dim hover:text-warn"
-      >
-        <IconClose size={12} />
-      </button>
-    </span>
+    <li className={`flex items-center justify-between gap-3 border-t border-rule py-1.5 pr-2.5 pl-5 ${pending ? "opacity-50" : ""}`}>
+      <span className="min-w-0 truncate font-semibold">#{tag}</span>
+      <span className="flex shrink-0 items-center gap-1">
+        <span className="text-dim tabular-nums">{count}</span>
+        <button
+          disabled={pending}
+          onClick={() => confirm(`Remove #${tag} from ${count} task${count === 1 ? "" : "s"}?`) && startTransition(() => removeTag(tag))}
+          aria-label={`Remove ${tag} tag`}
+          className="flex size-7 items-center justify-center rounded-md text-dim hover:bg-accent-soft hover:text-warn-ink"
+        >
+          <IconClose size={12} />
+        </button>
+      </span>
+    </li>
   );
 }
 

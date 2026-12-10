@@ -3,7 +3,7 @@ import { initFormat } from "@/lib/format";
 import { MoveOverdueButton } from "@/components/move-overdue";
 import { QuickAddInline } from "@/components/quick-add";
 import { SetupNotice } from "@/components/setup-notice";
-import { Empty, Page, PageTitle, TabLinks, withParams } from "@/components/ui";
+import { Card, Empty, Page, PageTitle, TabLinks, withParams } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import { addDays, appTimeZone, formatShortDate, zoned, zonedMidnight } from "@/lib/dates";
 import { SetupError, db, must } from "@/lib/supabase";
@@ -156,36 +156,38 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             hrefs={Object.fromEntries([...openF, ...doneF].map((t) => [t.id, link({ task: t.id })]))}
           />
         ) : groups.length ? (
-          <div className="flex flex-col">
-            <div className="hidden grid-cols-[1fr_auto] border-b border-edge pt-1 pb-2 text-[13px] text-dim min-[900px]:grid">
-              <span className="pl-9">Task</span>
-              <span className="flex gap-3">
-                <span className="w-24 text-right">Tag</span>
-                <span className="w-20 text-right">Due</span>
-                <span className="w-11 text-center">Priority</span>
-              </span>
-            </div>
+          <div className="flex flex-col gap-4">
             {groups.map((g) => (
-              <section key={g.key} aria-label={g.label}>
-                <div className={`flex items-center justify-between pt-5 pb-1 text-[17px] font-bold ${g.tone === "warn" ? "text-warn" : "text-ink"}`}>
-                  <span>{g.label}</span><span className="font-mono text-[13px] font-semibold text-muted">{g.tasks.length}</span>
-                  {g.key === "overdue" && g.tasks.length > 0 && <MoveOverdueButton />}
-                </div>
-                {g.tasks.map((t, i) => (
-                  <div key={t.id} className="contents">
-                    <div className="hidden sm:block">
-                      <TaskRow task={t} variant="full" href={link({ task: t.id })} selected={t.id === params.task} last={i === g.tasks.length - 1} />
+              <Card key={g.key} label={g.label}>
+                <h2 className={`flex items-center gap-2 px-4 py-2.5 text-[12.5px] font-extrabold tracking-[.08em] uppercase ${g.tone === "warn" ? "text-warn-ink" : "text-muted"}`}>
+                  <span className="min-w-0 truncate">{g.label}</span>
+                  {g.tone === "warn" ? (
+                    <span className="rounded-full bg-accent-soft px-[7px] tracking-normal">{g.tasks.length}</span>
+                  ) : (
+                    <span className="ml-auto tracking-normal">{g.tasks.length}</span>
+                  )}
+                  {g.key === "overdue" && <MoveOverdueButton className="ml-auto" />}
+                </h2>
+                {g.tasks.map((t) => (
+                  <div
+                    key={t.id}
+                    className={`border-t border-rule px-4 ${t.id === params.task ? "bg-raised shadow-[inset_0_0_0_1.5px_var(--color-ink)]" : ""}`}
+                  >
+                    <div className="hidden py-1 sm:block">
+                      <TaskRow task={t} variant="full" href={link({ task: t.id })} last />
                     </div>
                     <div className="sm:hidden">
-                      <TaskRow task={t} variant="phone" href={link({ task: t.id })} last={i === g.tasks.length - 1} />
+                      <TaskRow task={t} variant="phone" href={link({ task: t.id })} last />
                     </div>
                   </div>
                 ))}
-              </section>
+              </Card>
             ))}
           </div>
         ) : (
-          <Empty>{q || params.tag || params.priority || params.goal ? "No tasks match these filters." : "No tasks here. Add one above."}</Empty>
+          <Card>
+            <Empty>{q || params.tag || params.priority || params.goal ? "No tasks match these filters." : "No tasks here. Add one above."}</Empty>
+          </Card>
         )}
 
       </Page>

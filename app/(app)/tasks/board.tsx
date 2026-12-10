@@ -53,28 +53,28 @@ export function Board({
             const [id, from] = e.dataTransfer.getData("text/plain").split("|");
             if (id) moveTask(id, from as Status, col.status);
           }}
-          className={`flex min-h-40 flex-col gap-2 rounded-2xl border bg-card p-3 ${over === col.status ? "border-accent" : "border-transparent"}`}
+          className={`flex min-h-40 flex-col gap-2 overflow-hidden rounded-xl border bg-card pb-3 ${over === col.status ? "border-ink shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-edge"}`}
         >
-          <div className="flex items-center justify-between px-1 pb-1">
-            <h2 className="text-[17px] font-bold">{col.label}</h2>
-            <span className="font-mono text-[13px] font-semibold text-muted">{col.tasks.length}</span>
+          <div className="mb-1 flex items-center justify-between border-b border-rule px-4 py-2.5">
+            <h2 className="text-[12.5px] font-extrabold tracking-[.08em] text-muted uppercase">{col.label}</h2>
+            <span className="text-[12.5px] font-extrabold text-muted">{col.tasks.length}</span>
           </div>
           {col.tasks.map((t) => (
             <article
               key={t.id}
               draggable
               onDragStart={(e) => e.dataTransfer.setData("text/plain", `${t.id}|${col.status}`)}
-              className="flex cursor-grab flex-col gap-2 rounded-xl bg-raised p-3 active:cursor-grabbing"
+              className={`mx-3 flex cursor-grab flex-col gap-2 rounded-lg p-3 active:cursor-grabbing ${t.done ? "bg-raised shadow-[inset_0_0_0_1.5px_var(--color-edge)]" : t.overdue || t.priority === "high" ? "bg-accent-soft shadow-[inset_0_0_0_1.5px_var(--color-accent)]" : "bg-card shadow-[inset_0_0_0_1.5px_var(--color-ink)]"}`}
             >
-              <Link href={hrefs[t.id] ?? "/tasks"} scroll={false} className={`text-[15px] hover:text-accent-hover ${t.done ? "text-dim line-through" : ""}`}>
+              <Link href={hrefs[t.id] ?? "/tasks"} scroll={false} className={`text-[14px] leading-tight font-semibold hover:text-accent-hover ${t.done ? "text-dim line-through" : ""}`}>
                 {t.title}
               </Link>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-dim">
-                {t.dueLabel && <span className={`font-mono ${t.overdue ? "text-warn" : ""}`}>{t.dueLabel}</span>}
+              <div className="flex flex-wrap items-center gap-2 text-[12px] text-dim">
+                {t.dueLabel && <span className={`font-bold ${t.overdue ? "text-warn-ink" : "text-muted"}`}>{t.dueLabel}</span>}
                 {t.recurrence && <IconRepeat size={11} />}
-                {t.subtasks && <span className="font-mono">{t.subtasks.done}/{t.subtasks.total}</span>}
+                {t.subtasks && <span>{t.subtasks.done}/{t.subtasks.total}</span>}
                 {t.tags.slice(0, 2).map((g) => (
-                  <span key={g} className="font-mono">#{g}</span>
+                  <span key={g} className="rounded-md bg-active px-1.5 font-semibold text-ink-2">#{g}</span>
                 ))}
                 <span className="ml-auto">
                   <PriorityBadge priority={t.priority} />
@@ -85,7 +85,7 @@ export function Board({
                 aria-label={`Move ${t.title}`}
                 value={col.status}
                 onChange={(e) => moveTask(t.id, col.status, e.target.value as Status)}
-                className="h-11 rounded-xl border border-edge-2 bg-card px-2 text-[13px] text-muted md:hidden"
+                className="h-11 rounded-[9px] border border-edge bg-card px-2 text-[13px] text-muted md:hidden"
               >
                 <option value="todo">To do</option>
                 <option value="doing">In progress</option>
@@ -93,7 +93,7 @@ export function Board({
               </select>
             </article>
           ))}
-          {!col.tasks.length && <p className="px-1 py-4 text-center text-[13px] text-dim">Drop tasks here</p>}
+          {!col.tasks.length && <p className="mx-3 rounded-lg border-[1.5px] border-dashed border-edge-2 py-4 text-center text-[13px] text-dim">Drop tasks here</p>}
         </section>
       ))}
     </div>

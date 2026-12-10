@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { IconAlert, IconCheck, IconLock } from "@/components/icons";
-import { hasSession } from "@/lib/auth";
+import { IconAlert, IconCheck, IconClose, IconLock } from "@/components/icons";
+import { Logo } from "@/components/shell/nav";
+import { displayName, hasSession } from "@/lib/auth";
 import {
   authRedirect, issuerFor, matchRedirectUri, type OAuthClient, resourceMismatch, S256_CHALLENGE, wrongHostFor,
 } from "@/lib/oauth";
@@ -30,36 +31,78 @@ function query(p: Params): string {
   return s ? `?${s}` : "";
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+/** The Yearlong mark drawn on a track-red tile (fixed colours, same in both themes). */
+function YearlongTile() {
   return (
-    <div className="flex min-h-dvh items-center justify-center px-5 py-16 text-sm">
-      <div className="flex w-full max-w-[420px] flex-col gap-5">
-        <div className="flex size-10 items-center justify-center rounded-[11px] bg-accent text-accent-ink">
-          <IconCheck size={22} />
-        </div>
-        {children}
+    <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent">
+      <svg width="28" height="28" viewBox="0 0 30 30">
+        <rect x="1.5" y="4" width="27" height="22" rx="4" fill="#fff" />
+        <rect x="1.5" y="4" width="27" height="6" rx="3" fill="#1D3FA6" />
+        <path d="M7 15.5h16M7 20.5h10" stroke="#141414" strokeWidth="2.6" strokeLinecap="round" />
+      </svg>
+    </span>
+  );
+}
+
+/** Brand line above a single white card, centred on the ground colour. */
+function Shell({ labelledBy, children }: { labelledBy: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-bg px-5 py-12">
+      <div className="flex items-center gap-2.5">
+        <Logo size={28} />
+        <span className="text-[24px] leading-none font-black tracking-[.03em] uppercase" style={{ fontStretch: "62%" }}>
+          Yearlong
+        </span>
+        <span className="text-dim">· Connect an app</span>
       </div>
+      <section
+        aria-labelledby={labelledBy}
+        className="flex w-full max-w-[500px] flex-col gap-4 rounded-2xl border border-edge bg-card px-5 py-6 shadow-[0_30px_50px_-34px_rgba(20,20,20,.5)] sm:px-[30px] sm:py-7"
+      >
+        {children}
+      </section>
     </div>
   );
 }
 
+const headingClass = "m-0 text-[28px] leading-[1.05] font-black sm:text-[32px]";
+
 /** An on-page dead end: nothing is redirected anywhere, so this can't be an open redirect. */
 function Problem({ message }: { message: string }) {
   return (
-    <Shell>
-      <h1 className="text-xl font-semibold tracking-[-0.02em]">Can&apos;t connect this app</h1>
+    <Shell labelledBy="oauth-problem">
+      <h1 id="oauth-problem" className={headingClass} style={{ fontStretch: "72%" }}>
+        Can&apos;t connect this app
+      </h1>
       <p className="text-muted">{message}</p>
-      <p className="text-xs text-dim">Nothing was connected and the app wasn&apos;t sent back to.</p>
+      <p className="text-[13px] text-dim">Nothing was connected and the app wasn&apos;t sent back to.</p>
     </Shell>
   );
 }
 
 function Warning({ children }: { children: React.ReactNode }) {
   return (
-    <p className="flex gap-2 rounded-lg border border-warn/30 bg-warn/8 px-3 py-2 text-[13px] text-warn-ink">
-      <IconAlert size={15} />
+    <p className="flex gap-2 rounded-[10px] border border-warn/30 bg-accent-soft px-3 py-2 text-[13px] text-warn-ink">
+      <IconAlert size={15} className="mt-0.5 shrink-0" />
       <span>{children}</span>
     </p>
+  );
+}
+
+function Permission({ allowed, children }: { allowed: boolean; children: React.ReactNode }) {
+  return (
+    <li className="flex items-center gap-3 border-t border-rule px-4 py-2.5">
+      {allowed ? (
+        <span aria-hidden="true" className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-solid text-solid-ink">
+          <IconCheck size={12} strokeWidth={3.4} />
+        </span>
+      ) : (
+        <span aria-hidden="true" className="flex size-[22px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-edge-2 text-dim">
+          <IconClose size={10} strokeWidth={3} />
+        </span>
+      )}
+      <span className={allowed ? "font-semibold" : "text-muted"}>{children}</span>
+    </li>
   );
 }
 
@@ -128,13 +171,29 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   const localOnly = allLoopback(client.redirect_uris);
 
   return (
-    <Shell>
-      <div className="flex flex-col gap-1.5">
-        <h1 className="text-xl font-semibold tracking-[-0.02em]">Connect {client.name} to Yearlong?</h1>
+    <Shell labelledBy="oauth-title">
+      <div aria-hidden="true" className="flex items-center gap-3">
+        <span className="font-cond flex size-12 shrink-0 items-center justify-center rounded-xl bg-active text-[22px]">
+          {(client.name.trim()[0] ?? "?").toUpperCase()}
+        </span>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-faint">
+          <path d="M9 3v5M15 3v5M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v4" />
+        </svg>
+        <YearlongTile />
+      </div>
+
+      <div className="flex flex-col gap-2.5">
+        <h1 id="oauth-title" className={headingClass} style={{ fontStretch: "72%" }}>
+          Connect {client.name} to Yearlong?
+        </h1>
+        <p className="text-muted">
+          {client.name} is asking to use Yearlong as a tool. You&apos;re signed in as{" "}
+          <b className="font-bold text-ink">{displayName()}</b>.
+        </p>
         <p className="text-[13px] text-dim">
           {verified ? (
             <>
-              Verified: this name comes from <span className="font-medium text-muted">{domain}</span>.
+              Verified: this name comes from <span className="font-semibold text-muted">{domain}</span>.
             </>
           ) : (
             <>This name is what the app calls itself; it isn&apos;t verified.</>
@@ -151,22 +210,22 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
       )}
       {stale && <Warning>Could not re-check this app&apos;s details just now, so the last known ones are shown.</Warning>}
 
-      <div className="flex flex-col gap-2 rounded-lg border border-edge bg-card px-3.5 py-3">
-        <span className="text-[13px] font-medium">What it will be able to do</span>
-        <ul className="flex flex-col gap-1 text-[13px] text-muted">
-          <li>Read and change your tasks, habits, goals and journal.</li>
-          <li>Delete tasks.</li>
-          <li>It can&apos;t see your calendar events or anyone&apos;s bookings.</li>
+      <div className="overflow-hidden rounded-xl border border-edge">
+        <div className="bg-raised px-4 py-2.5 text-[13px] font-bold text-muted">{client.name} will be able to</div>
+        <ul>
+          <Permission allowed>Read and change your tasks, habits, goals and journal</Permission>
+          <Permission allowed>Delete tasks</Permission>
+          <Permission allowed={false}>It can&apos;t see your calendar events or anyone&apos;s bookings</Permission>
         </ul>
-        <span className="text-xs text-dim">
-          Every change is listed under Settings → AI connections, where you can disconnect it at any time.
-        </span>
       </div>
 
-      <p className="flex items-center gap-1.5 text-xs text-dim">
-        <IconLock size={12} />
-        Returns to {host}
-      </p>
+      <div className="flex flex-col gap-1.5 text-[13.5px] text-dim">
+        <p>Every change is listed under Settings → AI connections, where you can disconnect it at any time. Only allow apps you trust.</p>
+        <p className="flex items-center gap-1.5">
+          <IconLock size={13} />
+          Returns to {host}
+        </p>
+      </div>
 
       <Consent
         request={{

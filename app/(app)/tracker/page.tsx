@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { initFormat } from "@/lib/format";
 import { Diamond } from "@/components/diamond";
-import { IconFlame } from "@/components/icons";
 import { ProgressTabs } from "@/components/shell/nav";
 import { SetupNotice } from "@/components/setup-notice";
-import { Card, Empty, Page, PageTitle } from "@/components/ui";
+import { CardTitle, Empty, Page, PageTitle } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import { addDays, appTimeZone, dayOfMonth, formatShortDate, MONTHS_SHORT, startOfWeek, WEEKDAYS_SHORT, zoned, type ISODate } from "@/lib/dates";
 import { buildHabitView, isScheduled } from "@/lib/habits";
@@ -15,10 +15,12 @@ import { HabitDayCell, HabitMenu, MetricRow, NewHabitButton, NewMetricForm } fro
 export const metadata = { title: "Habits - Yearlong" };
 
 const HEAT = ["bg-heat-0", "bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"];
+/** Weeks shown in the heatmap (stats below still cover the past year). */
+const HEAT_WEEKS = 20;
 
 function frequencyLabel(h: HabitRow): string {
   if (h.target_per_week) return `${h.target_per_week}× a week`;
-  if (!h.days || h.days.length === 0 || h.days.length === 7) return "Daily";
+  if (!h.days || h.days.length === 0 || h.days.length === 7) return "Every day";
   const d = [...h.days].sort();
   if (d.join() === "0,1,2,3,4") return "Weekdays";
   if (d.join() === "5,6") return "Weekends";
@@ -118,87 +120,81 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
     return { ...m, today: vals.get(today) ?? null, series: last14.map((d) => vals.get(d) ?? null) };
   });
 
+  // Completion share for the heatmap header (same pool as the heatmap).
+  const rangePct = (from: ISODate) => {
+    let due = 0, done = 0;
+    for (let d = from; d <= today; d = addDays(d, 1)) {
+      const s = dayStats(d);
+      due += s.due;
+      done += s.done;
+    }
+    return due ? Math.round((done / due) * 100) : 0;
+  };
+  const weekPct = rangePct(weekStart);
+  const monthPct = rangePct(`${today.slice(0, 7)}-01`);
+  const shownWeeks = weeks.slice(-HEAT_WEEKS);
+  const shownMonths = monthLabels.slice(-HEAT_WEEKS);
+
+  const rows = (variant: "h" | "v" | "phone") => (
+    <section aria-label="Today's habits" className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-edge bg-card">
+      {views.map(({ row, view }, i) => {
+        const weekly = !!row.target_per_week;
+        const streak = weekly ? view.streakLabel : String(view.currentStreakDays);
+        const unit = weekly ? "this week" : view.currentStreakDays === 1 ? "day" : "days";
+        const best = `best ${weekly ? view.bestLabel : parseInt(view.bestLabel, 10) || 0}`;
+        const hot = view.todayDone && (weekly || view.currentStreakDays > 0);
+        return (
+          <div
+            key={row.id}
+            className={`flex items-center ${variant === "phone" ? "gap-3 px-3 py-2" : variant === "v" ? "gap-4 py-2.5 pr-3 pl-4" : "gap-4 py-2 pr-3 pl-4"} ${i ? "border-t border-rule" : ""}`}
+          >
+            {view.scheduledToday ? (
+              <HabitDayCell habitId={row.id} date={today} done={view.todayDone} size={variant === "v" ? "xl" : "lg"} label={row.name} />
+            ) : (
+              <span className="flex size-11 shrink-0 items-center justify-center text-faint" title="Not scheduled today">—</span>
+            )}
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[16px] font-semibold">{row.name}</span>
+              <span className="truncate text-[13px] text-dim">{frequencyLabel(row)}</span>
+            </div>
+            <div className={`flex flex-col items-end text-right ${variant === "h" ? "w-[120px]" : ""}`}>
+              <span className={`font-cond leading-none ${variant === "v" ? "text-[26px]" : "text-[24px]"} ${hot ? "text-accent-hover" : "text-ink"}`}>{streak}</span>
+              <span className="text-[12.5px] whitespace-nowrap text-dim">{variant === "h" ? unit : `${unit} · ${best}`}</span>
+            </div>
+            {variant === "h" && <span className="w-[70px] text-right text-[13px] text-dim">{best}</span>}
+            <HabitMenu habit={{ id: row.id, name: row.name, short_name: row.short_name, days: row.days, target_per_week: row.target_per_week }} />
+          </div>
+        );
+      })}
+      {!views.length && <Empty>No habits yet. Add your first one.</Empty>}
+    </section>
+  );
+
   return (
     <Page>
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <PageTitle sub={`${formatShortDate(today)} · ${doneToday} of ${scheduledToday} done today`}>Tracker</PageTitle>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <PageTitle sub={`${formatShortDate(today)} · ${doneToday} of ${scheduledToday} done`}>Habits</PageTitle>
         <NewHabitButton />
       </header>
 
       <ProgressTabs />
 
-      {/* Phone: today's check-ins */}
-      <section aria-label="Today's habits" className="flex flex-col gap-2 sm:hidden">
-        {views.map(({ row, view }) => (
-          <div key={row.id} className="flex items-center gap-3 rounded-2xl bg-card p-3">
-            {view.scheduledToday ? (
-              <HabitDayCell habitId={row.id} date={today} done={view.todayDone} size="lg" label={row.name} />
-            ) : (
-              <span className="flex size-11 items-center justify-center text-faint">—</span>
-            )}
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-medium">{row.name}</span>
-              <span className="text-xs text-dim">{frequencyLabel(row)}{row.target_per_week ? ` · ${view.streakLabel.split("/")[0]} done` : ""}</span>
-            </div>
-            <div className="flex flex-col items-end text-xs">
-              <span className={`flex items-center gap-1 font-mono ${view.todayDone && view.currentStreakDays ? "text-done" : "text-muted"}`}>
-                {view.currentStreakDays > 0 && view.todayDone && <IconFlame size={11} />}
-                {view.streakLabel}
-              </span>
-              <span className="text-dim">best {view.bestLabel}</span>
-            </div>
-            <HabitMenu habit={{ id: row.id, name: row.name, short_name: row.short_name, days: row.days, target_per_week: row.target_per_week }} />
-          </div>
-        ))}
-        {!views.length && <Empty>No habits yet. Add your first one.</Empty>}
-      </section>
-
-      {/* Larger screens: week table */}
-      <Card label="Habits this week" className="hidden overflow-x-auto px-5 py-4 sm:flex">
-        {views.length ? (
-          <div className="grid min-w-[720px] items-center gap-x-1 gap-y-0.5" style={{ gridTemplateColumns: "minmax(140px,1.4fr) minmax(90px,0.8fr) repeat(7, minmax(40px, 56px)) 64px 64px 40px" }}>
-            <span className="pb-2 text-[11px] text-dim">Habit</span>
-            <span className="pb-2 text-[11px] text-dim">Frequency</span>
-            {weekDays.map((d, i) => (
-              <span key={d} className={`pb-2 text-center font-mono text-[10px] ${d === today ? "text-ink" : "text-dim"}`}>
-                {WEEKDAYS_SHORT[i]}{d === today ? ` ${dayOfMonth(d)}` : ""}
-              </span>
-            ))}
-            <span className="pb-2 text-right text-[11px] text-dim">Streak</span>
-            <span className="pb-2 text-right text-[11px] text-dim">Best</span>
-            <span />
-            {views.map(({ row, view }) => (
-              <div key={row.id} className="contents">
-                <span className="truncate py-1 font-medium">{row.name}</span>
-                <span className="truncate text-xs text-dim">{frequencyLabel(row)}</span>
-                {weekDays.map((d, i) => {
-                  const cell = view.week[i];
-                  if (cell === "off") return <span key={d} className="text-center text-[11px] text-faint">—</span>;
-                  if (d > today) return <span key={d} className="flex justify-center"><Diamond size={26} dashed color="var(--color-ghost)" /></span>;
-                  return <HabitDayCell key={d} habitId={row.id} date={d} done={cell === "done"} today={d === today} label={`${row.name} ${formatShortDate(d)}`} />;
-                })}
-                <span className={`flex items-center justify-end gap-1 font-mono text-xs ${view.todayDone && view.currentStreakDays ? "text-done" : "text-muted"}`}>
-                  {view.todayDone && view.currentStreakDays > 0 && <IconFlame size={11} />}
-                  {view.streakLabel}
-                </span>
-                <span className="text-right font-mono text-xs text-muted">{view.bestLabel}</span>
-                <HabitMenu habit={{ id: row.id, name: row.name, short_name: row.short_name, days: row.days, target_per_week: row.target_per_week }} />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <Empty>No habits yet. Add your first one.</Empty>
-        )}
-      </Card>
+      <div className="lay-phone">{rows("phone")}</div>
+      <div className="lay-tablet">{rows("h")}</div>
+      <div className="lay-wide">{rows("h")}</div>
+      <div className="lay-vertical">{rows("v")}</div>
 
       {habits.length > 0 && (
-        <Card label="Year heatmap" className="gap-4 px-5 py-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-semibold">
-              {selected ? selected.name : "All habits"} <span className="text-xs font-normal text-dim sm:hidden">· last 20 weeks</span>
-              <span className="hidden text-xs font-normal text-dim sm:inline"> · past year</span>
-            </h2>
-            <div role="tablist" aria-label="Habit" className="flex max-w-full gap-1 overflow-x-auto">
+        <section aria-labelledby="habit-heat" className="flex min-w-0 flex-col gap-3.5 rounded-xl border border-edge bg-card px-4 pt-4 pb-[18px] sm:px-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <CardTitle id="habit-heat">{selected ? selected.name : "All habits"} · last {HEAT_WEEKS} weeks</CardTitle>
+            <span className="text-[14px] text-muted">
+              <b className="text-ink">{weekPct}%</b> this week · <b className="text-ink">{monthPct}%</b> this month
+            </span>
+          </div>
+
+          {habits.length > 1 && (
+            <div role="tablist" aria-label="Habit" className="flex max-w-full gap-1.5 overflow-x-auto">
               {[{ id: "", name: "All habits" }, ...habits.map((h) => ({ id: h.id, name: h.short_name || h.name }))].map((h) => {
                 const active = (selected?.id ?? "") === h.id;
                 return (
@@ -208,61 +204,96 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
                     aria-selected={active}
                     scroll={false}
                     href={h.id ? `/tracker?habit=${h.id}` : "/tracker"}
-                    className={`h-8 shrink-0 rounded-md px-3 text-[13px] leading-8 ${active ? "bg-raised text-ink" : "text-muted hover:text-ink"}`}
+                    className={`flex h-8 shrink-0 items-center rounded-full px-3 text-[13px] ${active ? "bg-solid font-bold text-solid-ink" : "border border-edge-2 font-semibold text-ink hover:bg-raised"}`}
                   >
                     {h.name}
                   </Link>
                 );
               })}
             </div>
-          </div>
+          )}
 
-          <figure role="img" aria-label="Daily habit completion; brighter squares mean more habits done that day" className="m-0 flex flex-col gap-1.5 overflow-hidden">
-            <div className="flex gap-[3px] pl-7 font-mono text-[10px] text-dim">
-              {weeks.map((w, i) => (
-                <span key={w.start} className={`w-[11px] shrink-0 overflow-visible whitespace-nowrap ${i < weeks.length - 20 ? "hidden sm:block" : ""}`}>{monthLabels[i]}</span>
-              ))}
-            </div>
-            <div className="flex gap-[3px]">
-              <div className="flex w-6 shrink-0 flex-col gap-[3px] font-mono text-[9px] leading-[11px] text-dim">
-                {["M", "", "W", "", "F", "", ""].map((l, i) => <span key={i} className="h-[11px]">{l}</span>)}
-              </div>
-              {weeks.map((w, i) => (
-                <div key={w.start} className={`flex shrink-0 flex-col gap-[3px] ${i < weeks.length - 20 ? "hidden sm:flex" : ""}`}>
-                  {w.days.map((d) => (
-                    <span
-                      key={d.iso}
-                      title={d.label}
-                      className={`size-[11px] rounded-[2px] ${d.level === null ? "" : HEAT[d.level]} ${d.iso === today ? "ring-1 ring-ink" : ""}`}
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center gap-1 self-end text-[10px] text-dim">
-              Less {HEAT.map((c) => <span key={c} className={`size-[11px] rounded-[2px] ${c}`} />)} More
-            </div>
+          <figure
+            role="img"
+            aria-label={`Habit completion heatmap for the last ${HEAT_WEEKS} weeks; darker squares mean more habits done that day`}
+            className="m-0 grid w-full max-w-[640px] gap-[3px] sm:gap-[5px]"
+            style={{ gridTemplateColumns: `16px repeat(${HEAT_WEEKS}, minmax(0, 26px))`, gridTemplateRows: "18px repeat(7, auto)", gridAutoFlow: "column" }}
+          >
+            <span />
+            {["M", "", "W", "", "F", "", ""].map((l, i) => (
+              <span key={i} className="flex items-center text-[12px] text-dim">{l}</span>
+            ))}
+            {shownWeeks.map((w, i) => (
+              <Fragment key={w.start}>
+                <span className="overflow-visible text-[12px] font-semibold whitespace-nowrap text-muted">{shownMonths[i]}</span>
+                {w.days.map((d) => (
+                  <span
+                    key={d.iso}
+                    title={d.label || undefined}
+                    className={`aspect-square rounded-[3px] sm:rounded-[5px] ${d.level === null ? "ring-1 ring-edge ring-inset" : HEAT[d.level]} ${d.iso === today ? "ring-2 ring-ink" : ""}`}
+                  />
+                ))}
+              </Fragment>
+            ))}
           </figure>
 
-          <dl className="grid grid-cols-1 gap-3 border-t border-rule pt-4 sm:grid-cols-3">
-            <div className="flex flex-col"><dt className="text-xs text-dim">Days with every habit done</dt><dd className="font-mono text-xl">{perfectDays}</dd></div>
-            <div className="flex flex-col"><dt className="text-xs text-dim">Completion this year</dt><dd className="font-mono text-xl">{yearDue ? Math.round((yearDone / yearDue) * 100) : 0}%</dd></div>
-            <div className="flex flex-col"><dt className="text-xs text-dim">Longest perfect run</dt><dd className="font-mono text-xl">{bestRun} day{bestRun === 1 ? "" : "s"}</dd></div>
+          <div className="flex items-center gap-1.5 text-[12.5px] text-dim" aria-hidden="true">
+            Less {HEAT.map((c) => <span key={c} className={`size-3.5 rounded-[4px] ${c}`} />)} More
+          </div>
+
+          <dl className="m-0 grid grid-cols-1 gap-3 border-t border-rule pt-3.5 sm:grid-cols-3">
+            <div className="flex flex-col"><dt className="text-[13px] text-dim">Days with every habit done</dt><dd className="font-cond m-0 text-[26px] leading-tight">{perfectDays}</dd></div>
+            <div className="flex flex-col"><dt className="text-[13px] text-dim">Completion this year</dt><dd className="font-cond m-0 text-[26px] leading-tight">{yearDue ? Math.round((yearDone / yearDue) * 100) : 0}%</dd></div>
+            <div className="flex flex-col"><dt className="text-[13px] text-dim">Longest perfect run</dt><dd className="font-cond m-0 text-[26px] leading-tight text-accent-hover">{bestRun} day{bestRun === 1 ? "" : "s"}</dd></div>
           </dl>
-        </Card>
+        </section>
       )}
 
-      <Card label="Daily numbers" className="gap-3 px-5 py-4">
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-semibold">Daily numbers</h2>
-          <span className="text-xs text-dim">today’s value · last 14 days</span>
+      {/* Back-fill this week (tablet and up; phones check in for today above). */}
+      {views.length > 0 && (
+        <section aria-labelledby="habit-week" className="hidden min-w-0 flex-col overflow-x-auto rounded-xl border border-edge bg-card px-5 pt-3 pb-2 sm:flex">
+          <CardTitle id="habit-week" className="pb-2">This week</CardTitle>
+          <div className="grid min-w-[560px] items-center" style={{ gridTemplateColumns: "minmax(140px,1fr) repeat(7, minmax(40px, 56px))" }}>
+            <span className="pb-1.5 text-[12.5px] text-dim">Habit</span>
+            {weekDays.map((d, i) => (
+              <span key={d} className={`pb-1.5 text-center text-[12.5px] ${d === today ? "font-bold text-accent" : "text-dim"}`}>
+                {WEEKDAYS_SHORT[i]}{d === today ? ` ${dayOfMonth(d)}` : ""}
+              </span>
+            ))}
+            {views.map(({ row, view }) => (
+              <div key={row.id} className="contents">
+                <span className="truncate border-t border-rule py-1 font-semibold">{row.name}</span>
+                {weekDays.map((d, i) => {
+                  const cell = view.week[i];
+                  return (
+                    <span key={d} className="flex justify-center border-t border-rule">
+                      {cell === "off" ? (
+                        <span className="flex h-10 items-center text-[12px] text-faint">—</span>
+                      ) : d > today ? (
+                        <span className="flex h-10 items-center"><Diamond size={24} round dashed /></span>
+                      ) : (
+                        <HabitDayCell habitId={row.id} date={d} done={cell === "done"} today={d === today} label={`${row.name} ${formatShortDate(d)}`} />
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="habit-numbers" className="flex min-w-0 flex-col gap-1 rounded-xl border border-edge bg-card px-5 pt-3 pb-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 pb-1">
+          <CardTitle id="habit-numbers">Daily numbers</CardTitle>
+          <span className="text-[13px] text-dim">today’s value · last 14 days</span>
         </div>
         {metricViews.map((m) => (
           <MetricRow key={m.id} metric={m} />
         ))}
-        {!metricViews.length && <p className="text-[13px] text-dim">Track things like weight, sleep, water or mood.</p>}
+        {!metricViews.length && <p className="m-0 text-[13px] text-dim">Track things like weight, sleep, water or mood.</p>}
         <NewMetricForm />
-      </Card>
+      </section>
     </Page>
   );
 }

@@ -101,7 +101,7 @@ export function NotificationsPanel({
       <div className="flex flex-wrap items-center gap-2">
         {state === "on" && (
           <>
-            <span className="text-[13px] text-accent">On for this device</span>
+            <span className="text-[13px] font-semibold text-ink">On for this device</span>
             <button disabled={pending} onClick={test} className={btn.secondary}>Send test</button>
             <button disabled={pending} onClick={disable} className={btn.ghost}>Turn off</button>
           </>
@@ -118,7 +118,7 @@ export function NotificationsPanel({
       {devices.length > 0 && (
         <ul className="flex flex-col gap-1">
           {devices.map((d) => (
-            <li key={d.id} className="flex items-center justify-between gap-2 rounded-lg bg-raised/60 px-3 py-1.5 text-[13px]">
+            <li key={d.id} className="flex items-center justify-between gap-2 rounded-lg bg-raised px-3 py-1.5 text-[13px]">
               <span className="min-w-0 truncate">
                 {d.label ?? "Device"} <span className="text-xs text-dim">· added {d.created_at.slice(0, 10)}</span>
               </span>
@@ -166,7 +166,7 @@ export function InstallApp() {
     };
   }, []);
 
-  if (mode === "installed") return <span className="text-[13px] text-accent">Installed</span>;
+  if (mode === "installed") return <span className="text-[13px] font-semibold text-ink">Installed</span>;
   if (mode === "prompt" && evt) {
     return (
       <button

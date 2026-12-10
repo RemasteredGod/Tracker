@@ -79,7 +79,7 @@ export async function AiConnections() {
       )}
 
       <div className="flex flex-col gap-1.5">
-        <span className="font-medium">Connector URL</span>
+        <span className="font-semibold">Connector URL</span>
         <span className="text-xs text-dim">
           Add this as a custom connector in Claude, ChatGPT (developer mode), the Gemini app, or any MCP agent. You&apos;ll be
           asked to sign in here and press Allow. See the README for the exact menu in each app.
@@ -89,17 +89,17 @@ export async function AiConnections() {
 
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-medium">Connected apps</span>
+          <span className="font-semibold">Connected apps</span>
           <DisconnectAll count={approved.length} />
         </div>
         {approved.length === 0 ? (
           <span className="text-[13px] text-dim">None yet.</span>
         ) : (
-          <ul className="flex flex-col divide-y divide-rule rounded-lg border border-edge">
+          <ul className="flex flex-col divide-y divide-rule rounded-[10px] border border-edge">
             {approved.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
                 <div className="flex min-w-0 flex-col">
-                  <span className="truncate font-medium">{a.name}</span>
+                  <span className="truncate font-semibold">{a.name}</span>
                   <span className="truncate text-xs text-dim">
                     {domainOf(a)}
                     {a.kind === "cimd" ? " · verified" : " · name not verified"}
@@ -109,7 +109,7 @@ export async function AiConnections() {
                   </span>
                 </div>
                 <form action={disconnectApp.bind(null, a.id)}>
-                  <button className="inline-flex h-8 items-center rounded-lg border border-warn/30 px-3 text-[13px] font-medium text-warn-ink hover:bg-warn/10">
+                  <button className="inline-flex h-8 items-center rounded-lg border border-warn/40 px-3 text-[13px] font-semibold text-warn-ink hover:bg-accent-soft">
                     Disconnect
                   </button>
                 </form>
@@ -126,7 +126,7 @@ export async function AiConnections() {
       <AddManualApp />
 
       <div className="flex flex-col gap-2">
-        <span className="font-medium">Recent AI changes</span>
+        <span className="font-semibold">Recent AI changes</span>
         {activity.length === 0 ? (
           <span className="text-[13px] text-dim">No changes yet.</span>
         ) : (
@@ -145,7 +145,7 @@ export async function AiConnections() {
       </div>
 
       <details className="text-xs text-dim">
-        <summary className="cursor-pointer font-medium text-muted">Morning check-in prompt</summary>
+        <summary className="cursor-pointer font-semibold text-muted">Morning check-in prompt</summary>
         <p className="pt-2">
           Use the connector&apos;s “morning_checkin” prompt, or paste this into a scheduled task in Claude Cowork (e.g.
           weekdays 8:00):

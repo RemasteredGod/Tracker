@@ -3,10 +3,11 @@ import { initFormat } from "@/lib/format";
 import { logout } from "@/app/actions";
 import { IconLogout } from "@/components/icons";
 import { ReplayIntro } from "@/components/onboarding";
-import { Page, PageTitle } from "@/components/ui";
+import { btn, Page, PageTitle } from "@/components/ui";
 import { displayName, requireSession } from "@/lib/auth";
 import { getCalendarEvents } from "@/lib/calendar";
 import { appTimeZone, zoned } from "@/lib/dates";
+import { EXPORT_TABLES } from "@/lib/export";
 import { SESSION_COOKIE } from "@/lib/session";
 import { db, must } from "@/lib/supabase";
 import { decodeJwt } from "jose";
@@ -19,23 +20,39 @@ export const metadata = { title: "Settings - Yearlong" };
 
 const DEFAULT_CATEGORIES = ["health", "career", "finance", "learning", "personal"];
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+const TABLE_LABELS: Record<(typeof EXPORT_TABLES)[number], string> = {
+  tasks: "Tasks",
+  goals: "Goals",
+  goal_milestones: "Goal milestones",
+  goal_updates: "Goal updates",
+  habits: "Habits",
+  habit_logs: "Habit logs",
+  metrics: "Numbers",
+  metric_logs: "Number logs",
+  journal_entries: "Journal",
+  weekly_reviews: "Weekly reviews",
+};
+
+const card = "flex min-w-0 flex-col overflow-hidden rounded-xl border border-edge bg-card";
+
+/** A white card with a semi-condensed heading; the rows inside are split by hairlines. */
+function Section({ title, id, children }: { title: string; id: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title} className="flex flex-col">
-      <h2 className="pb-2 text-[17px] font-bold text-accent">{title}</h2>
+    <section aria-labelledby={id} className={card}>
+      <h2 id={id} className="font-semicond m-0 px-5 pt-3.5 pb-1 text-[15px]">{title}</h2>
       {children}
     </section>
   );
 }
 
-function Row({ title, hint, children }: { title: string; hint?: React.ReactNode; children: React.ReactNode }) {
+function Row({ title, hint, children }: { title: string; hint?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 border-b border-rule py-4 last:border-0 md:flex-row md:items-center md:justify-between md:gap-6">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-[16px]">{title}</span>
-        {hint && <span className="text-[14px] text-dim">{hint}</span>}
+    <div className="flex flex-col gap-2.5 border-t border-rule px-5 py-3 first-of-type:border-t-0 last:pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className="flex min-w-0 flex-col">
+        <span className="font-semibold">{title}</span>
+        {hint && <span className="text-[13px] text-dim">{hint}</span>}
       </div>
-      <div className="shrink-0">{children}</div>
+      {children && <div className="min-w-0 shrink-0">{children}</div>}
     </div>
   );
 }
@@ -47,19 +64,21 @@ export default async function SettingsPage() {
   const layout = store.get("layout")?.value;
   const mode = layout === "vertical" || layout === "horizontal" ? layout : "auto";
   const themeCookie = store.get("theme")?.value;
-  const theme = themeCookie === "light" || themeCookie === "system" ? themeCookie : "dark";
+  const theme = themeCookie === "dark" || themeCookie === "system" ? themeCookie : "light";
   const tz = appTimeZone();
   const today = zoned(new Date(), tz).iso;
 
   let tags: { tag: string; count: number }[] = [];
-  let categories = DEFAULT_CATEGORIES;
+  let categories: { name: string; count: number }[] = DEFAULT_CATEGORIES.map((name) => ({ name, count: 0 }));
   try {
     const rows = must<{ tags: string[] }[]>(await db().from("tasks").select("tags").limit(20_000));
     const counts = new Map<string, number>();
     for (const r of rows) for (const t of r.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
     tags = [...counts.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count);
     const goalCats = must<{ category: string }[]>(await db().from("goals").select("category"));
-    categories = [...new Set([...DEFAULT_CATEGORIES, ...goalCats.map((g) => g.category)])];
+    const perCategory = new Map<string, number>(DEFAULT_CATEGORIES.map((c) => [c, 0]));
+    for (const g of goalCats) perCategory.set(g.category, (perCategory.get(g.category) ?? 0) + 1);
+    categories = [...perCategory.entries()].map(([name, count]) => ({ name, count }));
   } catch {
     // Database not set up yet: show the rest of the settings anyway.
   }
@@ -83,13 +102,13 @@ export default async function SettingsPage() {
     <Page>
       <PageTitle sub={`Signed in as ${displayName()} · single-user`}>Settings</PageTitle>
 
-      <div className="grid grid-cols-1 gap-x-14 gap-y-10 min-[1100px]:grid-cols-2">
-        <div className="flex flex-col gap-10">
-          <Section title="Appearance">
+      <div className="grid grid-cols-1 items-start gap-6 min-[1100px]:grid-cols-[minmax(0,720px)_340px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Section title="Appearance" id="set-appearance">
             <Row title="Theme">
               <ThemePicker current={theme} />
             </Row>
-            <Row title="Layout" hint="Saved on this device only">
+            <Row title="Layout" hint="Auto picks the sidebar or the icon rail from the window shape. Saved on this device only.">
               <LayoutPicker current={mode} />
             </Row>
             <Row title="Install" hint="Open Yearlong from your home screen or taskbar. Pages you've opened work offline.">
@@ -97,23 +116,30 @@ export default async function SettingsPage() {
             </Row>
           </Section>
 
-          <Section title="Calendar and time">
+          <Section title="Calendar and time" id="set-time">
             <Row title="Date order" hint="How dates are shown, and how 12/1 is read in quick add">
               <DateOrderPicker order={fmt.order} clock={fmt.clock} />
             </Row>
             <Row title="Time format">
               <ClockPicker order={fmt.order} clock={fmt.clock} />
             </Row>
-            <Row title="Week starts on" hint="Monday (fixed)">
-              <span className="font-semibold text-muted">Mon</span>
+            <Row title="Week starts on">
+              <span className="text-muted">
+                Monday <span className="text-dim">· fixed on the web</span>
+              </span>
             </Row>
-            <Row title="Timezone" hint={<>Set with the <span className="font-mono">APP_TIMEZONE</span> env var</>}>
-              <span className="rounded-xl border border-edge-2 px-3.5 py-2 font-mono text-[14px]">{tz}</span>
+            <Row title="Timezone">
+              <span className="text-muted">
+                {tz}{" "}
+                <span className="text-dim">
+                  · set with <span className="font-mono">APP_TIMEZONE</span>
+                </span>
+              </span>
             </Row>
           </Section>
 
           {(status.configured || status.error) && (
-            <Section title="Google Calendar">
+            <Section title="Google Calendar" id="set-gcal">
               <Row
                 title={status.error ? "Can't reach Google Calendar" : `Read-only · synced ${status.syncedMinutesAgo ? `${status.syncedMinutesAgo} min ago` : "just now"}`}
                 hint={status.error ?? "From your secret iCal address · cached 10 min"}
@@ -123,7 +149,7 @@ export default async function SettingsPage() {
             </Section>
           )}
 
-          <Section title="Notifications">
+          <Section title="Notifications" id="set-notify">
             <Row
               title="Reminders"
               hint={
@@ -133,65 +159,99 @@ export default async function SettingsPage() {
                   {!cronReady && " Reminders also need CRON_SECRET and a scheduler, see the README."}
                 </>
               }
-            >
-              <span />
-            </Row>
-            <NotificationsPanel publicKey={vapidPublicKey()} devices={devices} />
-          </Section>
-        </div>
-
-        <div className="flex flex-col gap-10">
-          <Section title="Tags and goal categories">
-            <p className="pb-2 text-[14px] text-dim">Tags · {tags.length}</p>
-            <div className="flex flex-wrap gap-2 pb-4">
-              {tags.length ? tags.map((t) => <TagChip key={t.tag} tag={t.tag} count={t.count} />) : <span className="text-[14px] text-dim">No tags yet. Use #tag in quick add.</span>}
-            </div>
-            <p className="border-t border-rule pt-4 pb-2 text-[14px] text-dim">Goal categories · {categories.length}</p>
-            <div className="flex flex-wrap gap-2">
-              {categories.map((c) => (
-                <span key={c} className="rounded-lg bg-raised px-2.5 py-1.5 text-[14px] text-muted">{c[0].toUpperCase() + c.slice(1)}</span>
-              ))}
+            />
+            <div className="px-5 pb-4">
+              <NotificationsPanel publicKey={vapidPublicKey()} devices={devices} />
             </div>
           </Section>
 
-          <Section title="Data">
-            <Row title="Export everything" hint="Tasks, goals, habits, numbers, journal and reviews">
-              <div className="flex flex-wrap gap-2">
-                <a href="/api/export?format=json" className="inline-flex h-11 items-center rounded-xl border border-edge-2 px-4 font-bold hover:bg-raised">JSON</a>
-                <a href="/api/export?format=csv&table=tasks" className="inline-flex h-11 items-center rounded-xl border border-edge-2 px-4 font-bold hover:bg-raised">CSV</a>
-                <a href="/api/export?format=csv&table=habit_logs" className="inline-flex h-11 items-center rounded-xl border border-edge-2 px-4 font-bold hover:bg-raised">Habits CSV</a>
-              </div>
-            </Row>
-          </Section>
+          <section aria-labelledby="set-export" className={`${card} px-5 pt-3.5 pb-4`}>
+            <h2 id="set-export" className="font-semicond m-0 mb-1 text-[15px]">Export</h2>
+            <p className="mb-3 text-[14px] text-muted">
+              Download everything (tasks, goals, habits, numbers, journal and reviews) as JSON, or one table as CSV.
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <a href="/api/export?format=json" className={btn.primary}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 3v12M7 10l5 5 5-5M4 21h16" />
+                </svg>
+                Export all (JSON)
+              </a>
+              <form action="/api/export" method="get" className="flex flex-wrap items-center gap-2.5">
+                <input type="hidden" name="format" value="csv" />
+                <select
+                  name="table"
+                  aria-label="Table to export"
+                  defaultValue="tasks"
+                  className="h-10 rounded-[9px] border border-edge-2 bg-card px-2.5 text-ink"
+                >
+                  {EXPORT_TABLES.map((t) => (
+                    <option key={t} value={t}>{TABLE_LABELS[t]}</option>
+                  ))}
+                </select>
+                <button
+                  type="submit"
+                  className="inline-flex h-10 items-center rounded-[9px] border border-edge-2 bg-card px-3.5 font-bold text-ink hover:bg-raised"
+                >
+                  Export CSV
+                </button>
+              </form>
+            </div>
+          </section>
 
-          <Section title="Help">
-            <Row title="Replay the intro" hint="A one-minute tour of Today, capture and Progress">
-              <ReplayIntro />
-            </Row>
-          </Section>
-
-          <Section title="AI connections">
+          <section aria-labelledby="set-ai" className={`${card} px-5 pt-3.5 pb-4`}>
+            <h2 id="set-ai" className="font-semicond m-0 mb-3 text-[15px]">AI connections</h2>
             <AiConnections />
-          </Section>
+          </section>
 
-          <Section title="Session">
+          <section aria-label="Session" className="flex flex-col gap-2.5">
             {weakPassword && (
-              <p className="mb-3 rounded-xl bg-accent-soft px-3 py-2 text-[13px] text-warn-ink">
+              <p className="rounded-xl bg-accent-soft px-3.5 py-2.5 text-[13px] text-warn-ink">
                 Your password (APP_PASSWORD) is shorter than 12 characters. Use a longer one: login attempts are rate-limited, but a long password is the real protection.
               </p>
             )}
-            <Row
-              title="Remembered on this device"
-              hint={sessionUntil ? `Until ${sessionUntil}. To sign out every device, change APP_PASSWORD or SESSION_SECRET.` : "Signed in on this device"}
-            >
-              <form action={logout}>
-                <button className="inline-flex h-11 items-center gap-2 rounded-xl border border-accent px-4 font-bold text-accent hover:bg-accent-soft">
+            <div className="flex flex-col gap-3 sm:flex-row">
+              {/* ReplayIntro has its own classes; size it to match the Log out button. */}
+              <div className="flex-1 [&>button]:h-[46px] [&>button]:w-full [&>button]:rounded-[10px] [&>button]:bg-card [&>button]:font-bold">
+                <ReplayIntro />
+              </div>
+              <form action={logout} className="flex-1">
+                <button className="inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-accent bg-card font-bold text-accent-hover hover:bg-accent-soft">
                   <IconLogout size={16} /> Log out
                 </button>
               </form>
-            </Row>
-          </Section>
+            </div>
+            <p className="text-[13px] text-dim">
+              {sessionUntil
+                ? `Remembered on this device until ${sessionUntil}. To sign out every device, change APP_PASSWORD or SESSION_SECRET.`
+                : "Signed in on this device."}
+            </p>
+          </section>
         </div>
+
+        <section aria-labelledby="set-tags" className={card}>
+          <h2 id="set-tags" className="font-semicond m-0 px-5 pt-3.5 pb-2 text-[15px]">
+            Tags <span className="font-medium text-dim">· {tags.length}</span>
+          </h2>
+          {tags.length ? (
+            <ul>
+              {tags.map((t) => (
+                <TagChip key={t.tag} tag={t.tag} count={t.count} />
+              ))}
+            </ul>
+          ) : (
+            <p className="border-t border-rule px-5 py-2.5 text-[14px] text-dim">No tags yet. Use #tag in quick add.</p>
+          )}
+          <h2 className="font-semicond m-0 border-t border-edge px-5 pt-4 pb-2 text-[15px]">Goal categories</h2>
+          <ul>
+            {categories.map((c) => (
+              <li key={c.name} className="flex justify-between gap-3 border-t border-rule px-5 py-[9px]">
+                <span className="font-semibold">{c.name[0].toUpperCase() + c.name.slice(1)}</span>
+                <span className="text-dim tabular-nums">{c.count}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </Page>
   );
