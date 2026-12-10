@@ -20,7 +20,8 @@ const csp = [
   `script-src 'self' 'unsafe-inline'${turnstile}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
-  "font-src 'self'",
+  // data: is for the fonts inlined in the landing page (public/yearlong-landing.html).
+  "font-src 'self' data:",
   `connect-src 'self'${turnstile}`,
   "worker-src 'self'",
   "manifest-src 'self'",

@@ -9,10 +9,11 @@ import "./globals.css";
 const anek = Anek_Latin({ subsets: ["latin"], variable: "--font-anek", display: "swap", fallback: ["system-ui", "sans-serif"] });
 
 export const metadata: Metadata = {
-  title: "Tracker",
+  metadataBase: new URL("https://useyearlong.com"),
+  title: "Yearlong",
   description: "Tasks, calendar, goals and habits.",
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Tracker", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Yearlong", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
