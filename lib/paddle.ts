@@ -87,7 +87,7 @@ export interface Registration {
   scheduled_change: string | null;
 }
 
-/** The account's most recent paid registration, or null. */
+/** The account's most recent paid registration that isn't canceled, or null (then the account can pay again). */
 export async function registrationFor(accountId: string): Promise<Registration | null> {
   const rows = must<Registration[]>(
     await db()
@@ -95,6 +95,7 @@ export async function registrationFor(accountId: string): Promise<Registration |
       .select("subscription_id,status,amount,currency,first_paid_at,next_billed_at,scheduled_change")
       .eq("account_id", accountId)
       .not("first_paid_at", "is", null)
+      .or("status.is.null,status.neq.canceled")
       .order("first_paid_at", { ascending: false })
       .limit(1)
       // A signal opts this GET out of Next's per-render fetch memoization, so a read
