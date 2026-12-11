@@ -37,6 +37,8 @@ const PRIMARY_KEY = {
   metric_logs: "metric_id,date",
   push_subscriptions: "id",
   bookings: "id",
+  paddle_events: "event_id",
+  registrations: "subscription_id",
 };
 
 /** Foreign keys used by embedded selects, e.g. oauth_tokens(oauth_clients(name)). */

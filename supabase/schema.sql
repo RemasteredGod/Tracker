@@ -290,3 +290,34 @@ create table if not exists goal_updates (
 );
 create index if not exists goal_updates_goal_idx on goal_updates(goal_id, created_at desc);
 alter table goal_updates enable row level security;
+
+-- ── Paddle: Yearlong registrations (checkout on the landing page) ─────────
+-- Filled by the webhook at /api/paddle/webhook. One row per Paddle subscription.
+create table if not exists paddle_events (
+  event_id    text primary key,                 -- evt_…: Paddle re-sends the same id on retries
+  event_type  text not null,
+  occurred_at timestamptz not null,
+  received_at timestamptz not null default now()
+);
+alter table paddle_events enable row level security;
+
+create table if not exists registrations (
+  id              uuid primary key default gen_random_uuid(),
+  subscription_id text not null unique,          -- sub_…
+  customer_id     text,                          -- ctm_…
+  email           text,
+  status          text,                          -- active, past_due, paused, canceled, trialing
+  price_id        text,                          -- pri_…
+  amount          text,                          -- last payment, lowest currency unit ("2027" = $20.27)
+  currency        text,
+  first_paid_at   timestamptz,
+  last_paid_at    timestamptz,
+  next_billed_at  timestamptz,
+  scheduled_change text,                         -- e.g. "cancel" at the end of the year
+  canceled_at     timestamptz,
+  status_at       timestamptz,                   -- occurred_at of the event that set status (ignore older ones)
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
+);
+create index if not exists registrations_customer_idx on registrations(customer_id);
+alter table registrations enable row level security;

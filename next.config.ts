@@ -15,18 +15,22 @@ const turnstile = process.env.TURNSTILE_SITE_KEY?.trim() && process.env.TURNSTIL
   ? " https://challenges.cloudflare.com"
   : "";
 
+// Paddle checkout (Register on the landing page): Paddle.js from cdn.paddle.com,
+// the checkout frame on buy.paddle.com (sandbox-buy.paddle.com in sandbox) and its API calls.
+const paddle = " https://cdn.paddle.com https://*.paddle.com";
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${turnstile}`,
+  `script-src 'self' 'unsafe-inline'${turnstile}${paddle}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://cdn.paddle.com",
   // data: is for the fonts inlined in the landing page (public/yearlong-landing.html).
   "font-src 'self' data:",
-  `connect-src 'self'${turnstile}`,
+  `connect-src 'self'${turnstile}${paddle}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "frame-ancestors 'none'",
-  turnstile ? `frame-src${turnstile}` : "frame-src 'none'",
+  `frame-src${turnstile}${paddle}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -40,7 +44,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   // Task IDs and filters in URLs never leak to other sites.
   { key: "Referrer-Policy", value: "same-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(self \"https://buy.paddle.com\" \"https://sandbox-buy.paddle.com\"), usb=(), interest-cohort=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   ...(isProd ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }] : []),
 ];
