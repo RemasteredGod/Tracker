@@ -3,7 +3,7 @@ import { wipeLocalData } from "./local/db";
 import { safeFileName, wipeExportFiles } from "./exports";
 
 // https only: Android blocks cleartext traffic in release builds.
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://www.reachify.quest";
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://www.useyearlong.com";
 const SESSION_KEY = "reachify_session";
 
 /** A request gets 10 s. Slower than that, or a 5xx, reads as a server problem, never as "No connection". */
