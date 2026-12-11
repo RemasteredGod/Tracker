@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { AccountShell } from "@/components/account/shell";
+import { PayButton, WaitForPayment } from "@/components/account/pay";
+import { currentAccount } from "@/lib/accounts";
+import { checkoutConfigured, registrationFor } from "@/lib/paddle";
+import { signOut } from "./actions";
+
+export const metadata: Metadata = { title: "Your account - Yearlong" };
+export const dynamic = "force-dynamic";
+
+function money(amount: string | null, currency: string | null): string {
+  if (!amount || !currency) return "";
+  const zeroDecimal = ["JPY", "KRW", "VND", "CLP"].includes(currency);
+  return new Intl.NumberFormat("en", { style: "currency", currency }).format(Number(amount) / (zeroDecimal ? 1 : 100));
+}
+
+function day(iso: string | null): string {
+  return iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";
+}
+
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ paid?: string }> }) {
+  const account = await currentAccount();
+  if (!account) redirect("/signin");
+  const { paid } = await searchParams;
+  const reg = await registrationFor(account.id);
+
+  return (
+    <AccountShell>
+      <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted">Signed in as</p>
+      <p className="mt-0.5 break-all font-semibold">{account.name ? `${account.name} · ${account.email}` : account.email}</p>
+
+      <div className="mt-6 border-t border-edge pt-6">
+        {reg ? (
+          <>
+            <h1 className="text-2xl font-black uppercase leading-tight [font-stretch:75%]">You&rsquo;re registered for 2027</h1>
+            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14px]">
+              <dt className="text-muted">Status</dt>
+              <dd className="font-semibold capitalize">{reg.scheduled_change === "cancel" ? "Ends at renewal" : (reg.status ?? "active").replace("_", " ")}</dd>
+              {reg.amount && (<><dt className="text-muted">Paid</dt><dd className="font-semibold">{money(reg.amount, reg.currency)} on {day(reg.first_paid_at)}</dd></>)}
+              {reg.next_billed_at && reg.scheduled_change !== "cancel" && (<><dt className="text-muted">Renews</dt><dd className="font-semibold">{day(reg.next_billed_at)} at the same price</dd></>)}
+            </dl>
+            <p className="mt-4 text-[14px] text-muted">Paddle emailed your receipt. We&rsquo;ll let you know when the app is ready for your account.</p>
+          </>
+        ) : paid ? (
+          <WaitForPayment />
+        ) : (
+          <>
+            <h1 className="text-2xl font-black uppercase leading-tight [font-stretch:75%]">Finish registering</h1>
+            <p className="mt-1.5 text-muted">
+              $20.27 for all of 2027. Register by 12 January and keep $20.27 as your price every year after.
+            </p>
+            <div className="mt-5">
+              {checkoutConfigured() ? <PayButton /> : <p className="text-[14px] text-warn-ink">Payments aren&rsquo;t open yet. Check back soon.</p>}
+            </div>
+          </>
+        )}
+      </div>
+
+      <form action={signOut} className="mt-6 border-t border-edge pt-4">
+        <button type="submit" className="text-[14px] font-semibold text-muted hover:text-ink">Sign out</button>
+      </form>
+    </AccountShell>
+  );
+}

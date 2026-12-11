@@ -560,7 +560,7 @@ footer a { color: #fff; }
           <span>Early-bird entry closes 12 January · <span data-days>early-bird open</span></span>
         </div>
         <div class="tear-actions">
-          <a class="btn btn-ink" href="/login">Register for 2027 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="btn btn-ink" href="/signup">Register for 2027 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
           <a class="btn btn-line" href="#bib">Make your bib</a>
         </div>
       </div>
@@ -731,7 +731,7 @@ footer a { color: #fff; }
           </div>
           <div class="maker-actions">
             <button class="btn btn-white" type="submit">Download bib <svg aria-hidden="true"><use href="#arrow"/></svg></button>
-            <a class="btn btn-line" href="/login">Register for 2027</a>
+            <a class="btn btn-line" href="/signup">Register for 2027</a>
           </div>
           <p class="maker-status" role="status" aria-live="polite"></p>
         </form>
@@ -767,7 +767,7 @@ footer a { color: #fff; }
         </dl>
         <div class="sheet-foot">
           <p>Prices in US dollars · <span data-days>early-bird open</span></p>
-          <a class="btn btn-ink" href="/login">Register for 2027 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="btn btn-ink" href="/signup">Register for 2027 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
       </div>
     </div>
@@ -824,7 +824,7 @@ footer a { color: #fff; }
     <div class="inner">
       <h2 id="finish-title">See you at the finish line: 31 December 2027.</h2>
       <div class="finish-actions">
-        <a class="btn btn-white" href="/login">Register for 2027 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="btn btn-white" href="/signup">Register for 2027 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         <p>$20.27 for the whole year · <span data-days>early-bird open</span></p>
       </div>
     </div>
@@ -1014,42 +1014,14 @@ footer a { color: #fff; }
     var parts = { d: Math.floor(t / 86400), h: pad(Math.floor(t / 3600) % 24), m: pad(Math.floor(t / 60) % 60), s: pad(t % 60) };
     dlg.querySelectorAll("[data-cd]").forEach(function (el) { el.textContent = parts[el.getAttribute("data-cd")]; });
   }
-  // Paddle checkout. /api/paddle/config says whether it's set up; until then Register keeps going to /login.
-  // ?checkout=1 opens checkout before go-live, for testing.
+  // Register goes to account sign-up (/signup), where checkout happens after the account exists.
+  // ?checkout=1 skips the countdown before go-live, for testing.
   var testing = /[?&]checkout=1\b/.test(location.search);
-  var config = fetch("/api/paddle/config").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-  var paddleReady = null;
-  function loadPaddle(cfg) {
-    if (paddleReady) return paddleReady;
-    paddleReady = new Promise(function (resolve, reject) {
-      var s = document.createElement("script");
-      s.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
-      s.onload = function () {
-        if (cfg.environment === "sandbox") window.Paddle.Environment.set("sandbox");
-        window.Paddle.Initialize({ token: cfg.clientToken });
-        resolve(window.Paddle);
-      };
-      s.onerror = function () { paddleReady = null; reject(new Error("paddle.js failed to load")); };
-      document.head.appendChild(s);
-    });
-    return paddleReady;
-  }
-  function checkout(a) {
-    config.then(function (cfg) {
-      if (!cfg || !cfg.enabled) { location.href = a.href; return; }
-      return loadPaddle(cfg).then(function (Paddle) {
-        Paddle.Checkout.open({
-          items: [{ priceId: cfg.priceId, quantity: 1 }],
-          settings: { displayMode: "overlay", theme: "light", successUrl: location.origin + "/welcome" }
-        });
-      });
-    }).catch(function () { location.href = a.href; });
-  }
-  document.querySelectorAll('a[href="/login"]').forEach(function (a) {
+  document.querySelectorAll('a[href="/signup"]').forEach(function (a) {
     if (!/register/i.test(a.textContent || "")) return;
     a.addEventListener("click", function (e) {
+      if (Date.now() >= LAUNCH.getTime() || testing) return; // Live: go to sign-up.
       e.preventDefault();
-      if (Date.now() >= LAUNCH.getTime() || testing) { checkout(a); return; } // Live: open checkout.
       tick();
       dlg.showModal();
       clearInterval(timer);

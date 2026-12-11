@@ -20,7 +20,6 @@ const CARRIES_OWN_CREDENTIALS = (p: string) =>
   p === "/api/mcp" ||                 // checks its own OAuth bearer token
   p.startsWith("/api/mobile/") ||     // mobile app: own bearer token, checked in each route
   p.startsWith("/api/oauth/") ||      // public OAuth endpoints; /decide checks the session itself
-  p === "/api/paddle/config" ||       // public checkout settings for the landing page
   p === "/api/paddle/webhook" ||      // Paddle notifications: checks the Paddle-Signature header
   p.startsWith("/.well-known/");      // discovery documents are public by design
 
@@ -54,8 +53,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
   if (pathname === "/today" || pathname === "/public") return NextResponse.next();
-  // Thank-you page after Paddle checkout: buyers aren't signed in.
-  if (pathname === "/welcome") return NextResponse.next();
+  // Yearlong customer accounts check their own cookie (lib/accounts.ts), which never opens the tracker.
+  if (pathname === "/signup" || pathname === "/signin" || pathname === "/account") return NextResponse.next();
   // The Yearlong landing page (a static file in public/) is shown at "/" to signed-out visitors.
   if (pathname === LANDING) return NextResponse.next();
   if (!signedIn && pathname === "/") {

@@ -4,9 +4,10 @@ import { db, must } from "./supabase";
 import { sendToAll } from "./push";
 
 /**
- * Paddle Billing for Yearlong registrations: the landing page opens Paddle
- * checkout (see /api/paddle/config) and Paddle reports purchases to
- * /api/paddle/webhook, which records them in `registrations`.
+ * Paddle Billing for Yearlong registrations. A signed-in customer pays from
+ * /account: the server creates the Paddle transaction (tied to their account),
+ * the browser opens checkout for it, and Paddle reports the payment to
+ * /api/paddle/webhook, which records it in `registrations`.
  */
 
 export type PaddleEnv = "sandbox" | "production";
@@ -15,12 +16,89 @@ export function paddleEnv(): PaddleEnv {
   return process.env.PADDLE_ENVIRONMENT?.trim() === "production" ? "production" : "sandbox";
 }
 
-/** What the landing page needs to open checkout. All of it is public. Null when checkout isn't set up. */
-export function checkoutConfig(): { environment: PaddleEnv; clientToken: string; priceId: string } | null {
+/** True when everything checkout needs is set. */
+export function checkoutConfigured(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN?.trim() && process.env.PADDLE_PRICE_ID?.trim() && process.env.PADDLE_API_KEY?.trim(),
+  );
+}
+
+export interface CheckoutStart {
+  environment: PaddleEnv;
+  clientToken: string;
+  transactionId: string;
+}
+
+/**
+ * Creates a Paddle transaction for this account. The account id rides in
+ * custom_data, set here on the server, so the browser can't attach a payment
+ * to someone else's account.
+ */
+export async function startCheckout(account: { id: string; email: string; name: string | null; paddle_customer_id: string | null }): Promise<CheckoutStart> {
   const clientToken = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN?.trim();
   const priceId = process.env.PADDLE_PRICE_ID?.trim();
-  if (!clientToken || !priceId) return null;
-  return { environment: paddleEnv(), clientToken, priceId };
+  if (!clientToken || !priceId || !checkoutConfigured()) throw new Error("Paddle checkout isn't configured.");
+
+  let customerId = account.paddle_customer_id;
+  if (!customerId) {
+    customerId = await findOrCreateCustomer(account.email, account.name);
+    await db().from("accounts").update({ paddle_customer_id: customerId }).eq("id", account.id);
+  }
+  const txn = await paddleApi<{ id: string }>("POST", "/transactions", {
+    items: [{ price_id: priceId, quantity: 1 }],
+    customer_id: customerId,
+    custom_data: { account_id: account.id },
+    collection_mode: "automatic",
+  });
+  return { environment: paddleEnv(), clientToken, transactionId: txn.id };
+}
+
+async function findOrCreateCustomer(email: string, name: string | null): Promise<string> {
+  const found = await paddleApi<{ id: string }[]>("GET", `/customers?email=${encodeURIComponent(email)}`);
+  if (found[0]?.id) return found[0].id;
+  const created = await paddleApi<{ id: string }>("POST", "/customers", { email, ...(name ? { name } : {}) });
+  return created.id;
+}
+
+async function paddleApi<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  const key = process.env.PADDLE_API_KEY?.trim();
+  if (!key) throw new Error("PADDLE_API_KEY is not set.");
+  const res = await fetch(`${API_BASE[paddleEnv()]}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${key}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(10_000),
+    cache: "no-store",
+  });
+  const json = (await res.json().catch(() => ({}))) as { data?: T; error?: { code?: string; detail?: string } };
+  if (!res.ok || json.data === undefined) {
+    throw new Error(`Paddle ${method} ${path.split("?")[0]} failed: ${res.status} ${json.error?.code ?? ""} ${json.error?.detail ?? ""}`.trim());
+  }
+  return json.data;
+}
+
+export interface Registration {
+  subscription_id: string;
+  status: string | null;
+  amount: string | null;
+  currency: string | null;
+  first_paid_at: string | null;
+  next_billed_at: string | null;
+  scheduled_change: string | null;
+}
+
+/** The account's most recent paid registration, or null. */
+export async function registrationFor(accountId: string): Promise<Registration | null> {
+  const rows = must<Registration[]>(
+    await db()
+      .from("registrations")
+      .select("subscription_id,status,amount,currency,first_paid_at,next_billed_at,scheduled_change")
+      .eq("account_id", accountId)
+      .not("first_paid_at", "is", null)
+      .order("first_paid_at", { ascending: false })
+      .limit(1),
+  );
+  return rows[0] ?? null;
 }
 
 /** Oldest signature timestamp accepted, in seconds (same as Paddle's SDKs). Retries carry a fresh one. */
@@ -111,9 +189,25 @@ async function findRegistration(subscriptionId: string): Promise<RegistrationRow
   return rows[0] ?? null;
 }
 
+/**
+ * The Yearlong account a payment belongs to: the account_id our server put in
+ * custom_data, else the account holding this Paddle customer.
+ */
+async function accountFor(data: { custom_data?: { account_id?: unknown } | null; customer_id?: string | null }): Promise<string | null> {
+  const fromData = data.custom_data?.account_id;
+  if (typeof fromData === "string" && /^[0-9a-f-]{36}$/i.test(fromData)) {
+    const rows = must<{ id: string }[]>(await db().from("accounts").select("id").eq("id", fromData).limit(1));
+    if (rows[0]) return rows[0].id;
+  }
+  if (!data.customer_id) return null;
+  const rows = must<{ id: string }[]>(await db().from("accounts").select("id").eq("paddle_customer_id", data.customer_id).limit(1));
+  return rows[0]?.id ?? null;
+}
+
 /** Inserts or updates the registration for a subscription. */
-async function saveRegistration(subscriptionId: string, fields: Record<string, unknown>): Promise<void> {
-  const row = { ...fields, subscription_id: subscriptionId, updated_at: new Date().toISOString() };
+async function saveRegistration(subscriptionId: string, fields: Record<string, unknown>, data: Parameters<typeof accountFor>[0]): Promise<void> {
+  const accountId = await accountFor(data);
+  const row = { ...fields, ...(accountId ? { account_id: accountId } : {}), subscription_id: subscriptionId, updated_at: new Date().toISOString() };
   must(await db().from("registrations").upsert(row, { onConflict: "subscription_id" }));
 }
 
@@ -137,7 +231,7 @@ async function onSubscription(e: PaddleEvent): Promise<void> {
     canceled_at: s.canceled_at ?? null,
     status_at: e.occurred_at,
     ...(existing?.email ? {} : { email: await customerEmail(s.customer_id) }),
-  });
+  }, s);
 }
 
 /** transaction.completed: a payment went through. The first one for a subscription is a new registration. */
@@ -157,7 +251,7 @@ async function onTransactionCompleted(e: PaddleEvent): Promise<void> {
     currency: t.currency_code ?? null,
     last_paid_at: paidAt,
     ...(isNew ? { first_paid_at: paidAt } : {}),
-  });
+  }, t);
   if (isNew) {
     // Push is best effort: a failure here must not make Paddle retry a saved payment.
     await sendToAll({

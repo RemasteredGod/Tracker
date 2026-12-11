@@ -321,3 +321,19 @@ create table if not exists registrations (
 );
 create index if not exists registrations_customer_idx on registrations(customer_id);
 alter table registrations enable row level security;
+
+-- ── Yearlong customer accounts (email + password, separate from the owner login) ──
+create table if not exists accounts (
+  id                 uuid primary key default gen_random_uuid(),
+  email              text not null unique check (char_length(email) <= 254),  -- stored lowercased
+  password_hash      text not null,                                            -- scrypt$N$r$p$salt$hash
+  name               text check (char_length(name) <= 80),
+  paddle_customer_id text unique,                                              -- ctm_…, set at first checkout
+  email_verified_at  timestamptz,                                              -- not used yet
+  created_at         timestamptz not null default now(),
+  last_login_at      timestamptz
+);
+alter table accounts enable row level security;
+
+alter table registrations add column if not exists account_id uuid references accounts(id) on delete set null;
+create index if not exists registrations_account_idx on registrations(account_id);
