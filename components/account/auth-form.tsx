@@ -1,18 +1,23 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { IconAlert } from "@/components/icons";
 import { signIn, signUp, type FormState } from "@/app/account/actions";
 import { inputClass, primaryButtonClass } from "./shell";
 
 const initial: FormState = { error: null };
 
-export function AuthForm({ mode }: { mode: "signup" | "signin" }) {
+export function AuthForm({ mode, next }: { mode: "signup" | "signin"; next?: string }) {
   const [state, action, pending] = useActionState(mode === "signup" ? signUp : signIn, initial);
   const signup = mode === "signup";
+  // The browser's time zone, so "today" and reminders follow the customer's clock.
+  const [tz, setTz] = useState("");
+  useEffect(() => setTz(Intl.DateTimeFormat().resolvedOptions().timeZone ?? ""), []);
 
   return (
     <form action={action} className="flex flex-col gap-4">
+      {signup && <input type="hidden" name="tz" value={tz} />}
+      {next && <input type="hidden" name="next" value={next} />}
       {state.error && (
         <div role="alert" className="flex items-start gap-2.5 rounded-[10px] bg-accent-soft px-3.5 py-3 text-[14px] text-warn-ink">
           <IconAlert className="mt-px shrink-0" />

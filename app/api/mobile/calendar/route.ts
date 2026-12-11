@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { eventOnDay, getCalendarEvents } from "@/lib/calendar";
 import { addDays, appTimeZone, diffDays, parseTime, zoned } from "@/lib/dates";
 import { bad, mobileGuard } from "@/lib/mobile-api";
-import { db, must } from "@/lib/supabase";
+import { must } from "@/lib/supabase";
+import { enterAs, ownerCtx, udb } from "@/lib/tenant";
 import { isDate } from "@/lib/task-ops";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ interface Row { id: string; title: string; due_date: string; due_time: string | 
 export async function GET(req: Request) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const p = new URL(req.url).searchParams;
   const from = p.get("from"), to = p.get("to");
   if (!isDate(from) || !isDate(to) || to < from) return bad("from and to must be dates, from <= to.");
@@ -27,7 +29,7 @@ export async function GET(req: Request) {
   const now = zoned(new Date(), tz);
   const [cal, tasks] = await Promise.all([
     getCalendarEvents(from, to, tz),
-    db().from("tasks").select("id,title,due_date,due_time,status").is("parent_id", null).gte("due_date", from).lte("due_date", to).limit(1000).then(must<Row[]>),
+    udb().from("tasks").select("id,title,due_date,due_time,status").is("parent_id", null).gte("due_date", from).lte("due_date", to).limit(1000).then(must<Row[]>),
   ]);
 
   const items: {

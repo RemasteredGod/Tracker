@@ -8,7 +8,8 @@ import { CardTitle, Empty, Page, PageTitle } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import { addDays, appTimeZone, dayOfMonth, formatShortDate, MONTHS_SHORT, startOfWeek, WEEKDAYS_SHORT, zoned, type ISODate } from "@/lib/dates";
 import { buildHabitView, isScheduled } from "@/lib/habits";
-import { SetupError, db, must } from "@/lib/supabase";
+import { SetupError, must } from "@/lib/supabase";
+import { udb } from "@/lib/tenant";
 import type { HabitRow } from "@/lib/types";
 import { HabitDayCell, HabitMenu, MetricRow, NewHabitButton, NewMetricForm } from "./tracker-client";
 
@@ -38,7 +39,7 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
 
   let habits: HabitRow[], logs: { habit_id: string; date: string }[], metrics: { id: string; name: string; unit: string | null }[], metricLogs: { metric_id: string; date: string; value: number }[];
   try {
-    const sb = db();
+    const sb = udb();
     [habits, logs, metrics, metricLogs] = await Promise.all([
       sb.from("habits").select("id,name,short_name,days,target_per_week,created_at").eq("archived", false).order("sort_order").order("created_at").then(must<HabitRow[]>),
       sb.from("habit_logs").select("habit_id,date").gte("date", addDays(heatStart, -400)).limit(50_000).then(must<{ habit_id: string; date: string }[]>),

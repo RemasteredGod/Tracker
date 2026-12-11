@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AccountShell } from "@/components/account/shell";
+import { AccountShell, primaryButtonClass } from "@/components/account/shell";
 import { PayButton, WaitForPayment } from "@/components/account/pay";
 import { VerifyNotice } from "@/components/account/verify-notice";
 import { currentAccount } from "@/lib/accounts";
 import { checkoutConfigured, registrationFor, syncFromPaddle } from "@/lib/paddle";
-import { signOut } from "./actions";
+import { hasAccess } from "@/lib/tenant";
+import { openBillingPortal, signOut } from "./actions";
 
 export const metadata: Metadata = { title: "Your account - Yearlong" };
 export const dynamic = "force-dynamic";
@@ -20,10 +21,10 @@ function day(iso: string | null): string {
   return iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";
 }
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ paid?: string; reset?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ paid?: string; reset?: string; portal?: string }> }) {
   const account = await currentAccount();
   if (!account) redirect("/signin");
-  const { paid, reset } = await searchParams;
+  const { paid, reset, portal } = await searchParams;
   let reg = await registrationFor(account.id);
   // Not recorded yet but this account has been to checkout: ask Paddle directly, in case the webhook is late or failed.
   if (!reg && account.paddle_customer_id) {
@@ -50,7 +51,17 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               {reg.amount && (<><dt className="text-muted">Paid</dt><dd className="font-semibold">{money(reg.amount, reg.currency)} on {day(reg.first_paid_at)}</dd></>)}
               {reg.next_billed_at && reg.scheduled_change !== "cancel" && (<><dt className="text-muted">Renews</dt><dd className="font-semibold">{day(reg.next_billed_at)} at the same price</dd></>)}
             </dl>
-            <p className="mt-4 text-[14px] text-muted">Paddle emailed your receipt. We&rsquo;ll let you know when the app is ready for your account.</p>
+            {(await hasAccess(account.id)) ? (
+              <a href="/" className={`${primaryButtonClass} mt-5 flex justify-center`}>Open Yearlong</a>
+            ) : (
+              <p className="mt-4 text-[14px] text-warn-ink">This registration is paused, so the app is closed for now. Reply to your receipt email and we&rsquo;ll sort it out.</p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[14px]">
+              <form action={openBillingPortal}><button type="submit" className="font-semibold text-blue">Manage billing</button></form>
+              <a href="/plan" className="font-semibold text-blue">What&rsquo;s included</a>
+            </div>
+            {portal === "failed" && <p className="mt-3 text-[14px] text-warn-ink">Couldn&rsquo;t open billing just now. Try again in a minute, or reply to your receipt email.</p>}
+            <p className="mt-4 text-[14px] text-muted">Paddle emailed your receipt. Your account works on the web at useyearlong.com on any device.</p>
           </>
         ) : paid ? (
           <WaitForPayment />
@@ -58,7 +69,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <>
             <h1 className="text-2xl font-black uppercase leading-tight [font-stretch:75%]">Finish registering</h1>
             <p className="mt-1.5 text-muted">
-              $20.27 for all of 2027. Register by 12 January and keep $20.27 as your price every year after.
+              $20.27 a year, renewing at the same price until you cancel. Register by 12 January and keep $20.27 as your price every year after. You can use Yearlong straight after paying.
             </p>
             <div className="mt-5">
               {checkoutConfigured() ? <PayButton /> : <p className="text-[14px] text-warn-ink">Payments aren&rsquo;t open yet. Check back soon.</p>}

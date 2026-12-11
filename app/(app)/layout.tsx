@@ -3,12 +3,12 @@ import { ToastProvider } from "@/components/toast";
 import { BottomTabs, IconRail, Sidebar, type YearInfo } from "@/components/shell/nav";
 import { displayName, requireSession } from "@/lib/auth";
 import { appTimeZone, zoned } from "@/lib/dates";
-import { db } from "@/lib/supabase";
+import { udb } from "@/lib/tenant";
 
 async function openTaskCount(): Promise<number | null> {
   try {
     const today = zoned(new Date(), appTimeZone()).iso;
-    const { count } = await db()
+    const { count } = await udb()
       .from("tasks")
       .select("id", { count: "exact", head: true })
       .is("parent_id", null)

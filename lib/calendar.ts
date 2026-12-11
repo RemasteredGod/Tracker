@@ -1,6 +1,7 @@
 import "server-only";
 import ICAL from "ical.js";
 import { addDays, parseISO, zoned, type ISODate } from "./dates";
+import { currentUser } from "./tenant";
 
 /**
  * Read-only Google Calendar via the calendar's secret iCal address
@@ -122,9 +123,13 @@ export async function getCalendarEvents(
   fromISO: ISODate,
   toISO: ISODate,
   tz: string,
+  opts: { owner?: boolean } = {},
 ): Promise<{ events: CalEvent[]; status: CalendarStatus }> {
+  // GOOGLE_CALENDAR_ICS_URL is the owner's private calendar: only the owner (or the owner's public
+  // day page, which passes owner: true) ever reads it. Customers get no feed.
+  const forOwner = opts.owner === true || currentUser()?.isOwner === true;
   // Google Calendar is off unless CALENDAR_ENABLED=true (off for the offline-first iteration; set it to bring the feed back).
-  const url = process.env.CALENDAR_ENABLED === "true" ? process.env.GOOGLE_CALENDAR_ICS_URL?.trim() : undefined;
+  const url = forOwner && process.env.CALENDAR_ENABLED === "true" ? process.env.GOOGLE_CALENDAR_ICS_URL?.trim() : undefined;
   if (!url) return { events: [], status: { configured: false, syncedMinutesAgo: null, error: null } };
 
   try {

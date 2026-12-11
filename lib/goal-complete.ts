@@ -1,5 +1,6 @@
 import "server-only";
-import { db, must } from "./supabase";
+import { must } from "./supabase";
+import { udb } from "./tenant";
 
 /**
  * One rule for "a goal is done", used by the phone routes, the shared task code and the web actions:
@@ -11,7 +12,7 @@ import { db, must } from "./supabase";
  * Returns true when the goal was just completed.
  */
 export async function completeGoalIfDone(goalId: string): Promise<boolean> {
-  const sb = db();
+  const sb = udb();
   const [goal] = must<{ id: string; type: string; status: string; target_value: number | null; current_value: number }[]>(
     await sb.from("goals").select("id,type,status,target_value,current_value").eq("id", goalId).limit(1),
   );

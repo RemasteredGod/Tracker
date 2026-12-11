@@ -25,10 +25,11 @@ export interface Account {
   paddle_customer_id: string | null;
   email_verified_at: string | null;
   session_version: number;
+  timezone: string | null;
   created_at: string;
 }
 
-const ACCOUNT_COLUMNS = "id,email,name,paddle_customer_id,email_verified_at,session_version,created_at";
+const ACCOUNT_COLUMNS = "id,email,name,paddle_customer_id,email_verified_at,session_version,timezone,created_at";
 
 // ── Passwords (scrypt) ──────────────────────────────────────────────
 
@@ -76,22 +77,23 @@ export function normalizeEmail(raw: unknown): string | null {
 
 export async function findAccountByEmail(email: string): Promise<(Account & { password_hash: string }) | null> {
   const rows = must<(Account & { password_hash: string })[]>(
-    await db().from("accounts").select(`${ACCOUNT_COLUMNS},password_hash`).eq("email", email).limit(1),
+    // The owner's workspace row (is_owner) is never a customer account: nobody signs in to it here.
+    await db().from("accounts").select(`${ACCOUNT_COLUMNS},password_hash`).eq("email", email).eq("is_owner", false).limit(1),
   );
   return rows[0] ?? null;
 }
 
 export async function getAccount(id: string): Promise<Account | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const rows = must<Account[]>(await db().from("accounts").select(ACCOUNT_COLUMNS).eq("id", id).limit(1));
+  const rows = must<Account[]>(await db().from("accounts").select(ACCOUNT_COLUMNS).eq("id", id).eq("is_owner", false).limit(1));
   return rows[0] ?? null;
 }
 
 /** Creates the account. Returns null when the email is already taken. */
-export async function createAccount(email: string, password: string, name: string | null): Promise<Account | null> {
+export async function createAccount(email: string, password: string, name: string | null, timezone: string | null = null): Promise<Account | null> {
   const res = await db()
     .from("accounts")
-    .insert({ email, name, password_hash: await hashPassword(password) })
+    .insert({ email, name, timezone, password_hash: await hashPassword(password) })
     .select(ACCOUNT_COLUMNS)
     .single();
   if (res.error?.code === "23505") return null;

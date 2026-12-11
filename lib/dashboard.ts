@@ -7,7 +7,8 @@ import {
 } from "./dates";
 import { buildGoalView } from "./goals";
 import { buildHabitView, HABIT_HISTORY_DAYS, weekHabitPct } from "./habits";
-import { allRows, db, must } from "./supabase";
+import { allRows, must } from "./supabase";
+import { udb } from "./tenant";
 import type {
   AgendaItem, DashboardData, DayAgenda, GoalRow, HabitRow, MonthDay, TaskRow, TaskView,
 } from "./types";
@@ -69,7 +70,7 @@ export async function loadDashboard(): Promise<DashboardData> {
   const rangeStart = gridStart < weekStart ? gridStart : weekStart;
   const rangeEnd = [gridEnd, weekEnd, tomorrow].sort().at(-1)!;
 
-  const sb = db();
+  const sb = udb();
   const [rangeTasks, overdueTasks, completedThisWeek, habits, logs, goals, calendar] = await Promise.all([
     sb.from("tasks").select(TASK_COLS).is("parent_id", null).gte("due_date", rangeStart).lte("due_date", rangeEnd).then(must<TaskRow[]>),
     sb.from("tasks").select(TASK_COLS).is("parent_id", null).neq("status", "done").lt("due_date", today).order("due_date").then(must<TaskRow[]>),

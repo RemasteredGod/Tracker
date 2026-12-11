@@ -85,3 +85,21 @@ export async function verifyMobileToken(authorization: string | null): Promise<b
     return false;
   }
 }
+
+/*
+ * Customer sessions (lib/accounts.ts writes them). proxy.ts only checks the
+ * signature here, to let the request through to the app; whether the account
+ * still exists, its password wasn't reset and it has paid is checked on the
+ * server for every page and action (lib/tenant.ts).
+ */
+export const ACCOUNT_COOKIE_NAME = "yl_account";
+
+export async function accountCookieLooksValid(token: string | undefined): Promise<boolean> {
+  if (!token) return false;
+  try {
+    const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"], audience: "yearlong-account" });
+    return typeof payload.sub === "string";
+  } catch {
+    return false;
+  }
+}

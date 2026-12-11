@@ -6,7 +6,8 @@ import { SetupNotice } from "@/components/setup-notice";
 import { Card, Empty, Page, PageTitle, TabLinks, withParams } from "@/components/ui";
 import { requireSession } from "@/lib/auth";
 import { addDays, appTimeZone, formatShortDate, zoned, zonedMidnight } from "@/lib/dates";
-import { SetupError, db, must } from "@/lib/supabase";
+import { SetupError, must } from "@/lib/supabase";
+import { udb } from "@/lib/tenant";
 import { compareTasks, goalTitles, subtaskCounts, TASK_COLS, toTaskView } from "@/lib/tasks";
 import type { TaskRow as Row, TaskView } from "@/lib/types";
 import { Board } from "./board";
@@ -37,7 +38,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
 
   let open: Row[], done: Row[], goals: Awaited<ReturnType<typeof goalTitles>>;
   try {
-    const sb = db();
+    const sb = udb();
     [open, done, goals] = await Promise.all([
       sb.from("tasks").select(TASK_COLS).is("parent_id", null).neq("status", "done").limit(2000).then(must<Row[]>),
       sb.from("tasks").select(TASK_COLS).is("parent_id", null).eq("status", "done")
@@ -68,9 +69,9 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   // Selected task for the details panel
   let selected: { task: Row; subtasks: Row[] } | null = null;
   if (params.task) {
-    const [task] = must<Row[]>(await db().from("tasks").select(TASK_COLS).eq("id", params.task).limit(1));
+    const [task] = must<Row[]>(await udb().from("tasks").select(TASK_COLS).eq("id", params.task).limit(1));
     if (task) {
-      const subs = must<Row[]>(await db().from("tasks").select(TASK_COLS).eq("parent_id", task.id).order("created_at"));
+      const subs = must<Row[]>(await udb().from("tasks").select(TASK_COLS).eq("parent_id", task.id).order("created_at"));
       selected = { task, subtasks: subs };
     }
   }

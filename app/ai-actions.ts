@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
+import { enterAs } from "@/lib/tenant";
 import { registerClient, revokeAllClients, revokeClient, validRedirectUri } from "@/lib/oauth";
 
 /*
- * Settings → AI connections. Every action here is the owner's, so each one
- * checks the session first.
+ * Settings → AI connections. Every action acts on the signed-in account's own
+ * connections only, so each one resolves the user first.
  *
  * F-003 (agent keys) adds revokeAllKeys() alongside disconnectAll(), and
  * "Disconnect all" should call both.
@@ -14,8 +15,9 @@ import { registerClient, revokeAllClients, revokeClient, validRedirectUri } from
 
 /** Disconnect one AI app: it and all its tokens go (cascade). Its activity log stays. */
 export async function disconnectApp(id: string): Promise<void> {
-  await requireSession();
-  await revokeClient(id);
+  const user = await requireSession();
+  enterAs(user);
+  await revokeClient(id, user.userId);
   revalidatePath("/settings");
 }
 
@@ -25,8 +27,9 @@ export async function disconnectApp(id: string): Promise<void> {
  * session, so changing APP_PASSWORD or SESSION_SECRET does not revoke them.
  */
 export async function disconnectAll(): Promise<number> {
-  await requireSession();
-  const removed = await revokeAllClients();
+  const user = await requireSession();
+  enterAs(user);
+  const removed = await revokeAllClients(user.userId);
   revalidatePath("/settings");
   return removed;
 }
@@ -41,7 +44,8 @@ export type ManualClientResult =
  * secret instead, so this is the recovery path for it.
  */
 export async function addManualClient(input: { name: string; redirect_uri: string; wantsSecret: boolean }): Promise<ManualClientResult> {
-  await requireSession();
+  const user = await requireSession();
+  enterAs(user);
   const name = input.name.trim();
   if (!name) return { ok: false, error: "Give the app a name." };
   if (!validRedirectUri(input.redirect_uri.trim())) {
@@ -52,6 +56,7 @@ export async function addManualClient(input: { name: string; redirect_uri: strin
     redirect_uris: [input.redirect_uri.trim()],
     wantsSecret: input.wantsSecret,
     kind: "manual",
+    ownerUserId: user.userId,
   });
   revalidatePath("/settings");
   return { ok: true, client_id: id, client_secret: secret };

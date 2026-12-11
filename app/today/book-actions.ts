@@ -8,7 +8,7 @@ import {
 import { addDays, formatShortDate } from "@/lib/dates";
 import { busyIntervals } from "@/lib/public-today";
 import { sendToAll } from "@/lib/push";
-import { db } from "@/lib/supabase";
+import { ownerCtx, ownerDb, runAs } from "@/lib/tenant";
 
 /*
  * Public (signed-out) server action: book a slot on the owner's calendar.
@@ -75,7 +75,7 @@ export async function bookSlot(_prev: BookState, form: FormData): Promise<BookSt
   }
 
   // ── IP and global limits ──
-  const sb = db();
+  const sb = ownerDb();
   const since = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
   const [perIp, upcoming, global] = await Promise.all([
     sb.from("bookings").select("id", { count: "exact", head: true }).eq("ip_hash", client.ipHash).gte("created_at", since),
@@ -110,12 +110,12 @@ export async function bookSlot(_prev: BookState, form: FormData): Promise<BookSt
   }
 
   try {
-    await sendToAll({
+    await runAs(ownerCtx(), () => sendToAll({
       title: `New booking · ${formatShortDate(date)} ${hhmm(start)}`,
       body: `${values.name} (${values.email})${values.note ? ` — ${values.note.slice(0, 120)}` : ""}`,
       url: `/calendar?view=day&date=${date}`,
       tag: `booking-${date}-${start}`,
-    });
+    }));
   } catch {}
 
   revalidatePath("/today");

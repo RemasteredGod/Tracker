@@ -1,4 +1,4 @@
-import { hasSession } from "@/lib/auth";
+import { resolveUser } from "@/lib/tenant";
 import {
   approveClient, authRedirect, createCode, issuer, matchRedirectUri, resourceMismatch, runHousekeeping, S256_CHALLENGE,
   wrongHost,
@@ -33,7 +33,11 @@ const bad = (status: number, message: string) =>
 export async function POST(req: Request) {
   const expected = wrongHost(req);
   if (expected) return bad(404, "wrong_host");
-  if (!(await hasSession())) return bad(401, "Sign in again, then retry the connection.");
+  // The account that presses Allow is the one whose data the app will see.
+  const who = await resolveUser();
+  if (who.kind === "unpaid") return bad(403, "Your Yearlong registration isn't active, so AI apps can't connect yet.");
+  if (who.kind !== "user") return bad(401, "Sign in again, then retry the connection.");
+  const userId = who.ctx.userId;
 
   const base = issuer(req);
   const origin = req.headers.get("origin");
@@ -72,9 +76,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const code = await createCode(client.id, redirectUri, challenge);
-    // Registering is not approval; pressing Allow is.
-    if (!client.approved_at) await approveClient(client.id);
+    // Registering is not approval; pressing Allow is, and only for this account.
+    await approveClient(client.id, userId);
+    const code = await createCode(client.id, redirectUri, challenge, userId);
     runHousekeeping();
     return Response.json(
       { redirect: authRedirect(redirectUri, base, { code, state }) },

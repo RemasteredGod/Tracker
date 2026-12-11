@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
+import { ACCOUNT_COOKIE_NAME, accountCookieLooksValid, SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
 /**
  * Every route except /login, /day, /today and /public (public day and booking page), /pricing, /terms, /privacy, /refunds and /contact, /signup, /signin, /account, /verify, /forgot and /reset (customer accounts), static
@@ -24,7 +24,7 @@ const CARRIES_OWN_CREDENTIALS = (p: string) =>
   p.startsWith("/.well-known/");      // discovery documents are public by design
 
 const LANDING = "/yearlong-landing.html";
-const PUBLIC_PAGES = new Set(["/pricing", "/terms", "/privacy", "/refunds", "/contact"]);
+const PUBLIC_PAGES = new Set(["/pricing", "/plan", "/terms", "/privacy", "/refunds", "/contact"]);
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -41,10 +41,13 @@ export async function proxy(request: NextRequest) {
 
   if (CARRIES_OWN_CREDENTIALS(pathname)) return NextResponse.next();
 
-  const signedIn = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
+  const owner = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
+  // A customer's session cookie. Payment is checked on the server for every page and action
+  // (lib/tenant.ts); an unpaid customer who gets this far is sent on to /account from there.
+  const signedIn = owner || (await accountCookieLooksValid(request.cookies.get(ACCOUNT_COOKIE_NAME)?.value));
 
   if (pathname === "/login") {
-    return signedIn ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();
+    return owner ? NextResponse.redirect(new URL("/", request.url)) : NextResponse.next();
   }
 
   // Public read-only day/booking page: /day (also /today and /public).
@@ -67,7 +70,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!signedIn) {
-    const url = new URL("/login", request.url);
+    const url = new URL("/signin", request.url);
     if (pathname !== "/") url.searchParams.set("next", pathname + search);
     return NextResponse.redirect(url);
   }

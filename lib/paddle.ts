@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
 import { db, must } from "./supabase";
 import { sendToAll } from "./push";
+import { ownerCtx, runAs } from "./tenant";
 import { orderConfirmationEmail, sendMail } from "./email";
 
 /**
@@ -90,6 +91,19 @@ export interface Registration {
 }
 
 /** The account's most recent paid registration that isn't canceled, or null (then the account can pay again). */
+/**
+ * A short-lived link to Paddle's customer portal, where the customer sees receipts, changes
+ * their card and cancels the renewal. Paddle authenticates the link itself.
+ */
+export async function billingPortalUrl(customerId: string, subscriptionIds: string[]): Promise<string> {
+  const data = await paddleApi<{ urls: { general: { overview: string } } }>(
+    "POST",
+    `/customers/${encodeURIComponent(customerId)}/portal-sessions`,
+    subscriptionIds.length ? { subscription_ids: subscriptionIds } : {},
+  );
+  return data.urls.general.overview;
+}
+
 export async function registrationFor(accountId: string): Promise<Registration | null> {
   const rows = must<Registration[]>(
     await db()
@@ -307,11 +321,12 @@ async function onTransactionCompleted(e: PaddleEvent): Promise<void> {
   }, t);
   if (isNew) {
     // Push is best effort: a failure here must not make Paddle retry a saved payment.
-    await sendToAll({
+    // To the owner's devices only.
+    await runAs(ownerCtx(), () => sendToAll({
       title: "New Yearlong registration",
       body: email ? `${email} registered for 2027.` : "Someone registered for 2027.",
       tag: `registration-${subscriptionId}`,
-    }).catch(() => 0);
+    })).catch(() => 0);
   }
   // After the 2xx goes back to Paddle (it allows 5 s); SMTP can take a few seconds.
   after(() => sendOrderConfirmation(subscriptionId));

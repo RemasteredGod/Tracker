@@ -1,9 +1,10 @@
 import "server-only";
 import { bookingHours, freeSlots, nowInApp, SLOT_MIN, type Interval } from "./booking";
 import { eventOnDay, getCalendarEvents } from "./calendar";
-import { appTimeZone, formatLongDate, formatTimeOfDay, parseTime, type ISODate } from "./dates";
+import { formatLongDate, formatTimeOfDay, parseTime, type ISODate } from "./dates";
 import { occurrencesBetween } from "./recurrence";
-import { db, must } from "./supabase";
+import { must } from "./supabase";
+import { ownerCtx, ownerDb } from "./tenant";
 import type { Priority } from "./types";
 
 /*
@@ -68,7 +69,7 @@ export async function busyIntervals(day: ISODate): Promise<{ intervals: Interval
 }
 
 async function dayTasks(day: ISODate): Promise<PublicTask[]> {
-  const sb = db();
+  const sb = ownerDb();
   const cols = "id,title,due_date,due_time,priority,status,recurrence";
   const [rows, series] = await Promise.all([
     sb.from("tasks").select(cols).is("parent_id", null).eq("due_date", day).then(must<Row[]>),
@@ -100,7 +101,7 @@ async function dayTasks(day: ISODate): Promise<PublicTask[]> {
 }
 
 async function dayEvents(day: ISODate): Promise<{ busy: Interval[]; allDay: boolean }> {
-  const { events } = await getCalendarEvents(day, day, appTimeZone());
+  const { events } = await getCalendarEvents(day, day, ownerCtx().timeZone, { owner: true });
   const busy: Interval[] = [];
   let allDay = false;
   for (const ev of events) {
@@ -117,7 +118,7 @@ async function dayEvents(day: ISODate): Promise<{ busy: Interval[]; allDay: bool
 async function dayBookings(day: ISODate): Promise<Interval[] | null> {
   try {
     const rows = must<{ start_min: number; end_min: number }[]>(
-      await db().from("bookings").select("start_min,end_min").eq("date", day).eq("status", "booked"),
+      await ownerDb().from("bookings").select("start_min,end_min").eq("date", day).eq("status", "booked"),
     );
     return rows.map((r) => ({ start: r.start_min, end: r.end_min }));
   } catch {
@@ -127,7 +128,7 @@ async function dayBookings(day: ISODate): Promise<Interval[] | null> {
 
 export async function loadPublicDay(day: ISODate): Promise<PublicDay> {
   const { today, nowMin } = nowInApp();
-  const sb = db();
+  const sb = ownerDb();
 
   const [tasks, events, bookings, overdue] = await Promise.all([
     dayTasks(day),

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { loadDashboard } from "@/lib/dashboard";
 import { mobileGuard } from "@/lib/mobile-api";
-import { db } from "@/lib/supabase";
+import { enterAs, ownerCtx, udb } from "@/lib/tenant";
 
 /** True when the table has at least one row. */
 async function hasRows(table: "tasks" | "goals" | "habits"): Promise<boolean> {
-  const { count } = await db().from(table).select("id", { count: "exact", head: true });
+  const { count } = await udb().from(table).select("id", { count: "exact", head: true });
   return (count ?? 0) > 0;
 }
 
@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const [d, hasTask, hasGoal, hasHabit] = await Promise.all([loadDashboard(), hasRows("tasks"), hasRows("goals"), hasRows("habits")]);
   return NextResponse.json({
     name: d.name, greeting: d.greeting, today: d.today, todayLong: d.todayLong, nowMin: d.nowMin,

@@ -45,15 +45,18 @@ export function POST(req: Request) {
         return oauthError("invalid_grant", "redirect_uri doesn't match the one the code was issued for.");
       }
       if (!pkceMatches(verifier, row.code_challenge)) return oauthError("invalid_grant", "The PKCE check failed.");
-      return json(await issueTokens(client.id));
+      const tokens = await issueTokens(client.id, row.user_id);
+      if (!tokens) return oauthError("invalid_grant", "This app was disconnected. Connect it again.");
+      return json(tokens);
     }
 
     if (grant === "refresh_token") {
       const refresh = params.get("refresh_token");
-      if (!refresh || !(await useRefreshToken(refresh, client.id))) {
-        return oauthError("invalid_grant", "That refresh token is invalid, used or expired.");
-      }
-      return json(await issueTokens(client.id));
+      const userId = refresh ? await useRefreshToken(refresh, client.id) : null;
+      if (!userId) return oauthError("invalid_grant", "That refresh token is invalid, used or expired.");
+      const tokens = await issueTokens(client.id, userId);
+      if (!tokens) return oauthError("invalid_grant", "This app was disconnected. Connect it again.");
+      return json(tokens);
     }
 
     return oauthError("unsupported_grant_type", "Use authorization_code or refresh_token.");

@@ -5,6 +5,7 @@ export const SUPPORT_EMAIL = "ashutosh@useyearlong.com";
 
 const LINKS = [
   { href: "/pricing", label: "Pricing" },
+  { href: "/plan", label: "Plan" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
   { href: "/refunds", label: "Refunds" },

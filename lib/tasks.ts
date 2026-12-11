@@ -1,6 +1,7 @@
 import "server-only";
 import { diffDays, formatDayMonth, formatShortDate, formatTimeOfDay, parseTime, WEEKDAYS_SHORT, weekdayIndex, type ISODate } from "./dates";
-import { db, must } from "./supabase";
+import { must } from "./supabase";
+import { udb } from "./tenant";
 import type { TaskRow, TaskView } from "./types";
 
 export const TASK_COLS =
@@ -63,7 +64,7 @@ export async function subtaskCounts(parentIds: string[]): Promise<Map<string, { 
   const map = new Map<string, { done: number; total: number }>();
   if (!parentIds.length) return map;
   const rows = must<{ parent_id: string; status: string }[]>(
-    await db().from("tasks").select("parent_id,status").in("parent_id", parentIds),
+    await udb().from("tasks").select("parent_id,status").in("parent_id", parentIds),
   );
   for (const r of rows) {
     const c = map.get(r.parent_id) ?? { done: 0, total: 0 };
@@ -75,6 +76,6 @@ export async function subtaskCounts(parentIds: string[]): Promise<Map<string, { 
 }
 
 export async function goalTitles(): Promise<{ id: string; title: string; status: string }[]> {
-  return must(await db().from("goals").select("id,title,status").order("created_at"));
+  return must(await udb().from("goals").select("id,title,status").order("created_at"));
 }
 

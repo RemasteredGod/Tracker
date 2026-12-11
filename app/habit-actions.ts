@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { appTimeZone, zoned } from "@/lib/dates";
-import { db, must } from "@/lib/supabase";
+import { must } from "@/lib/supabase";
+import { enterAs, udb } from "@/lib/tenant";
 
 export interface HabitInput {
   name: string;
@@ -31,65 +32,65 @@ function refresh() {
 }
 
 export async function createHabit(input: HabitInput): Promise<void> {
-  await requireSession();
-  const last = must<{ sort_order: number }[]>(await db().from("habits").select("sort_order").order("sort_order", { ascending: false }).limit(1));
-  must(await db().from("habits").insert({ ...clean(input), sort_order: (last[0]?.sort_order ?? 0) + 1 }));
+  enterAs(await requireSession());
+  const last = must<{ sort_order: number }[]>(await udb().from("habits").select("sort_order").order("sort_order", { ascending: false }).limit(1));
+  must(await udb().from("habits").insert({ ...clean(input), sort_order: (last[0]?.sort_order ?? 0) + 1 }));
   refresh();
 }
 
 export async function updateHabit(id: string, input: HabitInput): Promise<void> {
-  await requireSession();
-  must(await db().from("habits").update(clean(input)).eq("id", id));
+  enterAs(await requireSession());
+  must(await udb().from("habits").update(clean(input)).eq("id", id));
   refresh();
 }
 
 export async function archiveHabit(id: string): Promise<void> {
-  await requireSession();
-  must(await db().from("habits").update({ archived: true }).eq("id", id));
+  enterAs(await requireSession());
+  must(await udb().from("habits").update({ archived: true }).eq("id", id));
   refresh();
 }
 
 export async function deleteHabit(id: string): Promise<void> {
-  await requireSession();
-  must(await db().from("habits").delete().eq("id", id));
+  enterAs(await requireSession());
+  must(await udb().from("habits").delete().eq("id", id));
   refresh();
 }
 
 /** Check or uncheck a habit on a given day (today or earlier). */
 export async function setHabitLog(habitId: string, date: string, done: boolean): Promise<void> {
-  await requireSession();
+  enterAs(await requireSession());
   const today = zoned(new Date(), appTimeZone()).iso;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) throw new Error("Can't log a future day.");
   if (done) {
-    must(await db().from("habit_logs").upsert({ habit_id: habitId, date }, { onConflict: "habit_id,date", ignoreDuplicates: true }));
+    must(await udb().from("habit_logs").upsert({ habit_id: habitId, date }, { onConflict: "habit_id,date", ignoreDuplicates: true }));
   } else {
-    must(await db().from("habit_logs").delete().eq("habit_id", habitId).eq("date", date));
+    must(await udb().from("habit_logs").delete().eq("habit_id", habitId).eq("date", date));
   }
   refresh();
 }
 
 // ── Numeric trackers ────────────────────────────────────────────────
 export async function createMetric(name: string, unit: string): Promise<void> {
-  await requireSession();
+  enterAs(await requireSession());
   const n = name.trim().slice(0, 40);
   if (!n) return;
-  must(await db().from("metrics").insert({ name: n, unit: unit.trim().slice(0, 12) || null }));
+  must(await udb().from("metrics").insert({ name: n, unit: unit.trim().slice(0, 12) || null }));
   refresh();
 }
 
 export async function deleteMetric(id: string): Promise<void> {
-  await requireSession();
-  must(await db().from("metrics").delete().eq("id", id));
+  enterAs(await requireSession());
+  must(await udb().from("metrics").delete().eq("id", id));
   refresh();
 }
 
 export async function logMetric(metricId: string, value: number | null): Promise<void> {
-  await requireSession();
+  enterAs(await requireSession());
   const date = zoned(new Date(), appTimeZone()).iso;
   if (value === null || !Number.isFinite(value)) {
-    must(await db().from("metric_logs").delete().eq("metric_id", metricId).eq("date", date));
+    must(await udb().from("metric_logs").delete().eq("metric_id", metricId).eq("date", date));
   } else {
-    must(await db().from("metric_logs").upsert({ metric_id: metricId, date, value }, { onConflict: "metric_id,date" }));
+    must(await udb().from("metric_logs").upsert({ metric_id: metricId, date, value }, { onConflict: "metric_id,date" }));
   }
   refresh();
 }

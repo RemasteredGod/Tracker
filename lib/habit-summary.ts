@@ -1,7 +1,8 @@
 import "server-only";
 import { addDays, appTimeZone, startOfMonth, startOfWeek, WEEKDAYS_SHORT, zoned, type ISODate } from "./dates";
 import { HABIT_HISTORY_DAYS, isScheduled, weekHabitPct } from "./habits";
-import { allRows, db, must } from "./supabase";
+import { allRows, must } from "./supabase";
+import { udb } from "./tenant";
 import type { HabitRow } from "./types";
 
 export const HEATMAP_WEEKS = 20;
@@ -70,7 +71,7 @@ function weekRuns(h: HabitRow, done: Set<ISODate>, today: ISODate, since: ISODat
 
 export async function loadHabitSummary(): Promise<HabitSummary> {
   const today = zoned(new Date(), appTimeZone()).iso;
-  const sb = db();
+  const sb = udb();
   const heatStart = addDays(startOfWeek(today), -7 * (HEATMAP_WEEKS - 1));
   const logFrom = addDays(today, -HABIT_HISTORY_DAYS);
   const [habits, logs] = await Promise.all([

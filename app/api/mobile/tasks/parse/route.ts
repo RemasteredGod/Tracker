@@ -1,3 +1,4 @@
+import { enterAs, ownerCtx } from "@/lib/tenant";
 import { NextResponse } from "next/server";
 import { appTimeZone, DEFAULT_FMT, zoned } from "@/lib/dates";
 import { bad, mobileGuard, readJson } from "@/lib/mobile-api";
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const b = await readJson(req);
   if (!b || typeof b.text !== "string") return bad("Text is required.");
   const today = zoned(new Date(), appTimeZone()).iso;

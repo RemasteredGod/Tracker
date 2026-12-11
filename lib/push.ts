@@ -1,6 +1,7 @@
 import "server-only";
 import webpush from "web-push";
-import { db, must } from "./supabase";
+import { must } from "./supabase";
+import { udb } from "./tenant";
 
 export interface PushPayload {
   title: string;
@@ -39,7 +40,7 @@ export function pushConfigured(): boolean {
 }
 
 export async function listSubscriptions(): Promise<PushRow[]> {
-  return must<PushRow[]>(await db().from("push_subscriptions").select("id,endpoint,p256dh,auth,label,last_digest,created_at"));
+  return must<PushRow[]>(await udb().from("push_subscriptions").select("id,endpoint,p256dh,auth,label,last_digest,created_at"));
 }
 
 /** Sends to every saved device. Removes devices the push service says are gone. Returns how many got it. */
@@ -58,7 +59,7 @@ export async function sendToAll(payload: PushPayload, subs?: PushRow[]): Promise
         sent++;
       } catch (err) {
         const code = (err as { statusCode?: number }).statusCode;
-        if (code === 404 || code === 410) await db().from("push_subscriptions").delete().eq("id", s.id);
+        if (code === 404 || code === 410) await udb().from("push_subscriptions").delete().eq("id", s.id);
         else console.error("push failed", code ?? err);
       }
     }),

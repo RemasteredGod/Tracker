@@ -1,3 +1,4 @@
+import { enterAs, ownerCtx } from "@/lib/tenant";
 import { NextResponse } from "next/server";
 import { buildExport } from "@/lib/export";
 import { mobileGuard } from "@/lib/mobile-api";
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const p = new URL(req.url).searchParams;
   const out = await buildExport(p.get("format") === "csv" ? "csv" : "json", p.get("table") ?? "tasks");
   if (typeof out === "string") return NextResponse.json({ error: out }, { status: 400 });

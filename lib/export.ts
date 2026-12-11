@@ -1,6 +1,7 @@
 import "server-only";
 import { appTimeZone, zoned } from "./dates";
-import { allRows, db } from "./supabase";
+import { allRows } from "./supabase";
+import { udb } from "./tenant";
 
 export const EXPORT_TABLES = ["tasks", "goals", "goal_milestones", "goal_updates", "habits", "habit_logs", "metrics", "metric_logs", "journal_entries", "weekly_reviews"] as const;
 
@@ -22,10 +23,10 @@ export async function buildExport(format: "json" | "csv", table: string): Promis
   const stamp = zoned(new Date(), appTimeZone()).iso;
   if (format === "csv") {
     if (!EXPORT_TABLES.includes(table as (typeof EXPORT_TABLES)[number])) return "Unknown table";
-    const rows = await allRows<Record<string, unknown>>(() => db().from(table).select("*"));
+    const rows = await allRows<Record<string, unknown>>(() => udb().from(table as (typeof EXPORT_TABLES)[number]).select("*"));
     return { body: toCSV(rows), contentType: "text/csv; charset=utf-8", filename: `yearlong-${table}-${stamp}.csv` };
   }
   const data: Record<string, unknown> = { exported_at: new Date().toISOString() };
-  for (const t of EXPORT_TABLES) data[t] = await allRows(() => db().from(t).select("*"));
+  for (const t of EXPORT_TABLES) data[t] = await allRows(() => udb().from(t).select("*"));
   return { body: JSON.stringify(data, null, 2), contentType: "application/json; charset=utf-8", filename: `yearlong-export-${stamp}.json` };
 }

@@ -3,6 +3,7 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 
 import { headers } from "next/headers";
 import { addDays, appTimeZone, zoned, type ISODate } from "./dates";
 import { db } from "./supabase";
+import { ownerCtx, ownerDb } from "./tenant";
 
 /*
  * "Book a slot" on the public landing page.
@@ -65,7 +66,7 @@ export function freeSlots(day: ISODate, today: ISODate, nowMin: number, busy: In
 }
 
 export function nowInApp(): { today: ISODate; nowMin: number } {
-  const z = zoned(new Date(), appTimeZone());
+  const z = zoned(new Date(), ownerCtx().timeZone);
   return { today: z.iso, nowMin: z.minutes };
 }
 

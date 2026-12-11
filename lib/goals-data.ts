@@ -1,7 +1,8 @@
 import "server-only";
 import { appTimeZone, diffDays, formatDayMonth, zoned, type ISODate } from "./dates";
 import { buildGoalView } from "./goals";
-import { db, must } from "./supabase";
+import { must } from "./supabase";
+import { udb } from "./tenant";
 import { TASK_COLS } from "./tasks";
 import type { GoalRow, TaskRow } from "./types";
 
@@ -55,7 +56,7 @@ export function progressText(g: GoalFull, ms: { done: number; total: number }, l
 }
 
 export async function loadGoalCards(): Promise<GoalCard[]> {
-  const sb = db();
+  const sb = udb();
   const [goals, milestones, linked] = await Promise.all([
     sb.from("goals").select(GOAL_COLS).order("target_date", { ascending: true, nullsFirst: false }).then(must<GoalFull[]>),
     sb.from("goal_milestones").select("goal_id,done").then(must<{ goal_id: string; done: boolean }[]>),
@@ -85,7 +86,7 @@ export async function loadGoalCards(): Promise<GoalCard[]> {
 }
 
 export async function loadGoal(id: string) {
-  const sb = db();
+  const sb = udb();
   const [goal] = must<GoalFull[]>(await sb.from("goals").select(GOAL_COLS).eq("id", id).limit(1));
   if (!goal) return null;
   const [milestones, linked, unlinked] = await Promise.all([

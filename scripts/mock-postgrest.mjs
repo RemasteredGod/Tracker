@@ -32,7 +32,9 @@ const PRIMARY_KEY = {
   habit_logs: "habit_id,date",
   goals: "id",
   goal_milestones: "id",
-  journal_entries: "date",
+  journal_entries: "user_id,date",
+  weekly_reviews: "user_id,week_start",
+  oauth_grants: "user_id,client_id",
   metrics: "id",
   metric_logs: "metric_id,date",
   push_subscriptions: "id",
@@ -48,6 +50,7 @@ const EMBEDS = {
   oauth_tokens: { oauth_clients: ["client_id", "id"] },
   oauth_codes: { oauth_clients: ["client_id", "id"] },
   tasks: { goals: ["goal_id", "id"] },
+  oauth_grants: { oauth_clients: ["client_id", "id"] },
 };
 
 /** `on delete cascade` in schema.sql: deleting a client takes its codes and tokens with it. */
@@ -55,8 +58,18 @@ const CASCADES = {
   oauth_clients: [
     ["oauth_tokens", "client_id", "id"],
     ["oauth_codes", "client_id", "id"],
+    ["oauth_grants", "client_id", "id"],
   ],
 };
+/** Cascades on a two-column key: deleting a grant takes that account's tokens for that app. */
+const COMPOSITE_CASCADES = {
+  oauth_grants: [["oauth_tokens", ["user_id", "client_id"]]],
+};
+/** Tables whose rows belong to one account: a row never changes owner (trigger forbid_owner_change). */
+const OWNED = new Set(["goals", "goal_milestones", "goal_updates", "tasks", "habits", "habit_logs", "metrics", "metric_logs",
+  "journal_entries", "weekly_reviews", "push_subscriptions", "bookings", "agent_activity", "sync_ops", "sync_tombstones"]);
+const ownerChange = (table, row, patch) => OWNED.has(table) && "user_id" in patch && patch.user_id !== row.user_id;
+const OWNER_ERROR = { code: "42501", message: "user_id cannot change", details: null, hint: null };
 
 /** Column defaults, matching supabase/schema.sql closely enough to exercise the app. */
 const DEFAULTS = {
@@ -74,7 +87,8 @@ const DEFAULTS = {
   journal_entries: () => ({ went_well: null, improve: null, notes: null, created_at: now(), updated_at: now() }),
   metrics: () => ({ id: randomUUID(), unit: null, archived: false, created_at: now() }),
   metric_logs: () => ({ created_at: now() }),
-  accounts: () => ({ id: randomUUID(), name: null, paddle_customer_id: null, email_verified_at: null, session_version: 0, created_at: now(), last_login_at: null }),
+  oauth_grants: () => ({ approved_at: now(), last_used_at: null }),
+  accounts: () => ({ id: randomUUID(), is_owner: false, timezone: null, name: null, paddle_customer_id: null, email_verified_at: null, session_version: 0, created_at: now(), last_login_at: null }),
   account_tokens: () => ({ used_at: null, created_at: now() }),
 };
 
@@ -307,7 +321,10 @@ const server = createServer((req, res) => {
   });
 });
 
+let requestCount = 0;
 function handle(req, res, raw) {
+  if (req.url === "/__stats") return respond(res, 200, { requests: requestCount });
+  requestCount++;
   const url = new URL(req.url, "http://localhost");
   if (url.pathname === "/__reset") {
     tables.clear();
@@ -361,6 +378,7 @@ function handle(req, res, raw) {
           continue;
         }
         if (merge) {
+          if (ownerChange(table, existing, item)) return respond(res, 403, OWNER_ERROR);
           Object.assign(existing, item);
           written.push(existing);
           continue;
@@ -381,6 +399,7 @@ function handle(req, res, raw) {
   if (req.method === "PATCH") {
     const patch = JSON.parse(raw || "{}");
     const touched = all.filter(hit);
+    if (touched.some((row) => ownerChange(table, row, patch))) return respond(res, 403, OWNER_ERROR);
     for (const row of touched) Object.assign(row, patch);
     return finish(res, project(table, touched, select), { wantsSingle });
   }
@@ -391,6 +410,11 @@ function handle(req, res, raw) {
     for (const [child, childColumn, parentColumn] of CASCADES[table] ?? []) {
       const parents = new Set(gone.map((r) => String(r[parentColumn])));
       tables.set(child, rowsOf(child).filter((r) => !parents.has(String(r[childColumn]))));
+    }
+    for (const [child, cols] of COMPOSITE_CASCADES[table] ?? []) {
+      const key = (r) => cols.map((c) => String(r[c])).join("\u0000");
+      const parents = new Set(gone.map(key));
+      tables.set(child, rowsOf(child).filter((r) => !parents.has(key(r))));
     }
     return finish(res, project(table, gone, select), { wantsSingle });
   }

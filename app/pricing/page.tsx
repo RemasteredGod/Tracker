@@ -1,27 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { A, H2, LegalPage, Mail, P } from "@/components/legal";
+import { liveFeatures } from "@/lib/plan";
 
 export const metadata: Metadata = {
   title: "Pricing - Yearlong",
-  description: "Yearlong 2027 costs $20.27 USD for the whole year, billed once. Register by 12 January 2027 to keep that price every year.",
+  description: "Yearlong costs $20.27 USD a year. Register by 12 January 2027 to keep that price every year.",
   alternates: { canonical: "/pricing" },
   robots: { index: true, follow: true },
 };
 
-const INCLUDED = [
-  "Tasks with quick add: type \"tomorrow 5pm #college every Monday\" and it is understood",
-  "Today, Upcoming, All and Board views, plus a calendar (agenda, day, week, month)",
-  "Goals by number, milestones or linked tasks, with progress and a reflection when done",
-  "Habits with streaks and a heatmap, and a weekly review",
-  "Android app that works offline and syncs when you are back online",
-  "Connect ChatGPT, Claude and other AI apps (MCP with OAuth), only when you approve",
-  "A public day page for sharing free time slots",
-  "Export all your data as JSON or CSV at any time",
-];
+// One list with /plan, so pricing never promises what isn't live yet.
+const INCLUDED = liveFeatures().map((f) => `${f.title}: ${f.detail}`);
 
 const FAQ: { q: string; a: React.ReactNode }[] = [
-  { q: "Is it a subscription?", a: "No. $20.27 USD is one payment for all of 2027. It does not renew by itself." },
+  { q: "Is it a subscription?", a: <>Yes, a yearly one. You pay $20.27 USD when you register and it renews each year on that date at the same price. Cancel any time from your account and you keep access until the end of the year you paid for. See <A href="/plan">what is live and what is coming</A>.</> },
   { q: "What is the early-bird price?", a: "Register by 12 January 2027 and you keep $20.27 every year after (Founding runners). After that date the price may change." },
   { q: "Who takes the payment?", a: "Paddle.com, our merchant of record. Paddle handles billing, tax and invoices. Prices are in US dollars." },
   { q: "Can I get my money back?", a: <>Yes, within 14 days of purchase, no questions asked. See the <A href="/refunds">refund policy</A>.</> },
@@ -35,8 +28,8 @@ export default function PricingPage() {
 
       <section aria-labelledby="plan" className="my-6 rounded-xl border border-edge bg-card p-6">
         <h2 id="plan" className="m-0 text-[22px] font-bold">Yearlong 2027</h2>
-        <p className="mt-2 mb-0 text-[44px] leading-none font-black">$20.27 <span className="text-[16px] font-semibold text-dim">USD for all of 2027</span></p>
-        <p className="mt-2 text-[14px] text-dim">Billed once. Prices are in US dollars. Taxes are added at checkout where they apply.</p>
+        <p className="mt-2 mb-0 text-[44px] leading-none font-black">$20.27 <span className="text-[16px] font-semibold text-dim">USD a year</span></p>
+        <p className="mt-2 text-[14px] text-dim">Renews yearly at the same price; cancel any time. Prices are in US dollars. Taxes are added at checkout where they apply.</p>
         <p className="mt-4 rounded-lg bg-accent-soft px-3.5 py-2.5 text-[14px] text-warn-ink">
           <strong>Early-bird:</strong> register by <strong>12 January 2027</strong> and keep $20.27 every year after (Founding runners).
         </p>
@@ -51,6 +44,7 @@ export default function PricingPage() {
         {INCLUDED.map((i) => <li key={i}>{i}</li>)}
       </ul>
 
+      <P>More is on its way, including email reminders and the Android app: see <A href="/plan">the plan</A>.</P>
       <H2>Questions</H2>
       <dl className="m-0">
         {FAQ.map((f) => (

@@ -1,3 +1,4 @@
+import { enterAs, ownerCtx } from "@/lib/tenant";
 import { NextResponse } from "next/server";
 import { clearCalendarCache, getCalendarEvents } from "@/lib/calendar";
 import { appTimeZone, zoned } from "@/lib/dates";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   clearCalendarCache();
   const tz = appTimeZone();
   const today = zoned(new Date(), tz).iso;

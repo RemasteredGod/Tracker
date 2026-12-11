@@ -120,7 +120,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   if (expected) notFound();
 
   // The session can lapse between the proxy and this render; keep the request.
-  if (!(await hasSession())) redirect(`/login?next=${encodeURIComponent(`/oauth/authorize${query(p)}`)}`);
+  if (!(await hasSession())) redirect(`/signin?next=${encodeURIComponent(`/oauth/authorize${query(p)}`)}`);
 
   const base = issuerFor(h);
   const clientId = one(p.client_id);

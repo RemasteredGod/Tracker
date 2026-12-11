@@ -1,7 +1,8 @@
 import "server-only";
 import { addDays, appTimeZone, diffDays, formatDayMonth, startOfWeek, zoned, zonedMidnight, type ISODate } from "./dates";
 import { isScheduled } from "./habits";
-import { allRows, db, must } from "./supabase";
+import { allRows, must } from "./supabase";
+import { udb } from "./tenant";
 import type { HabitRow } from "./types";
 
 export const RANGES = { "7d": 7, "30d": 30, "90d": 90, "1y": 365 } as const;
@@ -55,7 +56,7 @@ export async function loadGrowth(range: RangeKey) {
   const weekStart = startOfWeek(today);
   const earliest = prevFrom < addDays(weekStart, -7 * 12) ? prevFrom : addDays(weekStart, -7 * 12);
 
-  const sb = db();
+  const sb = udb();
   const [tasks, habits, logs, goals, milestones, journal, journalDates, review] = await Promise.all([
     allRows<Task>(() => sb.from("tasks").select("id,due_date,status,completed_at,goal_id,parent_id")
       .or(`due_date.gte.${earliest},completed_at.gte.${zonedMidnight(earliest, tz).toISOString()}`)),

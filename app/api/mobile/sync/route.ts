@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { completeGoalIfDone } from "@/lib/goal-complete";
 import { bad, mobileGuard, readJson } from "@/lib/mobile-api";
 import { isSyncTable, mayDelete, mergeUpdate, pickFields, SYNC_TABLES, type SyncTable } from "@/lib/sync-merge";
-import { allRows, db, must, SetupError } from "@/lib/supabase";
+import { allRows, must, SetupError } from "@/lib/supabase";
+import { enterAs, ownerCtx, udb } from "@/lib/tenant";
 import { cleanTaskPatch, setTaskDoneRow, UUID, type TaskPatch } from "@/lib/task-ops";
 
 export const dynamic = "force-dynamic";
@@ -20,11 +21,12 @@ type Row = Record<string, unknown> & { id: string; updated_at?: string | null };
 export async function GET(req: Request) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const since = new URL(req.url).searchParams.get("since");
   if (since && Number.isNaN(Date.parse(since))) return bad("Bad cursor.");
   const cursor = new Date(Date.now() - CURSOR_OVERLAP_MS).toISOString();
   try {
-    const sb = db();
+    const sb = udb();
     const [lists, tombs] = await Promise.all([
       Promise.all(TABLES.map((t) => allRows<Row>(() => (since ? sb.from(t).select("*").gte("updated_at", since) : sb.from(t).select("*"))))),
       since
@@ -58,6 +60,7 @@ type OpResult = { op_id: string; status: "applied" | "conflict" | "rejected"; ro
 export async function POST(req: Request) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const body = await readJson(req);
   if (!body || !Array.isArray(body.ops)) return bad("ops is required.");
   if (body.ops.length > MAX_OPS) return bad(`At most ${MAX_OPS} operations per request.`);
@@ -66,7 +69,7 @@ export async function POST(req: Request) {
     for (const raw of body.ops) {
       const op = parseOp(raw);
       if (typeof op === "string") { results.push({ op_id: String((raw as { op_id?: unknown })?.op_id ?? ""), status: "rejected", row: null, reason: op }); continue; }
-      const seen = await db().from("sync_ops").select("result").eq("op_id", op.op_id).maybeSingle();
+      const seen = await udb().from("sync_ops").select("result").eq("op_id", op.op_id).maybeSingle();
       if (seen.data?.result) { results.push(seen.data.result as OpResult); continue; }
       let result: OpResult;
       try {
@@ -75,7 +78,7 @@ export async function POST(req: Request) {
         if (e instanceof SetupError) throw e;
         result = { op_id: op.op_id, status: "rejected", row: null, reason: e instanceof Error ? e.message.slice(0, 200) : "Rejected." };
       }
-      await db().from("sync_ops").insert({ op_id: op.op_id, result }); // a failed log write only costs a re-apply, which is idempotent
+      await udb().from("sync_ops").insert({ op_id: op.op_id, result }); // a failed log write only costs a re-apply, which is idempotent
       results.push(result);
     }
   } catch (e) {
@@ -107,7 +110,7 @@ function parseOp(raw: unknown): Op | string {
 }
 
 async function getRow(table: SyncTable, id: string): Promise<Row | null> {
-  return (must<Row | null>(await db().from(table).select("*").eq("id", id).maybeSingle()));
+  return (must<Row | null>(await udb().from(table).select("*").eq("id", id).maybeSingle()));
 }
 
 /** Column values for a write. Tasks go through the same validation as every other task write. */
@@ -122,7 +125,7 @@ function cleanValues(table: SyncTable, fields: Record<string, unknown>, currentD
 
 async function applyOp(op: Op): Promise<OpResult> {
   const { table, id } = op;
-  const sb = db();
+  const sb = udb();
   const existing = await getRow(table, id);
 
   if (op.kind === "delete") {
@@ -171,11 +174,11 @@ async function mergeAndWrite(op: Op, existing: Row): Promise<OpResult> {
   const values = cleanValues(table, apply, existing.due_date as string | null | undefined);
   // Same stamp the goal routes use: completed_at follows the status flip (the phone never sends it).
   if (table === "goals" && "status" in apply && apply.status !== existing.status) values.completed_at = apply.status === "completed" ? new Date().toISOString() : null;
-  if (Object.keys(values).length) must(await db().from(table).update(values).eq("id", existing.id));
+  if (Object.keys(values).length) must(await udb().from(table).update(values).eq("id", existing.id));
   if (table === "tasks" && "status" in apply) {
     const done = apply.status === "done";
     if (done !== (existing.status === "done")) await setTaskDoneRow(existing.id, done);
-    else if (apply.status !== existing.status) must(await db().from("tasks").update({ status: apply.status }).eq("id", existing.id));
+    else if (apply.status !== existing.status) must(await udb().from("tasks").update({ status: apply.status }).eq("id", existing.id));
   }
   const row = await getRow(table, existing.id);
   if (row) await afterWrite(table, row);

@@ -14,7 +14,18 @@ export const MONTHS_LONG = [
   "July", "August", "September", "October", "November", "December",
 ] as const;
 
+// Set by lib/tenant.ts on the server: the signed-in user's own time zone.
+let timeZoneResolver: (() => string | null) | null = null;
+export function setTimeZoneResolver(fn: () => string | null): void {
+  timeZoneResolver = fn;
+}
+
+/** The current user's time zone on the server (lib/tenant.ts), else APP_TIMEZONE. */
 export function appTimeZone(): string {
+  try {
+    const tz = timeZoneResolver?.();
+    if (tz) return tz;
+  } catch {}
   return process.env.APP_TIMEZONE?.trim() || "Asia/Kolkata";
 }
 

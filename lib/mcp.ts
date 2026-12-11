@@ -7,7 +7,8 @@ import { buildGoalView } from "./goals";
 import { buildHabitView, HABIT_HISTORY_DAYS, isScheduled } from "./habits";
 import type { Caller } from "./oauth";
 import { MORNING_PROMPT } from "./morning-prompt";
-import { db, must } from "./supabase";
+import { must } from "./supabase";
+import { udb } from "./tenant";
 import {
   appToday, createTaskRow, deleteTaskRow, moveOverdueRows, PRIORITIES, quickAddRow, setTaskDoneRow, updateTaskRow, UUID,
 } from "./task-ops";
@@ -101,13 +102,13 @@ const shortTask = (t: TaskOut) => ({
 });
 
 async function taskTitle(id: string): Promise<string> {
-  const { data } = await db().from("tasks").select("title").eq("id", id).maybeSingle();
+  const { data } = await udb().from("tasks").select("title").eq("id", id).maybeSingle();
   if (!data) throw new Error("No task with that id.");
   return (data as { title: string }).title;
 }
 
 async function habitsFor(date: string) {
-  const sb = db();
+  const sb = udb();
   const [habits, logs] = await Promise.all([
     sb.from("habits").select("id,name,short_name,days,target_per_week,created_at").eq("archived", false).order("sort_order").order("created_at").then(must<HabitRow[]>),
     sb.from("habit_logs").select("habit_id,date").gte("date", addDays(date, -HABIT_HISTORY_DAYS)).lte("date", date).limit(50_000).then(must<{ habit_id: string; date: string }[]>),
@@ -132,20 +133,20 @@ async function habitsFor(date: string) {
 }
 
 async function moodMetricId(create: boolean): Promise<string | null> {
-  const { data } = await db().from("metrics").select("id").ilike("name", "mood").eq("archived", false).limit(1).maybeSingle();
+  const { data } = await udb().from("metrics").select("id").ilike("name", "mood").eq("archived", false).limit(1).maybeSingle();
   if (data) return (data as { id: string }).id;
   if (!create) return null;
-  return must<{ id: string }>(await db().from("metrics").insert({ name: "Mood", unit: "1–5" }).select("id").single()).id;
+  return must<{ id: string }>(await udb().from("metrics").insert({ name: "Mood", unit: "1–5" }).select("id").single()).id;
 }
 
 async function journalFor(date: string) {
   const [entry, moodId] = await Promise.all([
-    db().from("journal_entries").select("went_well,improve,notes").eq("date", date).maybeSingle(),
+    udb().from("journal_entries").select("went_well,improve,notes").eq("date", date).maybeSingle(),
     moodMetricId(false),
   ]);
   let mood: number | null = null;
   if (moodId) {
-    const { data } = await db().from("metric_logs").select("value").eq("metric_id", moodId).eq("date", date).maybeSingle();
+    const { data } = await udb().from("metric_logs").select("value").eq("metric_id", moodId).eq("date", date).maybeSingle();
     mood = data ? Number((data as { value: number }).value) : null;
   }
   return entry.data || mood !== null ? { ...(entry.data ?? {}), mood } : null;
@@ -156,14 +157,14 @@ export function buildMcpServer(caller: Caller): McpServer {
     { name: "yearlong", title: "Yearlong", version: "1.0.0" },
     {
       instructions:
-        "Yearlong: personal task, habit, goal and journal tracker for one person. Dates are YYYY-MM-DD in the user's timezone " +
+        "Yearlong: personal task, habit, goal and journal tracker. Every tool reads and changes only the signed-in person's own data. Dates are YYYY-MM-DD in the user's timezone " +
         `(${appTimeZone()}); times are HH:MM 24-hour. Use get_day_overview first for anything about today. ` +
         "Task ids come from get_day_overview or list_tasks. Confirm with the user before deleting tasks or making bulk changes.",
     },
   );
 
   const log = async (toolName: string, summary: string) => {
-    await db().from("agent_activity").insert({
+    await udb().from("agent_activity").insert({
       client_id: caller.id,
       client_name: caller.name,
       tool: toolName,
@@ -206,7 +207,7 @@ export function buildMcpServer(caller: Caller): McpServer {
         const today = appToday();
         const day = date ?? today;
         const yesterday = addDays(day, -1);
-        const sb = db();
+        const sb = udb();
         const [dayTasks, overdue, tomorrow, habits, journal] = await Promise.all([
           sb.from("tasks").select(TASK_FIELDS).is("parent_id", null).eq("due_date", day).order("due_time", { nullsFirst: false }).then(must<TaskOut[]>),
           sb.from("tasks").select(TASK_FIELDS).is("parent_id", null).neq("status", "done").lt("due_date", day).order("due_date").limit(100).then(must<TaskOut[]>),
@@ -249,7 +250,7 @@ export function buildMcpServer(caller: Caller): McpServer {
     },
     (a) =>
       run(async () => {
-        let q = db().from("tasks").select(TASK_FIELDS).is("parent_id", null);
+        let q = udb().from("tasks").select(TASK_FIELDS).is("parent_id", null);
         const status = a.status ?? "open";
         if (status === "open") q = q.neq("status", "done");
         if (status === "done") q = q.eq("status", "done");
@@ -346,7 +347,7 @@ export function buildMcpServer(caller: Caller): McpServer {
         await updateTaskRow(id, { ...rest, ...(repeat !== undefined ? { recurrence: repeat } : {}) });
         if (rest.status === "todo" || rest.status === "doing") {
           // Reopening a done task also removes the next occurrence it spawned.
-          const { data } = await db().from("tasks").select("spawned_next_id").eq("id", id).maybeSingle();
+          const { data } = await udb().from("tasks").select("spawned_next_id").eq("id", id).maybeSingle();
           if ((data as { spawned_next_id: string | null } | null)?.spawned_next_id) await setTaskDoneRow(id, false);
         }
         const detail = [
@@ -436,10 +437,10 @@ export function buildMcpServer(caller: Caller): McpServer {
       run(async () => {
         const day = date ?? appToday();
         if (day > appToday()) throw new Error("Can't check off a habit for a future day.");
-        const { data } = await db().from("habits").select("name").eq("id", habit_id).maybeSingle();
+        const { data } = await udb().from("habits").select("name").eq("id", habit_id).maybeSingle();
         if (!data) throw new Error("No habit with that id.");
-        if (done) must(await db().from("habit_logs").upsert({ habit_id, date: day }, { onConflict: "habit_id,date", ignoreDuplicates: true }));
-        else must(await db().from("habit_logs").delete().eq("habit_id", habit_id).eq("date", day));
+        if (done) must(await udb().from("habit_logs").upsert({ habit_id, date: day }, { onConflict: "habit_id,date", ignoreDuplicates: true }));
+        else must(await udb().from("habit_logs").delete().eq("habit_id", habit_id).eq("date", day));
         await log("set_habit", `${done ? "Checked off" : "Unchecked"} “${(data as { name: string }).name}” for ${day}`);
         return { ok: true, date: day, done };
       }),
@@ -455,14 +456,14 @@ export function buildMcpServer(caller: Caller): McpServer {
     },
     ({ include_inactive }) =>
       run(async () => {
-        let q = db().from("goals").select("id,title,category,type,target_value,current_value,unit,target_date,status");
+        let q = udb().from("goals").select("id,title,category,type,target_value,current_value,unit,target_date,status");
         if (!include_inactive) q = q.eq("status", "active");
         const goals = must<(GoalRow & { status: string })[]>(await q.order("target_date", { nullsFirst: false }));
         const ids = goals.map((g) => g.id);
         const [milestones, linked] = ids.length
           ? await Promise.all([
-              db().from("goal_milestones").select("id,goal_id,title,done").in("goal_id", ids).order("sort_order").then(must<{ id: string; goal_id: string; title: string; done: boolean }[]>),
-              db().from("tasks").select("goal_id,status").in("goal_id", ids).then(must<{ goal_id: string; status: string }[]>),
+              udb().from("goal_milestones").select("id,goal_id,title,done").in("goal_id", ids).order("sort_order").then(must<{ id: string; goal_id: string; title: string; done: boolean }[]>),
+              udb().from("tasks").select("goal_id,status").in("goal_id", ids).then(must<{ goal_id: string; status: string }[]>),
             ])
           : [[], []];
         const today = appToday();
@@ -493,11 +494,11 @@ export function buildMcpServer(caller: Caller): McpServer {
     },
     ({ goal_id, current_value }) =>
       run(async () => {
-        const { data } = await db().from("goals").select("title,type,unit").eq("id", goal_id).maybeSingle();
+        const { data } = await udb().from("goals").select("title,type,unit").eq("id", goal_id).maybeSingle();
         const g = data as { title: string; type: string; unit: string | null } | null;
         if (!g) throw new Error("No goal with that id.");
         if (g.type !== "numeric") throw new Error("Only numeric goals have a value. Use set_milestone or complete linked tasks instead.");
-        must(await db().from("goals").update({ current_value }).eq("id", goal_id));
+        must(await udb().from("goals").update({ current_value }).eq("id", goal_id));
         await log("update_goal_progress", `Set “${g.title}” to ${current_value}${g.unit ? ` ${g.unit}` : ""}`);
         return { ok: true };
       }),
@@ -512,9 +513,9 @@ export function buildMcpServer(caller: Caller): McpServer {
     },
     ({ milestone_id, done = true }) =>
       run(async () => {
-        const { data } = await db().from("goal_milestones").select("title").eq("id", milestone_id).maybeSingle();
+        const { data } = await udb().from("goal_milestones").select("title").eq("id", milestone_id).maybeSingle();
         if (!data) throw new Error("No milestone with that id.");
-        must(await db().from("goal_milestones").update({ done, done_at: done ? new Date().toISOString() : null }).eq("id", milestone_id));
+        must(await udb().from("goal_milestones").update({ done, done_at: done ? new Date().toISOString() : null }).eq("id", milestone_id));
         await log("set_milestone", `${done ? "Ticked" : "Unticked"} milestone “${(data as { title: string }).title}”`);
         return { ok: true };
       }),
@@ -551,11 +552,11 @@ export function buildMcpServer(caller: Caller): McpServer {
         if (day > appToday()) throw new Error("Can't write a journal entry for a future day.");
         const values = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined).map(([k, v]) => [k, v!.trim() || null]));
         if (Object.keys(values).length) {
-          must(await db().from("journal_entries").upsert({ date: day, ...values, updated_at: new Date().toISOString() }, { onConflict: "date" }));
+          must(await udb().from("journal_entries").upsert({ date: day, ...values, updated_at: new Date().toISOString() }, { onConflict: "user_id,date" }));
         }
         if (mood !== undefined) {
           const metricId = await moodMetricId(true);
-          must(await db().from("metric_logs").upsert({ metric_id: metricId, date: day, value: mood }, { onConflict: "metric_id,date" }));
+          must(await udb().from("metric_logs").upsert({ metric_id: metricId, date: day, value: mood }, { onConflict: "metric_id,date" }));
         }
         const parts = [...Object.keys(values).map((k) => k.replace("_", " ")), ...(mood !== undefined ? [`mood ${mood}/5`] : [])];
         if (!parts.length) throw new Error("Nothing to save.");
@@ -573,7 +574,7 @@ export function buildMcpServer(caller: Caller): McpServer {
     },
     ({ limit }) =>
       run(async () =>
-        must(await db().from("agent_activity").select("client_name,tool,summary,created_at").order("created_at", { ascending: false }).limit(limit ?? 20)),
+        must(await udb().from("agent_activity").select("client_name,tool,summary,created_at").order("created_at", { ascending: false }).limit(limit ?? 20)),
       ),
   );
 

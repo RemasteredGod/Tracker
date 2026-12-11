@@ -10,11 +10,14 @@ import { getCalendarEvents } from "@/lib/calendar";
 import { appTimeZone, zoned } from "@/lib/dates";
 import { EXPORT_TABLES } from "@/lib/export";
 import { SESSION_COOKIE } from "@/lib/session";
-import { db, must } from "@/lib/supabase";
+import { must } from "@/lib/supabase";
+import { udb } from "@/lib/tenant";
 import { decodeJwt } from "jose";
 import { listSubscriptions, vapidPublicKey } from "@/lib/push";
 import { AiConnections } from "./ai-connections";
 import { InstallApp, NotificationsPanel } from "./notifications";
+import { ACCOUNT_COOKIE_NAME as ACCOUNT_COOKIE } from "@/lib/session";
+import { TimeZonePicker } from "./timezone-picker";
 import { CalendarRefresh, ClockPicker, DateOrderPicker, LayoutPicker, TagChip, ThemePicker } from "./settings-client";
 
 export const metadata = { title: "Settings - Yearlong" };
@@ -60,7 +63,7 @@ function Row({ title, hint, children }: { title: string; hint?: React.ReactNode;
 
 export default async function SettingsPage() {
   const fmt = await initFormat();
-  await requireSession();
+  const user = await requireSession();
   const store = await cookies();
   const layout = store.get("layout")?.value;
   const mode = layout === "vertical" || layout === "horizontal" ? layout : "auto";
@@ -72,11 +75,11 @@ export default async function SettingsPage() {
   let tags: { tag: string; count: number }[] = [];
   let categories: { name: string; count: number }[] = DEFAULT_CATEGORIES.map((name) => ({ name, count: 0 }));
   try {
-    const rows = must<{ tags: string[] }[]>(await db().from("tasks").select("tags").limit(20_000));
+    const rows = must<{ tags: string[] }[]>(await udb().from("tasks").select("tags").limit(20_000));
     const counts = new Map<string, number>();
     for (const r of rows) for (const t of r.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
     tags = [...counts.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count);
-    const goalCats = must<{ category: string }[]>(await db().from("goals").select("category"));
+    const goalCats = must<{ category: string }[]>(await udb().from("goals").select("category"));
     const perCategory = new Map<string, number>(DEFAULT_CATEGORIES.map((c) => [c, 0]));
     for (const g of goalCats) perCategory.set(g.category, (perCategory.get(g.category) ?? 0) + 1);
     categories = [...perCategory.entries()].map(([name, count]) => ({ name, count }));
@@ -88,20 +91,20 @@ export default async function SettingsPage() {
   try {
     devices = (await listSubscriptions()).map((d) => ({ id: d.id, label: d.label, created_at: d.created_at }));
   } catch {}
-  const weakPassword = (process.env.APP_PASSWORD ?? "").length < 12;
+  const weakPassword = user.isOwner && (process.env.APP_PASSWORD ?? "").length < 12;
   const cronReady = Boolean(process.env.CRON_SECRET?.trim());
   const digest = process.env.REMINDER_DIGEST_HOUR?.trim() || "8";
 
   const { status } = await getCalendarEvents(today, today, tz);
   let sessionUntil: string | null = null;
   try {
-    const exp = decodeJwt(store.get(SESSION_COOKIE)?.value ?? "").exp;
+    const exp = decodeJwt(store.get(user.isOwner ? SESSION_COOKIE : ACCOUNT_COOKIE)?.value ?? "").exp;
     if (exp) sessionUntil = zoned(new Date(exp * 1000), tz).iso;
   } catch {}
 
   return (
     <Page>
-      <PageTitle sub={`Signed in as ${displayName()} · single-user`}>Settings</PageTitle>
+      <PageTitle sub={user.isOwner ? `Signed in as ${displayName()} · owner` : `Signed in as ${user.email}`}>Settings</PageTitle>
 
       <div className="grid grid-cols-1 items-start gap-6 min-[1100px]:grid-cols-[minmax(0,720px)_340px]">
         <div className="flex min-w-0 flex-col gap-4">
@@ -129,13 +132,17 @@ export default async function SettingsPage() {
                 Monday <span className="text-dim">· fixed on the web</span>
               </span>
             </Row>
-            <Row title="Timezone">
-              <span className="text-muted">
-                {tz}{" "}
-                <span className="text-dim">
-                  · set with <span className="font-mono">APP_TIMEZONE</span>
+            <Row title="Timezone" hint={user.isOwner ? undefined : "Today, overdue and reminders follow this clock"}>
+              {user.isOwner ? (
+                <span className="text-muted">
+                  {tz}{" "}
+                  <span className="text-dim">
+                    · set with <span className="font-mono">APP_TIMEZONE</span>
+                  </span>
                 </span>
-              </span>
+              ) : (
+                <TimeZonePicker current={tz} zones={Intl.supportedValuesOf("timeZone")} />
+              )}
             </Row>
           </Section>
 
@@ -157,7 +164,7 @@ export default async function SettingsPage() {
                 <>
                   Reminders for tasks with a time (set &ldquo;Remind me&rdquo; on a task) and a morning summary
                   {digest === "off" ? " (off)" : ` at ${digest.padStart(2, "0")}:00`}.
-                  {!cronReady && " Reminders also need CRON_SECRET and a scheduler, see the README."}
+                  {user.isOwner && !cronReady && " Reminders also need CRON_SECRET and a scheduler, see the README."}
                 </>
               }
             />
@@ -206,6 +213,9 @@ export default async function SettingsPage() {
           </section>
 
           <Section title="Billing and refunds" id="set-billing">
+            {!user.isOwner && (
+              <Row title="Your registration" hint="Status, renewal date and receipts"><Link href="/account" className="font-semibold text-accent-hover underline underline-offset-2">Account</Link></Row>
+            )}
             <Row title="Billing and refunds" hint="14-day refund. Payments by Paddle."><Link href="/refunds" className="font-semibold text-accent-hover underline underline-offset-2">Refund policy</Link></Row>
             <Row title="Terms of service"><Link href="/terms" className="font-semibold text-accent-hover underline underline-offset-2">Read</Link></Row>
             <Row title="Privacy policy"><Link href="/privacy" className="font-semibold text-accent-hover underline underline-offset-2">Read</Link></Row>
@@ -230,7 +240,9 @@ export default async function SettingsPage() {
             </div>
             <p className="text-[13px] text-dim">
               {sessionUntil
-                ? `Remembered on this device until ${sessionUntil}. To sign out every device, change APP_PASSWORD or SESSION_SECRET.`
+                ? user.isOwner
+                  ? `Remembered on this device until ${sessionUntil}. To sign out every device, change APP_PASSWORD or SESSION_SECRET.`
+                  : `Remembered on this device until ${sessionUntil}. To sign out every device, reset your password.`
                 : "Signed in on this device."}
             </p>
           </section>

@@ -1,3 +1,4 @@
+import { enterAs, ownerCtx } from "@/lib/tenant";
 import { NextResponse } from "next/server";
 import { bad, mobileGuard, readJson } from "@/lib/mobile-api";
 import {
@@ -12,6 +13,7 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function POST(req: Request, ctx: Ctx) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const { id } = await ctx.params;
   if (!UUID.test(id)) return bad("Bad id.");
   const body = await readJson(req);
@@ -24,6 +26,7 @@ export async function POST(req: Request, ctx: Ctx) {
 export async function PATCH(req: Request, ctx: Ctx) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const { id } = await ctx.params;
   if (!UUID.test(id)) return bad("Bad id.");
   const b = await readJson(req);
@@ -49,6 +52,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
 export async function DELETE(req: Request, ctx: Ctx) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const { id } = await ctx.params;
   if (!UUID.test(id)) return bad("Bad id.");
   await deleteTaskRow(id);

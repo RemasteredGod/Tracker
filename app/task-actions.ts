@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { advanceRule, nextDueFrom } from "@/lib/recurrence";
-import { db, must } from "@/lib/supabase";
+import { must } from "@/lib/supabase";
+import { enterAs, udb } from "@/lib/tenant";
 import {
   appToday, createTaskRow, deleteTaskRow, isDate, moveOverdueRows, updateTaskRow, UUID, type TaskPatch,
 } from "@/lib/task-ops";
@@ -15,14 +16,14 @@ function refresh() {
 }
 
 export async function updateTask(id: string, patch: TaskPatch): Promise<void> {
-  await requireSession();
+  enterAs(await requireSession());
   // Status changes to/from "done" go through setTaskDone so recurring tasks spawn correctly.
   await updateTaskRow(id, patch);
   refresh();
 }
 
 export async function createTask(input: TaskPatch & { title: string; parent_id?: string }): Promise<string> {
-  await requireSession();
+  enterAs(await requireSession());
   const id = await createTaskRow(input);
   refresh();
   return id;
@@ -38,7 +39,7 @@ const TASK_COLUMNS = [
 
 /** Deletes a task and its subtasks. Returns the rows so the deletion can be undone. */
 export async function deleteTask(id: string): Promise<Row[]> {
-  await requireSession();
+  enterAs(await requireSession());
   const rows = await deleteTaskRow(id);
   refresh();
   return rows;
@@ -46,7 +47,7 @@ export async function deleteTask(id: string): Promise<Row[]> {
 
 /** Puts back rows returned by deleteTask (parents first). */
 export async function restoreTasks(rows: Row[]): Promise<void> {
-  await requireSession();
+  enterAs(await requireSession());
   if (!Array.isArray(rows) || !rows.length || rows.length > 500) return;
   const clean = rows
     .filter((r) => r && typeof r === "object" && UUID.test(String(r.id)))
@@ -58,16 +59,16 @@ export async function restoreTasks(rows: Row[]): Promise<void> {
   const ids = new Set(clean.map((r) => r.id));
   const parents = clean.filter((r) => !r.parent_id || !ids.has(r.parent_id));
   const children = clean.filter((r) => r.parent_id && ids.has(r.parent_id));
-  if (parents.length) must(await db().from("tasks").insert(parents));
-  if (children.length) must(await db().from("tasks").insert(children));
+  if (parents.length) must(await udb().from("tasks").insert(parents));
+  if (children.length) must(await udb().from("tasks").insert(children));
   refresh();
 }
 
 /** Move one task to another day (keeps its time). */
 export async function snoozeTask(id: string, to: string): Promise<void> {
-  await requireSession();
+  enterAs(await requireSession());
   if (!isDate(to)) throw new Error("Pick a valid date.");
-  must(await db().from("tasks").update({ due_date: to, reminded_at: null }).eq("id", id));
+  must(await udb().from("tasks").update({ due_date: to, reminded_at: null }).eq("id", id));
   refresh();
 }
 
@@ -75,9 +76,9 @@ export type SkipResult = { ok: true; date: string } | { ok: false; error: string
 
 /** Skip the current occurrence of a repeating task: it moves to the next date in its series. */
 export async function skipOccurrence(id: string): Promise<SkipResult> {
-  await requireSession();
+  enterAs(await requireSession());
   const t = must<{ due_date: string | null; recurrence: string | null }>(
-    await db().from("tasks").select("due_date,recurrence").eq("id", id).single(),
+    await udb().from("tasks").select("due_date,recurrence").eq("id", id).single(),
   );
   if (!t.recurrence) return { ok: false, error: "This task doesn’t repeat." };
   const today = appToday();
@@ -85,25 +86,25 @@ export async function skipOccurrence(id: string): Promise<SkipResult> {
   const next = nextDueFrom(t.recurrence, anchor, today);
   const rule = advanceRule(t.recurrence, anchor);
   if (!next || !rule) return { ok: false, error: "That’s the last one in the series. Complete or delete it instead." };
-  must(await db().from("tasks").update({ due_date: next, recurrence: rule, reminded_at: null }).eq("id", id));
+  must(await udb().from("tasks").update({ due_date: next, recurrence: rule, reminded_at: null }).eq("id", id));
   refresh();
   return { ok: true, date: next };
 }
 
 /** Undo for skip/snooze/move: put due dates (and rules) back. */
 export async function restoreDue(items: { id: string; due_date: string | null; recurrence?: string | null }[]): Promise<void> {
-  await requireSession();
+  enterAs(await requireSession());
   for (const it of items.slice(0, 500)) {
     const values: Record<string, unknown> = { due_date: it.due_date && isDate(it.due_date) ? it.due_date : null, reminded_at: null };
     if (it.recurrence !== undefined) values.recurrence = it.recurrence;
-    must(await db().from("tasks").update(values).eq("id", it.id));
+    must(await udb().from("tasks").update(values).eq("id", it.id));
   }
   refresh();
 }
 
 /** Move every open overdue task to today. Returns what moved, for undo. */
 export async function moveOverdueToToday(): Promise<{ id: string; due_date: string | null }[]> {
-  await requireSession();
+  enterAs(await requireSession());
   const rows = await moveOverdueRows();
   refresh();
   return rows;

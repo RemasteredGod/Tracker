@@ -2,8 +2,9 @@ import { headers } from "next/headers";
 import { disconnectApp } from "@/app/ai-actions";
 import { appTimeZone, formatClock, formatShortDate, zoned } from "@/lib/dates";
 import { MORNING_PROMPT } from "@/lib/morning-prompt";
-import { issuerFor, mcpResource } from "@/lib/oauth";
+import { grantsFor, issuerFor, mcpResource } from "@/lib/oauth";
 import { db } from "@/lib/supabase";
+import { me, udb } from "@/lib/tenant";
 import { AddManualApp, CopyUrl, DisconnectAll } from "./ai-connections-client";
 
 interface AppRow {
@@ -41,22 +42,25 @@ function domainOf(a: AppRow): string {
 export async function AiConnections() {
   const h = await headers();
   const base = issuerFor(h);
-  const unpinned = !process.env.APP_URL?.trim() && process.env.NODE_ENV === "production";
+  const user = me();
+  const unpinned = user.isOwner && !process.env.APP_URL?.trim() && process.env.NODE_ENV === "production";
 
   let approved: AppRow[] = [];
   let pending = 0;
   let activity: ActivityRow[] = [];
   let missing = false;
   try {
-    const [clients, acts] = await Promise.all([
-      db().from("oauth_clients").select("id,name,kind,client_uri,redirect_uris,approved_at,created_at,last_used_at")
-        .order("created_at", { ascending: false }),
-      db().from("agent_activity").select("id,client_name,tool,summary,created_at").order("created_at", { ascending: false }).limit(50),
+    // Only this account's connections and activity. An app's registration is shared (every
+    // account that connects Claude uses the same client), but approval and tokens are per account.
+    const [grants, manual, acts] = await Promise.all([
+      grantsFor(user.userId),
+      db().from("oauth_clients").select("id").eq("kind", "manual").eq("owner_user_id", user.userId),
+      udb().from("agent_activity").select("id,client_name,tool,summary,created_at").order("created_at", { ascending: false }).limit(50),
     ]);
-    if (clients.error || acts.error) missing = true;
-    const rows = (clients.data ?? []) as AppRow[];
-    approved = rows.filter((r) => r.approved_at);
-    pending = rows.length - approved.length;
+    if (manual.error || acts.error) missing = true;
+    approved = grants.map((g) => ({ ...g.client, approved_at: g.approved_at, last_used_at: g.last_used_at }));
+    const connected = new Set(approved.map((a) => a.id));
+    pending = ((manual.data ?? []) as { id: string }[]).filter((m) => !connected.has(m.id)).length;
     activity = (acts.data ?? []) as ActivityRow[];
   } catch {
     missing = true;

@@ -3,7 +3,8 @@ import { bad, mobileGuard, readJson } from "@/lib/mobile-api";
 import { cleanGoal } from "@/lib/mobile-api-clean";
 import { completeGoalIfDone } from "@/lib/goal-complete";
 import { loadGoal } from "@/lib/goals-data";
-import { db, must } from "@/lib/supabase";
+import { must } from "@/lib/supabase";
+import { enterAs, ownerCtx, udb } from "@/lib/tenant";
 import { UUID } from "@/lib/task-ops";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +16,11 @@ const COLS = "id,title,description,category,type,timeframe,status,target_date,ta
 export async function GET(req: Request, ctx: Ctx) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const { id } = await ctx.params;
   if (!UUID.test(id)) return bad("Bad id.");
-  const row = must<Record<string, unknown>>(await db().from("goals").select(COLS).eq("id", id).single());
-  const sb = db();
+  const row = must<Record<string, unknown>>(await udb().from("goals").select(COLS).eq("id", id).single());
+  const sb = udb();
   const [milestones, tasks, updates] = await Promise.all([
     sb.from("goal_milestones").select("id,title,done,sort_order").eq("goal_id", id).order("sort_order").order("created_at").then(must<unknown[]>),
     sb.from("tasks").select("id,title,due_date,due_time,status,priority").eq("goal_id", id).is("parent_id", null).order("due_date", { nullsFirst: false }).limit(100).then(must<unknown[]>),
@@ -36,6 +38,7 @@ export async function GET(req: Request, ctx: Ctx) {
 export async function PATCH(req: Request, ctx: Ctx) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const { id } = await ctx.params;
   if (!UUID.test(id)) return bad("Bad id.");
   const b = await readJson(req);
@@ -44,7 +47,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   if (typeof v === "string") return bad(v);
   if (!Object.keys(v).length) return bad("Nothing to update.");
   const note = typeof b.note === "string" ? b.note.trim().slice(0, 500) || null : null;
-  const sb = db();
+  const sb = udb();
   let prev: number | null = null;
   if (typeof v.current_value === "number" || v.status) {
     const cur = must<{ current_value: number; status: string; target_value: number | null }>(await sb.from("goals").select("current_value,status,target_value").eq("id", id).single());
@@ -70,8 +73,9 @@ export async function PATCH(req: Request, ctx: Ctx) {
 export async function DELETE(req: Request, ctx: Ctx) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const { id } = await ctx.params;
   if (!UUID.test(id)) return bad("Bad id.");
-  must(await db().from("goals").delete().eq("id", id));
+  must(await udb().from("goals").delete().eq("id", id));
   return NextResponse.json({ ok: true });
 }

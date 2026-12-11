@@ -51,7 +51,7 @@ export default function TermsPage() {
 
       <H2>6. Payment, Paddle and price</H2>
       <UL>
-        <li>Yearlong 2027 costs <strong>$20.27 USD</strong> for all of 2027, billed once. It does not renew by itself.</li>
+        <li>Yearlong costs <strong>$20.27 USD a year</strong>. It is a yearly subscription: it renews automatically each year, on the date you registered, at the same price, until you cancel. You can use the app as soon as you register.</li>
         <li>If you register by 12 January 2027 you keep the price of $20.27 each year after (Founding runners).</li>
         <li>Our order process is run by <strong>Paddle.com</strong>. Paddle.com is the merchant of record for all our orders. Paddle handles payments, billing, tax, invoices and refunds. Paddle&apos;s buyer terms apply to your purchase.</li>
         <li>Prices are in US dollars. Tax is added where it applies.</li>
@@ -59,7 +59,7 @@ export default function TermsPage() {
 
       <H2>7. Cancellation and refunds</H2>
       <P>
-        You can stop using Yearlong at any time. Because the plan is a single payment, there is nothing to cancel.
+        You can cancel at any time from your account page (Manage billing). Cancelling stops the next renewal; you keep access until the end of the year you have paid for.
         You can have a full refund within 14 days of purchase. See the <A href="/refunds">refund policy</A>. After 14 days there are no refunds, except where the law requires one.
       </P>
 

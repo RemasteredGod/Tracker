@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { appTimeZone, DEFAULT_FMT, zoned, zonedMidnight } from "@/lib/dates";
 import { bad, mobileGuard, readJson } from "@/lib/mobile-api";
 import { describeRule } from "@/lib/recurrence";
-import { db, must } from "@/lib/supabase";
+import { must } from "@/lib/supabase";
+import { enterAs, ownerCtx, udb } from "@/lib/tenant";
 import { TASK_COLS } from "@/lib/tasks";
 import { createTaskRow, isDate, isTime, quickAddRow, PRIORITIES } from "@/lib/task-ops";
 import type { TaskRow } from "@/lib/types";
@@ -19,12 +20,13 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const p = new URL(req.url).searchParams;
   const view = p.get("view");
   const status = view === "done_today" ? "done" : (p.get("status") ?? "open");
   const tz = appTimeZone();
   const today = zoned(new Date(), tz).iso;
-  let q = db().from("tasks").select(TASK_COLS).is("parent_id", null);
+  let q = udb().from("tasks").select(TASK_COLS).is("parent_id", null);
   if (status === "open") q = q.neq("status", "done");
   else if (status === "done") q = q.eq("status", "done");
   if (view === "today") q = q.eq("due_date", today);
@@ -44,7 +46,7 @@ export async function GET(req: Request) {
   const rows = must<TaskRow[]>(await q.limit(300));
 
   // Extras the Tasks screen shows: goal name, subtask progress, repeat label.
-  const sb = db();
+  const sb = udb();
   const goalIds = [...new Set(rows.map((r) => r.goal_id).filter((g): g is string => !!g))];
   const [goals, subs] = await Promise.all([
     goalIds.length ? sb.from("goals").select("id,title").in("id", goalIds).then(must<{ id: string; title: string }[]>) : Promise.resolve([]),
@@ -78,6 +80,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const denied = await mobileGuard(req);
   if (denied) return denied;
+  enterAs(ownerCtx());
   const body = await readJson(req);
   if (!body) return bad();
 

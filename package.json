@@ -11,7 +11,9 @@
     "session-cookie": "node scripts/dev-session-cookie.mjs",
     "mock-db": "node scripts/mock-postgrest.mjs",
     "smoke": "node scripts/oauth-mcp-smoke.mjs",
-    "test:sync": "node --test scripts/sync-merge.test.mjs"
+    "test:sync": "node --test scripts/sync-merge.test.mjs",
+    "check:tenancy": "node scripts/check-tenancy.mjs",
+    "test:isolation": "node scripts/isolation-test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

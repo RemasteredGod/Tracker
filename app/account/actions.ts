@@ -25,7 +25,8 @@ import {
   verifyPassword,
 } from "@/lib/accounts";
 import { resetEmail, sendMail, verifyEmail } from "@/lib/email";
-import { registrationFor, startCheckout, syncFromPaddle, type CheckoutStart } from "@/lib/paddle";
+import { hasAccess, validTimeZone } from "@/lib/tenant";
+import { billingPortalUrl, registrationFor, startCheckout, syncFromPaddle, type CheckoutStart } from "@/lib/paddle";
 
 export interface FormState {
   error: string | null;
@@ -52,7 +53,8 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   const wait = limit.check();
   if (wait) return { error: `Too many new accounts from this network. Try again in ${waitText(wait)}.`, ...echo };
 
-  const account = await createAccount(email, password, name || null);
+  const tz = String(formData.get("tz") ?? "");
+  const account = await createAccount(email, password, name || null, validTimeZone(tz) ? tz : null);
   if (!account) return { error: "An account with this email already exists. Sign in instead.", ...echo };
   await limit.hit();
 
@@ -66,6 +68,12 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
 async function sendVerification(account: { id: string; email: string; name: string | null }): Promise<void> {
   const token = await issueToken(account.id, "verify");
   await sendMail(verifyEmail(account.email, account.name, token));
+}
+
+/** A same-site path to go back to after signing in; anything else becomes "/". */
+function safeNext(raw: unknown): string {
+  const next = typeof raw === "string" ? raw : "";
+  return /^\/(?![\/\\])[^\s]*$/.test(next) && next.length <= 500 ? next : "/";
 }
 
 export async function signIn(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -89,7 +97,8 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
 
   await touchLogin(account.id);
   await startAccountSession(account.id, account.session_version);
-  redirect("/account");
+  // Paid: straight into the app (or back to where they were going). Not yet: to /account to pay.
+  redirect((await hasAccess(account.id)) ? safeNext(formData.get("next")) : "/account");
 }
 
 export async function signOut(): Promise<void> {
@@ -192,4 +201,20 @@ export async function resetPassword(_prev: FormState, formData: FormData): Promi
   const account = await getAccount(accountId);
   if (account) await startAccountSession(account.id, sessionVersion);
   redirect("/account?reset=1");
+}
+
+/** Opens Paddle's customer portal for the signed-in customer: receipts, card, cancel renewal. */
+export async function openBillingPortal(): Promise<void> {
+  const account = await currentAccount();
+  if (!account) redirect("/signin");
+  if (!account.paddle_customer_id) redirect("/account");
+  const reg = await registrationFor(account.id);
+  let url: string;
+  try {
+    url = await billingPortalUrl(account.paddle_customer_id, reg ? [reg.subscription_id] : []);
+  } catch (err) {
+    console.error("billing portal failed", err);
+    redirect("/account?portal=failed");
+  }
+  redirect(url);
 }

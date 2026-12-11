@@ -185,6 +185,8 @@ export async function registerClient(input: {
   redirect_uris: string[];
   wantsSecret: boolean;
   kind?: ClientKind;
+  /** "manual" clients belong to the account that added them. */
+  ownerUserId?: string;
 }): Promise<{ id: string; secret: string | null }> {
   const id = `trk_client_${randomBytes(16).toString("hex")}`;
   const clientSecret = input.wantsSecret ? secret("trk_cs") : null;
@@ -195,6 +197,7 @@ export async function registerClient(input: {
       redirect_uris: input.redirect_uris,
       secret_hash: clientSecret ? sha256(clientSecret) : null,
       kind: input.kind ?? "dcr",
+      owner_user_id: input.kind === "manual" ? input.ownerUserId ?? null : null,
     }),
   );
   return { id, secret: clientSecret };
@@ -210,8 +213,13 @@ export async function getClient(id: unknown): Promise<OAuthClient | null> {
   return (data as OAuthClient | null) ?? null;
 }
 
-/** Marks a client approved the first time you press Allow. */
-export async function approveClient(id: string): Promise<void> {
+/**
+ * Pressing Allow: records that this account approved this app (oauth_grants),
+ * which is what its codes and tokens hang on. Claude's or ChatGPT's client id
+ * is shared by every account that connects it, so approval is per account.
+ */
+export async function approveClient(id: string, userId: string): Promise<void> {
+  must(await db().from("oauth_grants").upsert({ user_id: userId, client_id: id }, { onConflict: "user_id,client_id", ignoreDuplicates: true }));
   must(await db().from("oauth_clients").update({ approved_at: new Date().toISOString() }).eq("id", id).is("approved_at", null));
 }
 
@@ -224,25 +232,42 @@ export function clientAuthenticated(client: OAuthClient, provided: string | null
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Disconnects an app: deletes it and (by cascade) all its tokens. Activity stays. */
-export async function revokeClient(id: string): Promise<void> {
-  must(await db().from("oauth_clients").delete().eq("id", id));
+/**
+ * Disconnects an app from one account: deletes that account's grant and (by
+ * cascade) its tokens. Other accounts that connected the same app keep theirs.
+ * An app this account added by hand is deleted outright. Activity stays.
+ */
+export async function revokeClient(id: string, userId: string): Promise<void> {
+  must(await db().from("oauth_grants").delete().eq("user_id", userId).eq("client_id", id));
+  must(await db().from("oauth_clients").delete().eq("id", id).eq("kind", "manual").eq("owner_user_id", userId));
 }
 
-/** Disconnects every app. This is the answer to a leaked password or a changed APP_URL. */
-export async function revokeAllClients(): Promise<number> {
-  const rows = must<{ id: string }[]>(await db().from("oauth_clients").select("id"));
-  if (rows.length) must(await db().from("oauth_clients").delete().in("id", rows.map((r) => r.id)));
+/** Disconnects every app from one account. The answer to a leaked password or a changed APP_URL. */
+export async function revokeAllClients(userId: string): Promise<number> {
+  const rows = must<{ client_id: string }[]>(await db().from("oauth_grants").delete().eq("user_id", userId).select("client_id"));
+  must(await db().from("oauth_clients").delete().eq("kind", "manual").eq("owner_user_id", userId));
   return rows.length;
 }
 
+/** The apps one account has connected, newest first, for Settings → AI connections. */
+export async function grantsFor(userId: string): Promise<{ client_id: string; approved_at: string; last_used_at: string | null; client: OAuthClient & { created_at: string } }[]> {
+  const rows = must<{ client_id: string; approved_at: string; last_used_at: string | null; oauth_clients: (OAuthClient & { created_at: string }) | null }[]>(
+    await db().from("oauth_grants")
+      .select(`client_id,approved_at,last_used_at,oauth_clients(${CLIENT_FIELDS},created_at)`)
+      .eq("user_id", userId)
+      .order("approved_at", { ascending: false }),
+  );
+  return rows.filter((r) => r.oauth_clients).map((r) => ({ client_id: r.client_id, approved_at: r.approved_at, last_used_at: r.last_used_at, client: r.oauth_clients! }));
+}
+
 // ── Codes ───────────────────────────────────────────────────────────
-export async function createCode(clientId: string, redirectUri: string, codeChallenge: string): Promise<string> {
+export async function createCode(clientId: string, redirectUri: string, codeChallenge: string, userId: string): Promise<string> {
   const code = secret("trk_code");
   must(
     await db().from("oauth_codes").insert({
       code_hash: sha256(code),
       client_id: clientId,
+      user_id: userId,
       redirect_uri: redirectUri,
       code_challenge: codeChallenge,
       expires_at: new Date(Date.now() + CODE_TTL_S * 1000).toISOString(),
@@ -252,11 +277,11 @@ export async function createCode(clientId: string, redirectUri: string, codeChal
 }
 
 /** Single use: the delete-returning makes a replayed code invalid_grant. */
-export async function consumeCode(code: string): Promise<{ client_id: string; redirect_uri: string; code_challenge: string } | null> {
+export async function consumeCode(code: string): Promise<{ client_id: string; user_id: string; redirect_uri: string; code_challenge: string } | null> {
   if (!code.startsWith("trk_code_") || code.length > 200) return null;
   const { data } = await db().from("oauth_codes").delete().eq("code_hash", sha256(code))
-    .select("client_id,redirect_uri,code_challenge,expires_at").maybeSingle();
-  const row = data as { client_id: string; redirect_uri: string; code_challenge: string; expires_at: string } | null;
+    .select("client_id,user_id,redirect_uri,code_challenge,expires_at").maybeSingle();
+  const row = data as { client_id: string; user_id: string; redirect_uri: string; code_challenge: string; expires_at: string } | null;
   if (!row || Date.parse(row.expires_at) < Date.now()) return null;
   return row;
 }
@@ -283,28 +308,29 @@ export function pkceMatches(verifier: string, challenge: string): boolean {
 }
 
 // ── Tokens ──────────────────────────────────────────────────────────
-export async function issueTokens(clientId: string) {
+/** Tokens for one account's grant. Null when that grant is gone (disconnected after the code was issued). */
+export async function issueTokens(clientId: string, userId: string) {
   const access = secret("trk_at");
   const refresh = secret("trk_rt");
   const now = Date.now();
-  must(
-    await db().from("oauth_tokens").insert([
-      { token_hash: sha256(access), client_id: clientId, kind: "access", expires_at: new Date(now + ACCESS_TTL_S * 1000).toISOString() },
-      { token_hash: sha256(refresh), client_id: clientId, kind: "refresh", expires_at: new Date(now + REFRESH_TTL_S * 1000).toISOString() },
-    ]),
-  );
+  const { error } = await db().from("oauth_tokens").insert([
+    { token_hash: sha256(access), client_id: clientId, user_id: userId, kind: "access", expires_at: new Date(now + ACCESS_TTL_S * 1000).toISOString() },
+    { token_hash: sha256(refresh), client_id: clientId, user_id: userId, kind: "refresh", expires_at: new Date(now + REFRESH_TTL_S * 1000).toISOString() },
+  ]);
+  if (error?.code === "23503") return null; // foreign key: no grant any more
+  must({ data: null, error });
   background(housekeeping);
   return { access_token: access, token_type: "Bearer", expires_in: ACCESS_TTL_S, refresh_token: refresh, scope: SCOPE };
 }
 
-/** Rotates a refresh token: the old one stops working the moment it is used. */
-export async function useRefreshToken(refresh: string, clientId: string): Promise<boolean> {
-  if (!refresh.startsWith("trk_rt_") || refresh.length > 200) return false;
+/** Rotates a refresh token: the old one stops working the moment it is used. Returns the account it belongs to. */
+export async function useRefreshToken(refresh: string, clientId: string): Promise<string | null> {
+  if (!refresh.startsWith("trk_rt_") || refresh.length > 200) return null;
   const { data } = await db().from("oauth_tokens").delete()
     .eq("token_hash", sha256(refresh)).eq("kind", "refresh").eq("client_id", clientId)
-    .select("expires_at,revoked").maybeSingle();
-  const row = data as { expires_at: string; revoked: boolean } | null;
-  return !!row && !row.revoked && Date.parse(row.expires_at) > Date.now();
+    .select("user_id,expires_at,revoked").maybeSingle();
+  const row = data as { user_id: string; expires_at: string; revoked: boolean } | null;
+  return row && !row.revoked && Date.parse(row.expires_at) > Date.now() ? row.user_id : null;
 }
 
 /** RFC 7009: deletes a token belonging to this client. Unknown tokens are a no-op. */
@@ -319,6 +345,8 @@ export async function revokeToken(raw: string, clientId: string): Promise<void> 
  */
 export interface Caller {
   kind: "oauth";
+  /** The account that approved this app: every tool runs as this account and sees only its data. */
+  userId: string;
   /** client_id, or the key id for F-003. */
   id: string;
   /** Display name, written to agent_activity. */
@@ -343,20 +371,23 @@ export async function verifyBearer(raw: string | null): Promise<Caller | null> {
 
 async function verifyAccessToken(raw: string): Promise<Caller | null> {
   const { data, error } = await db().from("oauth_tokens")
-    .select("client_id,expires_at,revoked,oauth_clients(name,approved_at)")
+    .select("client_id,user_id,expires_at,revoked,oauth_clients(name,approved_at)")
     .eq("token_hash", sha256(raw)).eq("kind", "access").maybeSingle();
   if (error) {
     if (error.code === "42P01" || error.code === "PGRST205") throw new SetupError(error.message);
     return null;
   }
   const row = data as
-    | { client_id: string; expires_at: string; revoked: boolean; oauth_clients: { name: string; approved_at: string | null } | null }
+    | { client_id: string; user_id: string; expires_at: string; revoked: boolean; oauth_clients: { name: string; approved_at: string | null } | null }
     | null;
   if (!row || row.revoked || Date.parse(row.expires_at) < Date.now()) return null;
   if (!row.oauth_clients?.approved_at) return null;
+  // The token exists only while its grant does (foreign key, on delete cascade), so it was approved by this account.
+  background(() => db().from("oauth_grants").update({ last_used_at: new Date().toISOString() }).eq("user_id", row.user_id).eq("client_id", row.client_id));
   background(() => db().from("oauth_clients").update({ last_used_at: new Date().toISOString() }).eq("id", row.client_id));
   return {
     kind: "oauth",
+    userId: row.user_id,
     id: row.client_id,
     name: row.oauth_clients?.name ?? "AI app",
     scopes: SCOPES,

@@ -2,7 +2,8 @@ import "server-only";
 import { appTimeZone, formatShortDate, formatTimeOfDay, zoned, type DateOrder, type Fmt } from "./dates";
 import { parseQuickAdd } from "./quickadd";
 import { advanceRule, describeRule, nextDueFrom, sanitizeRule } from "./recurrence";
-import { db, must } from "./supabase";
+import { must } from "./supabase";
+import { udb } from "./tenant";
 import { completeGoalIfDone } from "./goal-complete";
 import type { Recurrence } from "./types";
 
@@ -80,11 +81,11 @@ export function cleanTaskPatch(patch: TaskPatch, currentDue?: string | null): Re
 export async function updateTaskRow(id: string, patch: TaskPatch): Promise<void> {
   let currentDue: string | null | undefined;
   if (patch.recurrence && patch.due_date === undefined) {
-    currentDue = must<{ due_date: string | null }>(await db().from("tasks").select("due_date").eq("id", id).single()).due_date;
+    currentDue = must<{ due_date: string | null }>(await udb().from("tasks").select("due_date").eq("id", id).single()).due_date;
   }
   const values = cleanTaskPatch(patch, currentDue);
   if (!Object.keys(values).length) return;
-  must(await db().from("tasks").update(values).eq("id", id));
+  must(await udb().from("tasks").update(values).eq("id", id));
 }
 
 export async function createTaskRow(input: TaskPatch & { title: string; parent_id?: string }): Promise<string> {
@@ -95,12 +96,12 @@ export async function createTaskRow(input: TaskPatch & { title: string; parent_i
   // end. Quick add already does this; this makes createTask match. Every UI
   // caller passes a date, so in practice it only affects MCP's add_task.
   if (values.due_time && !values.due_date) values.due_date = appToday();
-  return must<{ id: string }>(await db().from("tasks").insert(values).select("id").single()).id;
+  return must<{ id: string }>(await udb().from("tasks").insert(values).select("id").single()).id;
 }
 
 /** Mark a task done or not done. Completing a recurring task creates its next instance. */
 export async function setTaskDoneRow(id: string, done: boolean): Promise<{ spawnedDue: string | null }> {
-  const sb = db();
+  const sb = udb();
   const today = appToday();
   const task = must<{
     id: string; title: string; notes: string | null; due_date: string | null; due_time: string | null;
@@ -150,8 +151,8 @@ type Row = Record<string, unknown> & { id: string; parent_id: string | null };
 export async function deleteTaskRow(id: string): Promise<Row[]> {
   // The id goes into a PostgREST filter string below, so it must be a plain UUID.
   if (!UUID.test(id)) throw new Error("Unknown task.");
-  const rows = must<Row[]>(await db().from("tasks").select("*").or(`id.eq.${id},parent_id.eq.${id}`));
-  must(await db().from("tasks").delete().eq("id", id));
+  const rows = must<Row[]>(await udb().from("tasks").select("*").or(`id.eq.${id},parent_id.eq.${id}`));
+  must(await udb().from("tasks").delete().eq("id", id));
   return rows;
 }
 
@@ -159,9 +160,9 @@ export async function deleteTaskRow(id: string): Promise<Row[]> {
 export async function moveOverdueRows(): Promise<{ id: string; due_date: string | null }[]> {
   const today = appToday();
   const rows = must<{ id: string; due_date: string | null }[]>(
-    await db().from("tasks").select("id,due_date").is("parent_id", null).neq("status", "done").lt("due_date", today),
+    await udb().from("tasks").select("id,due_date").is("parent_id", null).neq("status", "done").lt("due_date", today),
   );
-  if (rows.length) must(await db().from("tasks").update({ due_date: today, reminded_at: null }).in("id", rows.map((r) => r.id)));
+  if (rows.length) must(await udb().from("tasks").update({ due_date: today, reminded_at: null }).in("id", rows.map((r) => r.id)));
   return rows;
 }
 
@@ -187,7 +188,7 @@ export async function quickAddRow(text: string, order: DateOrder, fmt: Fmt, when
   const recurrence = rawRule ? sanitizeRule(rawRule, due_date ?? today) : null;
 
   const row = must<{ id: string }>(
-    await db().from("tasks").insert({
+    await udb().from("tasks").insert({
       title: parsed.title,
       due_date,
       due_time,

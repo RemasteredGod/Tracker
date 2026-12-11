@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth";
 import { completeGoalIfDone } from "@/lib/goal-complete";
-import { db, must } from "@/lib/supabase";
+import { must } from "@/lib/supabase";
+import { enterAs, udb } from "@/lib/tenant";
 
 const TYPES = ["milestone", "numeric", "tasks"] as const;
 const TIMEFRAMES = ["weekly", "monthly", "quarterly", "yearly"] as const;
@@ -45,75 +46,75 @@ function refresh() {
 }
 
 export async function createGoal(input: GoalInput & { title: string; milestones?: string[] }): Promise<void> {
-  await requireSession();
-  const goal = must<{ id: string }>(await db().from("goals").insert(clean(input)).select("id").single());
+  enterAs(await requireSession());
+  const goal = must<{ id: string }>(await udb().from("goals").insert(clean(input)).select("id").single());
   const milestones = (input.milestones ?? []).map((m) => m.trim()).filter(Boolean);
   if (milestones.length) {
-    must(await db().from("goal_milestones").insert(milestones.map((title, i) => ({ goal_id: goal.id, title, sort_order: i + 1 }))));
+    must(await udb().from("goal_milestones").insert(milestones.map((title, i) => ({ goal_id: goal.id, title, sort_order: i + 1 }))));
   }
   refresh();
   redirect(`/goals/${goal.id}`);
 }
 
 export async function updateGoal(id: string, input: GoalInput): Promise<void> {
-  await requireSession();
+  enterAs(await requireSession());
   const values = clean(input);
-  if (Object.keys(values).length) must(await db().from("goals").update(values).eq("id", id));
+  if (Object.keys(values).length) must(await udb().from("goals").update(values).eq("id", id));
   refresh();
 }
 
 export async function setGoalStatus(id: string, status: (typeof STATUSES)[number]): Promise<void> {
-  await requireSession();
+  enterAs(await requireSession());
   if (!STATUSES.includes(status)) return;
-  must(await db().from("goals").update({ status }).eq("id", id));
+  must(await udb().from("goals").update({ status }).eq("id", id));
   refresh();
 }
 
 export async function saveReflection(id: string, reflection: string): Promise<void> {
-  await requireSession();
-  must(await db().from("goals").update({ reflection: reflection.slice(0, 5000) || null }).eq("id", id));
+  enterAs(await requireSession());
+  must(await udb().from("goals").update({ reflection: reflection.slice(0, 5000) || null }).eq("id", id));
   refresh();
 }
 
 export async function deleteGoal(id: string): Promise<void> {
-  await requireSession();
-  must(await db().from("goals").delete().eq("id", id));
+  enterAs(await requireSession());
+  must(await udb().from("goals").delete().eq("id", id));
   refresh();
   redirect("/goals");
 }
 
 export async function addMilestone(goalId: string, title: string): Promise<void> {
-  await requireSession();
+  enterAs(await requireSession());
   const t = title.trim().slice(0, 200);
   if (!t) return;
   const last = must<{ sort_order: number }[]>(
-    await db().from("goal_milestones").select("sort_order").eq("goal_id", goalId).order("sort_order", { ascending: false }).limit(1),
+    await udb().from("goal_milestones").select("sort_order").eq("goal_id", goalId).order("sort_order", { ascending: false }).limit(1),
   );
-  must(await db().from("goal_milestones").insert({ goal_id: goalId, title: t, sort_order: (last[0]?.sort_order ?? 0) + 1 }));
+  must(await udb().from("goal_milestones").insert({ goal_id: goalId, title: t, sort_order: (last[0]?.sort_order ?? 0) + 1 }));
   refresh();
 }
 
 export async function setMilestoneDone(id: string, done: boolean): Promise<void> {
-  await requireSession();
-  const [row] = must<{ goal_id: string }[]>(await db().from("goal_milestones").update({ done, done_at: done ? new Date().toISOString() : null }).eq("id", id).select("goal_id"));
+  enterAs(await requireSession());
+  const [row] = must<{ goal_id: string }[]>(await udb().from("goal_milestones").update({ done, done_at: done ? new Date().toISOString() : null }).eq("id", id).select("goal_id"));
   if (done && row) await completeGoalIfDone(row.goal_id);
   refresh();
 }
 
 export async function deleteMilestone(id: string): Promise<void> {
-  await requireSession();
-  must(await db().from("goal_milestones").delete().eq("id", id));
+  enterAs(await requireSession());
+  must(await udb().from("goal_milestones").delete().eq("id", id));
   refresh();
 }
 
 export async function linkTask(goalId: string, taskId: string): Promise<void> {
-  await requireSession();
-  must(await db().from("tasks").update({ goal_id: goalId }).eq("id", taskId));
+  enterAs(await requireSession());
+  must(await udb().from("tasks").update({ goal_id: goalId }).eq("id", taskId));
   refresh();
 }
 
 export async function unlinkTask(taskId: string): Promise<void> {
-  await requireSession();
-  must(await db().from("tasks").update({ goal_id: null }).eq("id", taskId));
+  enterAs(await requireSession());
+  must(await udb().from("tasks").update({ goal_id: null }).eq("id", taskId));
   refresh();
 }

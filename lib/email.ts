@@ -136,8 +136,9 @@ export function orderConfirmationEmail(
   const lines = [
     `You're registered for Yearlong 2027. Thank you for joining this early: it genuinely means a lot.`,
     ...(paid && paidOn ? [`You paid ${paid} on ${paidOn}.${order.amount === "0" ? " (A discount covered the full price.)" : ""}`] : []),
-    `As a founding runner you keep the $20.27 early-bird price every year you stay${renews ? `. Your next renewal is on ${renews}` : ""}.`,
-    `Your account is ready at the link below. I'll write again as each new part of Yearlong opens up for you.`,
+    `As a founding runner you keep the $20.27 early-bird price every year you stay${renews ? `. Your next renewal is on ${renews}, and you can cancel any time from your account` : ""}.`,
+    `Yearlong is open for you right now, on your phone or computer: the button below takes you straight in. Set up a habit or two and one goal, and connect your AI assistant from Settings if you use one.`,
+    `What's live and what's coming next is at ${siteUrl()}/plan. I'll write again as each new part opens up.`,
     `If anything is unclear, or there's something you'd love Yearlong to do, just reply to this email. It comes straight to me.`,
   ];
   return {
@@ -146,8 +147,8 @@ export function orderConfirmationEmail(
     ...layout({
       greeting: first ? `Hi ${first},` : "Hi,",
       lines,
-      button: "Go to your account",
-      url: `${siteUrl()}/account`,
+      button: "Open Yearlong",
+      url: `${siteUrl()}/`,
       footer: "Paddle handles payments for Yearlong and has emailed your receipt separately.",
     }),
   };

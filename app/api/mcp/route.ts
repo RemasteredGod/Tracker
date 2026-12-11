@@ -1,5 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { buildMcpServer } from "@/lib/mcp";
+import { ctxForAccount, enterAs } from "@/lib/tenant";
 import {
   ACCESS_TTL_S, CORS_HEADERS, guarded, issuer, json, mcpResource, preflight, SCOPE, verifyBearer, wrongHost,
   wrongHostResponse,
@@ -41,6 +42,11 @@ async function handle(req: Request): Promise<Response> {
   const auth = req.headers.get("authorization");
   const caller = await verifyBearer(auth?.startsWith("Bearer ") ? auth.slice(7).trim() : null);
   if (!caller) return unauthorized(req);
+  // Every tool runs as the account that approved this app, and only while that
+  // account may use Yearlong (a canceled registration closes its connectors too).
+  const user = await ctxForAccount(caller.userId);
+  if (!user) return unauthorized(req);
+  enterAs(user);
 
   /*
    * POST only. With sessionIdGenerator: undefined and enableJsonResponse,

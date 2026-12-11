@@ -13,7 +13,8 @@ import {
   type ISODate,
 } from "@/lib/dates";
 import { occurrencesBetween } from "@/lib/recurrence";
-import { SetupError, db, must } from "@/lib/supabase";
+import { SetupError, must } from "@/lib/supabase";
+import { udb } from "@/lib/tenant";
 import type { TaskRow } from "@/lib/types";
 import { cancelBooking } from "@/app/booking-actions";
 
@@ -426,7 +427,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   let tasks: CalTask[];
   try {
     tasks = must<TaskRow[]>(
-      await db().from("tasks").select("id,title,due_date,due_time,priority,status,tags,goal_id,recurrence,completed_at")
+      await udb().from("tasks").select("id,title,due_date,due_time,priority,status,tags,goal_id,recurrence,completed_at")
         .is("parent_id", null).gte("due_date", loadFrom).lte("due_date", loadTo),
     );
   } catch (err) {
@@ -437,7 +438,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   let series: TaskRow[] = [];
   try {
     series = must<TaskRow[]>(
-      await db().from("tasks").select("id,title,due_date,due_time,priority,status,tags,goal_id,recurrence,completed_at")
+      await udb().from("tasks").select("id,title,due_date,due_time,priority,status,tags,goal_id,recurrence,completed_at")
         .is("parent_id", null).not("recurrence", "is", null).neq("status", "done").lte("due_date", loadTo),
     );
   } catch {}
@@ -454,7 +455,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   try {
     const start = loadFrom < today ? loadFrom : today;
     bookings = must<OwnerBooking[]>(
-      await db().from("bookings").select("id,date,start_min,end_min,name,email,note,ip,created_at")
+      await udb().from("bookings").select("id,date,start_min,end_min,name,email,note,ip,created_at")
         .eq("status", "booked").gte("date", start).order("date").order("start_min"),
     );
   } catch {} // Table not created yet: no bookings.
