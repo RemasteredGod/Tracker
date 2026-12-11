@@ -1,7 +1,9 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { after } from "next/server";
 import { db, must } from "./supabase";
 import { sendToAll } from "./push";
+import { orderConfirmationEmail, sendMail } from "./email";
 
 /**
  * Paddle Billing for Yearlong registrations. A signed-in customer pays from
@@ -310,6 +312,45 @@ async function onTransactionCompleted(e: PaddleEvent): Promise<void> {
       body: email ? `${email} registered for 2027.` : "Someone registered for 2027.",
       tag: `registration-${subscriptionId}`,
     }).catch(() => 0);
+  }
+  // After the 2xx goes back to Paddle (it allows 5 s); SMTP can take a few seconds.
+  after(() => sendOrderConfirmation(subscriptionId));
+}
+
+/**
+ * Emails the buyer "you're registered" once per subscription. The row is
+ * claimed first (confirmation_sent_at), so retries, replays and parallel
+ * deliveries can't send twice; a failed send releases the claim, and the
+ * next delivery of a payment event tries again. Never throws.
+ */
+export async function sendOrderConfirmation(subscriptionId: string): Promise<void> {
+  try {
+    const claimed = must<{ account_id: string | null; email: string | null; amount: string | null; currency: string | null; first_paid_at: string | null; next_billed_at: string | null }[]>(
+      await db()
+        .from("registrations")
+        .update({ confirmation_sent_at: new Date().toISOString() })
+        .eq("subscription_id", subscriptionId)
+        .is("confirmation_sent_at", null)
+        .not("first_paid_at", "is", null)
+        .select("account_id,email,amount,currency,first_paid_at,next_billed_at"),
+    );
+    const reg = claimed[0];
+    if (!reg) return; // already sent, or not paid yet
+    let to = reg.email;
+    let name: string | null = null;
+    if (reg.account_id) {
+      const rows = must<{ email: string; name: string | null }[]>(await db().from("accounts").select("email,name").eq("id", reg.account_id).limit(1));
+      if (rows[0]) ({ email: to, name } = rows[0]);
+    }
+    if (!to) return;
+    try {
+      await sendMail(orderConfirmationEmail(to, name, { amount: reg.amount, currency: reg.currency, paidAt: reg.first_paid_at, nextBilledAt: reg.next_billed_at }));
+    } catch (err) {
+      await db().from("registrations").update({ confirmation_sent_at: null }).eq("subscription_id", subscriptionId);
+      throw err;
+    }
+  } catch (err) {
+    console.error("order confirmation email failed", subscriptionId, err);
   }
 }
 

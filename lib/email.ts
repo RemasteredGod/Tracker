@@ -112,3 +112,43 @@ export function resetEmail(to: string, name: string | null, token: string): Mail
     }),
   };
 }
+
+function money(amount: string | null, currency: string | null): string | null {
+  if (amount === null || !currency) return null;
+  const zeroDecimal = ["JPY", "KRW", "VND", "CLP"].includes(currency);
+  return new Intl.NumberFormat("en", { style: "currency", currency }).format(Number(amount) / (zeroDecimal ? 1 : 100));
+}
+
+function longDate(iso: string | null): string | null {
+  return iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : null;
+}
+
+/** Sent once after the first payment for a subscription (see sendOrderConfirmation in lib/paddle.ts). */
+export function orderConfirmationEmail(
+  to: string,
+  name: string | null,
+  order: { amount: string | null; currency: string | null; paidAt: string | null; nextBilledAt: string | null },
+): Mail {
+  const first = name?.trim().split(/\s+/)[0] || null;
+  const paid = money(order.amount, order.currency);
+  const paidOn = longDate(order.paidAt);
+  const renews = longDate(order.nextBilledAt);
+  const lines = [
+    `You're registered for Yearlong 2027. Thank you for joining this early: it genuinely means a lot.`,
+    ...(paid && paidOn ? [`You paid ${paid} on ${paidOn}.${order.amount === "0" ? " (A discount covered the full price.)" : ""}`] : []),
+    `As a founding runner you keep the $20.27 early-bird price every year you stay${renews ? `. Your next renewal is on ${renews}` : ""}.`,
+    `Your account is ready at the link below. I'll write again as each new part of Yearlong opens up for you.`,
+    `If anything is unclear, or there's something you'd love Yearlong to do, just reply to this email. It comes straight to me.`,
+  ];
+  return {
+    to,
+    subject: first ? `${first}, you're registered for Yearlong 2027` : "You're registered for Yearlong 2027",
+    ...layout({
+      greeting: first ? `Hi ${first},` : "Hi,",
+      lines,
+      button: "Go to your account",
+      url: `${siteUrl()}/account`,
+      footer: "Paddle handles payments for Yearlong and has emailed your receipt separately.",
+    }),
+  };
+}

@@ -352,3 +352,9 @@ create table if not exists account_tokens (
 );
 create index if not exists account_tokens_account_idx on account_tokens(account_id, purpose);
 alter table account_tokens enable row level security;
+
+-- ── Order confirmation email ──────────────────────────────────────────
+-- Set when the "you're registered" email is claimed for sending, so it goes out once per subscription.
+alter table registrations add column if not exists confirmation_sent_at timestamptz;
+-- Payments from before this email existed don't get it later (for example on renewal).
+update registrations set confirmation_sent_at = first_paid_at where confirmation_sent_at is null and first_paid_at is not null;
