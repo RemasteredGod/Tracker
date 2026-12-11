@@ -1,7 +1,7 @@
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { ReactNode, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, View } from "react-native";
+import { Alert, Linking, Modal, Pressable, ScrollView, View } from "react-native";
 import { Text } from "../ui/Text";
 import { API_URL, AuthError, clearSession, fetchExport, listGoals, listTags } from "../api";
 import { syncNow, useSyncStatus } from "../local/sync";
@@ -48,6 +48,7 @@ export function Settings() {
   const [exporting, setExporting] = useState<string | null>(null);
   const [csvPick, setCsvPick] = useState(false);
   const [lists, setLists] = useState(false);
+  const [linkMsg, setLinkMsg] = useState<string | null>(null);
 
   const categories = [...new Map((goals.data ?? []).map((g) => [g.category, 0])).keys()].map((c) => ({ c, n: (goals.data ?? []).filter((g) => g.category === c).length }));
   const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "device time"; } catch { return "device time"; } })();
@@ -79,6 +80,12 @@ export function Settings() {
     } finally {
       setExporting(null);
     }
+  }
+
+  /** Open a public page of the website in the phone's browser. A failed open shows a message, never a crash. */
+  async function openSite(path: "refunds" | "terms" | "privacy") {
+    setLinkMsg(null);
+    try { await Linking.openURL(`https://useyearlong.com/${path}`); } catch { setLinkMsg(`Could not open the page. Visit useyearlong.com/${path}`); }
   }
 
   const row = { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" } as const;
@@ -150,6 +157,17 @@ export function Settings() {
           <Text style={{ color: t.sub, fontSize: 14 }}>1 min  {"\u203A"}</Text>
         </Pressable>
       </Card>
+      <Label text="Billing and legal" />
+      <Card>
+        {([["Billing and refunds", "refunds"], ["Terms of service", "terms"], ["Privacy policy", "privacy"]] as const).map(([label, path], i) => (
+          <Pressable key={path} onPress={() => { void openSite(path); }} accessibilityRole="link" accessibilityLabel={label} style={i ? { ...row, ...divider } : row}>
+            <Text style={{ color: t.text, fontSize: 15, fontWeight: "500" }}>{label}</Text>
+            <Text style={{ color: t.sub, fontSize: 14 }}>{"\u203A"}</Text>
+          </Pressable>
+        ))}
+      </Card>
+      {linkMsg ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: type.small, marginTop: 12 }}>{linkMsg}</Text> : null}
+
       {syncMsg ? <Text accessibilityRole="alert" style={{ color: t.danger, fontSize: type.small, marginTop: 12 }}>{syncMsg}</Text> : null}
 
       <Pressable onPress={confirmSignOut} accessibilityRole="button" style={{ marginTop: 24, minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: t.ruleStrong, backgroundColor: t.card, flexDirection: "row", alignItems: "center", justifyContent: "center" }}>

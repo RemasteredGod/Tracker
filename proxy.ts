@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
 /**
- * Every route except /login, /day, /today and /public (public day and booking page), static
+ * Every route except /login, /day, /today and /public (public day and booking page), /pricing, /terms, /privacy, /refunds and /contact, static
  * assets, the cron endpoint (CRON_SECRET) and the MCP/OAuth API (OAuth tokens) requires a valid
  * session cookie. Signed-out visitors to "/" see the Yearlong landing page.
  */
@@ -23,6 +23,7 @@ const CARRIES_OWN_CREDENTIALS = (p: string) =>
   p.startsWith("/.well-known/");      // discovery documents are public by design
 
 const LANDING = "/yearlong-landing.html";
+const PUBLIC_PAGES = new Set(["/pricing", "/terms", "/privacy", "/refunds", "/contact"]);
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -52,6 +53,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
   if (pathname === "/today" || pathname === "/public") return NextResponse.next();
+  // Pricing and legal pages: public, so Paddle and AI app directories can verify them.
+  if (PUBLIC_PAGES.has(pathname)) return NextResponse.next();
   // The Yearlong landing page (a static file in public/) is shown at "/" to signed-out visitors.
   if (pathname === LANDING) return NextResponse.next();
   if (!signedIn && pathname === "/") {

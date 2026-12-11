@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Diamond } from "@/components/diamond";
 import { IconChevronLeft, IconChevronRight, IconLock, IconRepeat } from "@/components/icons";
+import { SiteFooter } from "@/components/legal";
 import { btn } from "@/components/ui";
 import { bookableDays, newCaptcha, nowInApp, SLOT_MIN, type CaptchaConfig, type Interval } from "@/lib/booking";
 import { appTimeZone, dayOfMonth, formatClock, formatShortDate, WEEKDAYS_SHORT, weekdayIndex, type ISODate } from "@/lib/dates";
@@ -269,6 +270,7 @@ export default async function PublicTodayPage({ searchParams }: { searchParams: 
       <p className="mt-auto pt-4 text-center text-xs text-faint">
         Read-only view · times are in {appTimeZone()}
       </p>
+      <SiteFooter />
       </div>
     </div>
   );

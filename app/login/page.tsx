@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IconLock } from "@/components/icons";
+import { SiteFooter } from "@/components/legal";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in - Yearlong" };
@@ -61,6 +62,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <IconLock size={15} />
             Private, single-user app
           </p>
+          <SiteFooter />
         </div>
       </main>
     </div>

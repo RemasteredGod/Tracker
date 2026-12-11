@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { initFormat } from "@/lib/format";
 import { logout } from "@/app/actions";
@@ -203,6 +204,12 @@ export default async function SettingsPage() {
             <h2 id="set-ai" className="font-semicond m-0 mb-3 text-[15px]">AI connections</h2>
             <AiConnections />
           </section>
+
+          <Section title="Billing and refunds" id="set-billing">
+            <Row title="Billing and refunds" hint="14-day refund. Payments by Paddle."><Link href="/refunds" className="font-semibold text-accent-hover underline underline-offset-2">Refund policy</Link></Row>
+            <Row title="Terms of service"><Link href="/terms" className="font-semibold text-accent-hover underline underline-offset-2">Read</Link></Row>
+            <Row title="Privacy policy"><Link href="/privacy" className="font-semibold text-accent-hover underline underline-offset-2">Read</Link></Row>
+          </Section>
 
           <section aria-label="Session" className="flex flex-col gap-2.5">
             {weakPassword && (
