@@ -1,5 +1,5 @@
 import "server-only";
-import { randomBytes, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from "node:crypto";
+import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { db, must } from "./supabase";
@@ -10,7 +10,8 @@ import { attemptKey, readAttempts, writeAttempt } from "./throttle";
  * login (lib/session.ts). A customer session never opens the tracker itself:
  * it uses its own cookie, subject and audience.
  *
- * Basic for now: no email verification or password reset yet.
+ * Email confirmation and password reset use one-time tokens (account_tokens);
+ * only their SHA-256 is stored.
  */
 
 export const ACCOUNT_COOKIE = "yl_account";
@@ -22,10 +23,12 @@ export interface Account {
   email: string;
   name: string | null;
   paddle_customer_id: string | null;
+  email_verified_at: string | null;
+  session_version: number;
   created_at: string;
 }
 
-const ACCOUNT_COLUMNS = "id,email,name,paddle_customer_id,created_at";
+const ACCOUNT_COLUMNS = "id,email,name,paddle_customer_id,email_verified_at,session_version,created_at";
 
 // ── Passwords (scrypt) ──────────────────────────────────────────────
 
@@ -111,9 +114,10 @@ function secretKey(): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(secret);
 }
 
-export async function startAccountSession(accountId: string): Promise<void> {
+/** `sessionVersion` is the account's current session_version; a password reset bumps it, ending older sessions. */
+export async function startAccountSession(accountId: string, sessionVersion: number): Promise<void> {
   const maxAge = SESSION_DAYS * 24 * 60 * 60;
-  const token = await new SignJWT({})
+  const token = await new SignJWT({ sv: sessionVersion })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(accountId)
     .setAudience(AUDIENCE)
@@ -133,19 +137,83 @@ export async function endAccountSession(): Promise<void> {
   (await cookies()).delete(ACCOUNT_COOKIE);
 }
 
-/** The signed-in customer, or null. Also null if the account was deleted. */
+/** The signed-in customer, or null. Also null if the account was deleted or its password was reset since. */
 export async function currentAccount(): Promise<Account | null> {
   const token = (await cookies()).get(ACCOUNT_COOKIE)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"], audience: AUDIENCE });
-    return payload.sub ? await getAccount(payload.sub) : null;
+    const account = payload.sub ? await getAccount(payload.sub) : null;
+    if (!account || (payload.sv ?? 0) !== account.session_version) return null;
+    return account;
   } catch {
     return null;
   }
 }
 
-// ── Throttling (shared login_attempts table, prefixes acct: and acctsu:) ──
+// ── One-time email tokens (confirm email, reset password) ───────────
+
+export type TokenPurpose = "verify" | "reset";
+export const TOKEN_TTL_MIN: Record<TokenPurpose, number> = { verify: 24 * 60, reset: 60 };
+
+const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/** A fresh token for the email link. Earlier unused tokens of the same purpose stop working. */
+export async function issueToken(accountId: string, purpose: TokenPurpose): Promise<string> {
+  const now = new Date().toISOString();
+  must(await db().from("account_tokens").update({ used_at: now }).eq("account_id", accountId).eq("purpose", purpose).is("used_at", null));
+  const token = randomBytes(32).toString("base64url");
+  must(
+    await db().from("account_tokens").insert({
+      token_hash: tokenHash(token),
+      account_id: accountId,
+      purpose,
+      expires_at: new Date(Date.now() + TOKEN_TTL_MIN[purpose] * 60_000).toISOString(),
+    }),
+  );
+  return token;
+}
+
+/** Whether a token is still usable, without using it up (the reset form checks before showing). */
+export async function tokenValid(token: string, purpose: TokenPurpose): Promise<boolean> {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return false;
+  const rows = must<{ token_hash: string }[]>(
+    await db().from("account_tokens").select("token_hash").eq("token_hash", tokenHash(token)).eq("purpose", purpose)
+      .is("used_at", null).gt("expires_at", new Date().toISOString()).limit(1),
+  );
+  return rows.length > 0;
+}
+
+/**
+ * Uses the token up and returns its account id, or null if it is unknown,
+ * expired or already used. One conditional update, so two clicks can't both win.
+ */
+export async function consumeToken(token: string, purpose: TokenPurpose): Promise<string | null> {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  const now = new Date().toISOString();
+  const rows = must<{ account_id: string }[]>(
+    await db().from("account_tokens").update({ used_at: now }).eq("token_hash", tokenHash(token)).eq("purpose", purpose)
+      .is("used_at", null).gt("expires_at", now).select("account_id"),
+  );
+  return rows[0]?.account_id ?? null;
+}
+
+export async function markEmailVerified(accountId: string): Promise<void> {
+  must(await db().from("accounts").update({ email_verified_at: new Date().toISOString() }).eq("id", accountId).is("email_verified_at", null));
+}
+
+/** Sets a new password and ends every existing session. Returns the new session_version. */
+export async function setPassword(accountId: string, password: string): Promise<number> {
+  const account = await getAccount(accountId);
+  if (!account) throw new Error("Account not found.");
+  const next = account.session_version + 1;
+  must(await db().from("accounts").update({ password_hash: await hashPassword(password), session_version: next }).eq("id", accountId));
+  // Any other reset link for this account stops working too.
+  must(await db().from("account_tokens").update({ used_at: new Date().toISOString() }).eq("account_id", accountId).eq("purpose", "reset").is("used_at", null));
+  return next;
+}
+
+// ── Throttling (shared login_attempts table; prefixes acct:, acctsu:, acctfg:, acctml:) ──
 
 async function clientIp(): Promise<string> {
   const h = await headers();
@@ -153,11 +221,12 @@ async function clientIp(): Promise<string> {
 }
 
 /**
- * A fixed-window counter per IP. `check` returns seconds until allowed again
- * (0 = allowed); `hit` counts one more and returns the same.
+ * A fixed-window counter, per IP unless `subject` (an email or account id) is
+ * given. `check` returns seconds until allowed again (0 = allowed); `hit`
+ * counts one more and returns the same.
  */
-async function windowCounter(prefix: string, limit: number, windowMin: number) {
-  const key = attemptKey(prefix, await clientIp());
+async function windowCounter(prefix: string, limit: number, windowMin: number, subject?: string) {
+  const key = attemptKey(prefix, subject ?? (await clientIp()));
   const now = Date.now();
   const row = (await readAttempts([key])).get(key);
   const fresh = !row || now - Date.parse(row.window_start) > windowMin * 60_000;
@@ -178,3 +247,7 @@ async function windowCounter(prefix: string, limit: number, windowMin: number) {
 export const signInLimiter = () => windowCounter("acct:", 10, 15);
 /** New accounts: 5 per IP per hour. */
 export const signUpLimiter = () => windowCounter("acctsu:", 5, 60);
+/** Forgot-password requests: 5 per IP per hour. */
+export const forgotIpLimiter = () => windowCounter("acctfg:", 5, 60);
+/** Emails to one address (confirm or reset): 3 per 15 minutes, so the form can't flood an inbox. */
+export const mailLimiter = (email: string) => windowCounter("acctml:", 3, 15, email);

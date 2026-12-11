@@ -337,3 +337,18 @@ alter table accounts enable row level security;
 
 alter table registrations add column if not exists account_id uuid references accounts(id) on delete set null;
 create index if not exists registrations_account_idx on registrations(account_id);
+
+-- ── Account emails: confirm address, reset password ─────────────────────
+-- Bumped on password reset; sessions carry it, so older sessions stop working.
+alter table accounts add column if not exists session_version int not null default 0;
+
+create table if not exists account_tokens (
+  token_hash  text primary key,                     -- sha256 of the emailed token; the token itself is never stored
+  account_id  uuid not null references accounts(id) on delete cascade,
+  purpose     text not null check (purpose in ('verify', 'reset')),
+  expires_at  timestamptz not null,
+  used_at     timestamptz,
+  created_at  timestamptz not null default now()
+);
+create index if not exists account_tokens_account_idx on account_tokens(account_id, purpose);
+alter table account_tokens enable row level security;

@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import {
   PASSWORD_MAX,
   PASSWORD_MIN,
@@ -9,13 +10,21 @@ import {
   dummyPasswordHash,
   endAccountSession,
   findAccountByEmail,
+  forgotIpLimiter,
+  issueToken,
+  mailLimiter,
   normalizeEmail,
+  setPassword,
   signInLimiter,
   signUpLimiter,
   startAccountSession,
+  consumeToken,
+  getAccount,
+  markEmailVerified,
   touchLogin,
   verifyPassword,
 } from "@/lib/accounts";
+import { resetEmail, sendMail, verifyEmail } from "@/lib/email";
 import { registrationFor, startCheckout, syncFromPaddle, type CheckoutStart } from "@/lib/paddle";
 
 export interface FormState {
@@ -47,8 +56,16 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   if (!account) return { error: "An account with this email already exists. Sign in instead.", ...echo };
   await limit.hit();
 
-  await startAccountSession(account.id);
+  await startAccountSession(account.id, account.session_version);
+  // The account exists either way; a failed email can be re-sent from /account.
+  await sendVerification(account).catch((err) => console.error("signUp: confirmation email failed", err));
   redirect("/account");
+}
+
+/** Emails a fresh confirmation link. */
+async function sendVerification(account: { id: string; email: string; name: string | null }): Promise<void> {
+  const token = await issueToken(account.id, "verify");
+  await sendMail(verifyEmail(account.email, account.name, token));
 }
 
 export async function signIn(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -71,7 +88,7 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   }
 
   await touchLogin(account.id);
-  await startAccountSession(account.id);
+  await startAccountSession(account.id, account.session_version);
   redirect("/account");
 }
 
@@ -100,4 +117,79 @@ export async function beginCheckout(): Promise<CheckoutResult> {
     console.error("beginCheckout", err);
     return { ok: false, error: "Checkout couldn't start. Please try again in a minute." };
   }
+}
+
+// ── Email confirmation and password reset ───────────────────────────
+
+export interface NoticeState {
+  error: string | null;
+  done?: boolean;
+}
+
+/** "Resend confirmation email" on /account. */
+export async function resendVerification(_prev: NoticeState): Promise<NoticeState> {
+  const account = await currentAccount();
+  if (!account) return { error: "Your session has ended. Sign in again." };
+  if (account.email_verified_at) return { error: null, done: true };
+  const limit = await mailLimiter(account.email);
+  const wait = limit.check();
+  if (wait) return { error: `We just sent one. You can ask again in ${waitText(wait)}.` };
+  await limit.hit();
+  try {
+    await sendVerification(account);
+  } catch (err) {
+    console.error("resendVerification", err);
+    return { error: "The email couldn't be sent. Please try again in a few minutes." };
+  }
+  return { error: null, done: true };
+}
+
+/**
+ * /forgot. Always answers the same way, whether or not the email has an
+ * account, so the form can't be used to find out who is registered.
+ */
+export async function requestPasswordReset(_prev: FormState, formData: FormData): Promise<FormState> {
+  const rawEmail = String(formData.get("email") ?? "");
+  const email = normalizeEmail(rawEmail);
+  if (!email) return { error: "Enter a valid email address.", email: rawEmail };
+
+  const ipLimit = await forgotIpLimiter();
+  const wait = ipLimit.check();
+  if (wait) return { error: `Too many requests from this network. Try again in ${waitText(wait)}.`, email: rawEmail };
+  await ipLimit.hit();
+
+  // After the response, so it takes the same time whether or not the account exists.
+  // Best effort: if it fails, the customer just asks again.
+  const perEmail = await mailLimiter(email);
+  after(async () => {
+    try {
+      const account = await findAccountByEmail(email);
+      if (!account || perEmail.check()) return;
+      await perEmail.hit();
+      const token = await issueToken(account.id, "reset");
+      await sendMail(resetEmail(account.email, account.name, token));
+    } catch (err) {
+      console.error("requestPasswordReset: email failed", err);
+    }
+  });
+  redirect("/forgot?sent=1");
+}
+
+/** /reset: sets the new password, ends other sessions and signs this browser in. */
+export async function resetPassword(_prev: FormState, formData: FormData): Promise<FormState> {
+  const token = String(formData.get("token") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  if (password.length < PASSWORD_MIN) return { error: `Use at least ${PASSWORD_MIN} characters for your password.` };
+  if (password.length > PASSWORD_MAX) return { error: `Use at most ${PASSWORD_MAX} characters for your password.` };
+  if (password !== confirm) return { error: "The two passwords don't match." };
+
+  const accountId = await consumeToken(token, "reset");
+  if (!accountId) return { error: "This reset link has expired or was already used. Ask for a new one." };
+  const sessionVersion = await setPassword(accountId, password);
+  // Following the emailed link proves the address, so it counts as confirmed.
+  await markEmailVerified(accountId);
+  const account = await getAccount(accountId);
+  if (account) await startAccountSession(account.id, sessionVersion);
+  redirect("/account?reset=1");
 }
