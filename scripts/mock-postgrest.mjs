@@ -37,6 +37,9 @@ const PRIMARY_KEY = {
   metric_logs: "metric_id,date",
   push_subscriptions: "id",
   bookings: "id",
+  paddle_events: "event_id",
+  registrations: "subscription_id",
+  accounts: "email",
 };
 
 /** Foreign keys used by embedded selects, e.g. oauth_tokens(oauth_clients(name)). */
@@ -70,6 +73,7 @@ const DEFAULTS = {
   journal_entries: () => ({ went_well: null, improve: null, notes: null, created_at: now(), updated_at: now() }),
   metrics: () => ({ id: randomUUID(), unit: null, archived: false, created_at: now() }),
   metric_logs: () => ({ created_at: now() }),
+  accounts: () => ({ id: randomUUID(), name: null, paddle_customer_id: null, email_verified_at: null, created_at: now(), last_login_at: null }),
 };
 
 const now = () => new Date().toISOString();

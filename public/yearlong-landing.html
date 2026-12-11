@@ -560,7 +560,7 @@ footer a { color: #fff; }
           <span>Early-bird entry closes 12 January · <span data-days>early-bird open</span></span>
         </div>
         <div class="tear-actions">
-          <a class="btn btn-ink" href="/login">Register for 2027 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="btn btn-ink" href="/signup">Register for 2027 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
           <a class="btn btn-line" href="#bib">Make your bib</a>
         </div>
       </div>
@@ -731,7 +731,7 @@ footer a { color: #fff; }
           </div>
           <div class="maker-actions">
             <button class="btn btn-white" type="submit">Download bib <svg aria-hidden="true"><use href="#arrow"/></svg></button>
-            <a class="btn btn-line" href="/login">Register for 2027</a>
+            <a class="btn btn-line" href="/signup">Register for 2027</a>
           </div>
           <p class="maker-status" role="status" aria-live="polite"></p>
         </form>
@@ -767,7 +767,7 @@ footer a { color: #fff; }
         </dl>
         <div class="sheet-foot">
           <p>Prices in US dollars · <span data-days>early-bird open</span></p>
-          <a class="btn btn-ink" href="/login">Register for 2027 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="btn btn-ink" href="/signup">Register for 2027 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
       </div>
     </div>
@@ -824,7 +824,7 @@ footer a { color: #fff; }
     <div class="inner">
       <h2 id="finish-title">See you at the finish line: 31 December 2027.</h2>
       <div class="finish-actions">
-        <a class="btn btn-white" href="/login">Register for 2027 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="btn btn-white" href="/signup">Register for 2027 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         <p>$20.27 for the whole year · <span data-days>early-bird open</span></p>
       </div>
     </div>
@@ -1019,10 +1019,13 @@ footer a { color: #fff; }
     var parts = { d: Math.floor(t / 86400), h: pad(Math.floor(t / 3600) % 24), m: pad(Math.floor(t / 60) % 60), s: pad(t % 60) };
     dlg.querySelectorAll("[data-cd]").forEach(function (el) { el.textContent = parts[el.getAttribute("data-cd")]; });
   }
-  document.querySelectorAll('a[href="/login"]').forEach(function (a) {
+  // Register goes to account sign-up (/signup), where checkout happens after the account exists.
+  // ?checkout=1 skips the countdown before go-live, for testing.
+  var testing = /[?&]checkout=1\b/.test(location.search);
+  document.querySelectorAll('a[href="/signup"]').forEach(function (a) {
     if (!/register/i.test(a.textContent || "")) return;
     a.addEventListener("click", function (e) {
-      if (Date.now() >= LAUNCH.getTime()) return; // Live: go straight to sign-up.
+      if (Date.now() >= LAUNCH.getTime() || testing) return; // Live: go to sign-up.
       e.preventDefault();
       tick();
       dlg.showModal();

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
 /**
- * Every route except /login, /day, /today and /public (public day and booking page), /pricing, /terms, /privacy, /refunds and /contact, static
+ * Every route except /login, /day, /today and /public (public day and booking page), /pricing, /terms, /privacy, /refunds and /contact, /signup, /signin and /account (customer accounts), static
  * assets, the cron endpoint (CRON_SECRET) and the MCP/OAuth API (OAuth tokens) requires a valid
  * session cookie. Signed-out visitors to "/" see the Yearlong landing page.
  */
@@ -20,6 +20,7 @@ const CARRIES_OWN_CREDENTIALS = (p: string) =>
   p === "/api/mcp" ||                 // checks its own OAuth bearer token
   p.startsWith("/api/mobile/") ||     // mobile app: own bearer token, checked in each route
   p.startsWith("/api/oauth/") ||      // public OAuth endpoints; /decide checks the session itself
+  p === "/api/paddle/webhook" ||      // Paddle notifications: checks the Paddle-Signature header
   p.startsWith("/.well-known/");      // discovery documents are public by design
 
 const LANDING = "/yearlong-landing.html";
@@ -55,6 +56,8 @@ export async function proxy(request: NextRequest) {
   if (pathname === "/today" || pathname === "/public") return NextResponse.next();
   // Pricing and legal pages: public, so Paddle and AI app directories can verify them.
   if (PUBLIC_PAGES.has(pathname)) return NextResponse.next();
+  // Yearlong customer accounts check their own cookie (lib/accounts.ts), which never opens the tracker.
+  if (pathname === "/signup" || pathname === "/signin" || pathname === "/account") return NextResponse.next();
   // The Yearlong landing page (a static file in public/) is shown at "/" to signed-out visitors.
   if (pathname === LANDING) return NextResponse.next();
   if (!signedIn && pathname === "/") {

@@ -20,7 +20,7 @@ interface Row { key: string; failures: number; window_start: string; locked_unti
 
 /**
  * One row of the shared `login_attempts` counter table. Key prefixes in use:
- * `ip:` and `global` (login), `book:` (booking captcha), `oauth:` (client
+ * `ip:` and `global` (login), `acct:` and `acctsu:` (customer sign-in and sign-up, lib/accounts.ts), `book:` (booking captcha), `oauth:` (client
  * registration). A new caller must pick a prefix that can't collide.
  */
 export type AttemptRow = Row;

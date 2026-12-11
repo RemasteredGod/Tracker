@@ -40,7 +40,7 @@ export default function PricingPage() {
         <p className="mt-4 rounded-lg bg-accent-soft px-3.5 py-2.5 text-[14px] text-warn-ink">
           <strong>Early-bird:</strong> register by <strong>12 January 2027</strong> and keep $20.27 every year after (Founding runners).
         </p>
-        <Link href="/login" className="mt-5 inline-flex h-[46px] items-center justify-center rounded-[10px] bg-accent px-6 font-bold text-accent-ink hover:bg-accent-hover">
+        <Link href="/signup" className="mt-5 inline-flex h-[46px] items-center justify-center rounded-[10px] bg-accent px-6 font-bold text-accent-ink hover:bg-accent-hover">
           Register
         </Link>
         <p className="mt-3 mb-0 text-[13px] text-dim">Payments by Paddle. 14-day refund.</p>
