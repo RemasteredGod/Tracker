@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
 /**
- * Every route except /login, /day, /today and /public (public day and booking page), /pricing, /terms, /privacy, /refunds and /contact, /signup, /signin and /account (customer accounts), static
+ * Every route except /login, /day, /today and /public (public day and booking page), /pricing, /terms, /privacy, /refunds and /contact, /signup, /signin, /account, /verify, /forgot and /reset (customer accounts), static
  * assets, the cron endpoint (CRON_SECRET) and the MCP/OAuth API (OAuth tokens) requires a valid
  * session cookie. Signed-out visitors to "/" see the Yearlong landing page.
  */
@@ -57,7 +57,7 @@ export async function proxy(request: NextRequest) {
   // Pricing and legal pages: public, so Paddle and AI app directories can verify them.
   if (PUBLIC_PAGES.has(pathname)) return NextResponse.next();
   // Yearlong customer accounts check their own cookie (lib/accounts.ts), which never opens the tracker.
-  if (pathname === "/signup" || pathname === "/signin" || pathname === "/account") return NextResponse.next();
+  if (["/signup", "/signin", "/account", "/verify", "/forgot", "/reset"].includes(pathname)) return NextResponse.next();
   // The Yearlong landing page (a static file in public/) is shown at "/" to signed-out visitors.
   if (pathname === LANDING) return NextResponse.next();
   if (!signedIn && pathname === "/") {

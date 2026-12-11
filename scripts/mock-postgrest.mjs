@@ -40,6 +40,7 @@ const PRIMARY_KEY = {
   paddle_events: "event_id",
   registrations: "subscription_id",
   accounts: "email",
+  account_tokens: "token_hash",
 };
 
 /** Foreign keys used by embedded selects, e.g. oauth_tokens(oauth_clients(name)). */
@@ -73,7 +74,8 @@ const DEFAULTS = {
   journal_entries: () => ({ went_well: null, improve: null, notes: null, created_at: now(), updated_at: now() }),
   metrics: () => ({ id: randomUUID(), unit: null, archived: false, created_at: now() }),
   metric_logs: () => ({ created_at: now() }),
-  accounts: () => ({ id: randomUUID(), name: null, paddle_customer_id: null, email_verified_at: null, created_at: now(), last_login_at: null }),
+  accounts: () => ({ id: randomUUID(), name: null, paddle_customer_id: null, email_verified_at: null, session_version: 0, created_at: now(), last_login_at: null }),
+  account_tokens: () => ({ used_at: null, created_at: now() }),
 };
 
 const now = () => new Date().toISOString();

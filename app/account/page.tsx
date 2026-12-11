@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AccountShell } from "@/components/account/shell";
 import { PayButton, WaitForPayment } from "@/components/account/pay";
+import { VerifyNotice } from "@/components/account/verify-notice";
 import { currentAccount } from "@/lib/accounts";
 import { checkoutConfigured, registrationFor, syncFromPaddle } from "@/lib/paddle";
 import { signOut } from "./actions";
@@ -19,10 +20,10 @@ function day(iso: string | null): string {
   return iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";
 }
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ paid?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ paid?: string; reset?: string }> }) {
   const account = await currentAccount();
   if (!account) redirect("/signin");
-  const { paid } = await searchParams;
+  const { paid, reset } = await searchParams;
   let reg = await registrationFor(account.id);
   // Not recorded yet but this account has been to checkout: ask Paddle directly, in case the webhook is late or failed.
   if (!reg && account.paddle_customer_id) {
@@ -36,6 +37,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     <AccountShell>
       <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted">Signed in as</p>
       <p className="mt-0.5 break-all font-semibold">{account.name ? `${account.name} · ${account.email}` : account.email}</p>
+      {reset && <p className="mt-4 rounded-[10px] bg-blue-soft px-3.5 py-3 text-[14px]">Your password is changed. Other devices were signed out.</p>}
+      {!account.email_verified_at && <VerifyNotice email={account.email} />}
 
       <div className="mt-6 border-t border-edge pt-6">
         {reg ? (
