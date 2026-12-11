@@ -8,3 +8,5 @@ next-env.d.ts
 # secrets — never commit
 .env
 .env*.local
+
+.vercel
