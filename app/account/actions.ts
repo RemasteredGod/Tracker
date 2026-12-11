@@ -16,7 +16,7 @@ import {
   touchLogin,
   verifyPassword,
 } from "@/lib/accounts";
-import { registrationFor, startCheckout, type CheckoutStart } from "@/lib/paddle";
+import { registrationFor, startCheckout, syncFromPaddle, type CheckoutStart } from "@/lib/paddle";
 
 export interface FormState {
   error: string | null;
@@ -87,6 +87,13 @@ export async function beginCheckout(): Promise<CheckoutResult> {
   const account = await currentAccount();
   if (!account) return { ok: false, error: "Your session has ended. Sign in again." };
   if (await registrationFor(account.id)) return { ok: false, error: "You're already registered for 2027." };
+  try {
+    // Ask Paddle too: a payment whose webhook hasn't arrived yet must not be charged twice.
+    if (await syncFromPaddle(account)) return { ok: false, error: "You're already registered for 2027. Refresh the page." };
+  } catch (err) {
+    console.error("beginCheckout: Paddle check failed", err);
+    return { ok: false, error: "We couldn't check your payment status. Please try again in a minute." };
+  }
   try {
     return { ok: true, checkout: await startCheckout(account) };
   } catch (err) {

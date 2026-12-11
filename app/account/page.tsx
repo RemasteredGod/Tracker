@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { AccountShell } from "@/components/account/shell";
 import { PayButton, WaitForPayment } from "@/components/account/pay";
 import { currentAccount } from "@/lib/accounts";
-import { checkoutConfigured, registrationFor } from "@/lib/paddle";
+import { checkoutConfigured, registrationFor, syncFromPaddle } from "@/lib/paddle";
 import { signOut } from "./actions";
 
 export const metadata: Metadata = { title: "Your account - Yearlong" };
@@ -23,7 +23,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const account = await currentAccount();
   if (!account) redirect("/signin");
   const { paid } = await searchParams;
-  const reg = await registrationFor(account.id);
+  let reg = await registrationFor(account.id);
+  // Not recorded yet but this account has been to checkout: ask Paddle directly, in case the webhook is late or failed.
+  if (!reg && account.paddle_customer_id) {
+    reg = await syncFromPaddle(account).catch((err) => {
+      console.error("account: Paddle sync failed", err);
+      return null;
+    });
+  }
 
   return (
     <AccountShell>

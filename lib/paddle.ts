@@ -96,9 +96,59 @@ export async function registrationFor(accountId: string): Promise<Registration |
       .eq("account_id", accountId)
       .not("first_paid_at", "is", null)
       .order("first_paid_at", { ascending: false })
-      .limit(1),
+      .limit(1)
+      // A signal opts this GET out of Next's per-render fetch memoization, so a read
+      // after syncFromPaddle's writes sees them instead of the earlier empty result.
+      .abortSignal(new AbortController().signal),
   );
   return rows[0] ?? null;
+}
+
+interface PaddleSubscription {
+  id: string;
+  status: string;
+  customer_id: string;
+  custom_data: { account_id?: unknown } | null;
+  currency_code: string;
+  first_billed_at: string | null;
+  started_at: string | null;
+  next_billed_at: string | null;
+  updated_at: string;
+  canceled_at: string | null;
+  scheduled_change: { action?: string } | null;
+  items: { price?: { id?: string; unit_price?: { amount?: string } } }[];
+}
+
+/**
+ * Asks Paddle directly for this account's live subscriptions and records any
+ * the webhook hasn't (yet). Webhooks stay the normal path; this covers a late
+ * or failed delivery, so a paid customer never sees the Pay button again.
+ * Returns the registration afterwards, or null when there is none.
+ */
+export async function syncFromPaddle(account: { id: string; paddle_customer_id: string | null }): Promise<Registration | null> {
+  if (!account.paddle_customer_id || !process.env.PADDLE_API_KEY?.trim()) return registrationFor(account.id);
+  const subs = await paddleApi<PaddleSubscription[]>(
+    "GET",
+    `/subscriptions?customer_id=${encodeURIComponent(account.paddle_customer_id)}&status=active,trialing,past_due,paused`,
+  );
+  for (const s of subs) {
+    const existing = await findRegistration(s.id);
+    if (existing?.first_paid_at && existing.status_at && new Date(existing.status_at) >= new Date(s.updated_at)) continue;
+    const paidAt = s.first_billed_at ?? s.started_at;
+    await saveRegistration(s.id, {
+      customer_id: s.customer_id,
+      status: s.status,
+      price_id: s.items[0]?.price?.id ?? null,
+      next_billed_at: s.next_billed_at,
+      scheduled_change: s.scheduled_change?.action ?? null,
+      canceled_at: s.canceled_at,
+      status_at: s.updated_at,
+      ...(existing?.first_paid_at || !paidAt
+        ? {}
+        : { first_paid_at: paidAt, last_paid_at: paidAt, amount: s.items[0]?.price?.unit_price?.amount ?? null, currency: s.currency_code }),
+    }, { custom_data: s.custom_data, customer_id: s.customer_id });
+  }
+  return registrationFor(account.id);
 }
 
 /** Oldest signature timestamp accepted, in seconds (same as Paddle's SDKs). Retries carry a fresh one. */
