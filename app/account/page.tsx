@@ -11,6 +11,8 @@ import { openBillingPortal, signOut } from "./actions";
 export const metadata: Metadata = { title: "Your account - Yearlong" };
 export const dynamic = "force-dynamic";
 
+const lastPaddleSync = new Map<string, number>();
+
 function money(amount: string | null, currency: string | null): string {
   if (!amount || !currency) return "";
   const zeroDecimal = ["JPY", "KRW", "VND", "CLP"].includes(currency);
@@ -27,7 +29,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const { paid, reset, portal } = await searchParams;
   let reg = await registrationFor(account.id);
   // Not recorded yet but this account has been to checkout: ask Paddle directly, in case the webhook is late or failed.
-  if (!reg && account.paddle_customer_id) {
+  // Checked at most every 30 s per account (right after paying, ?paid=1, always), so reloading the page
+  // doesn't wait on Paddle's API each time. shortcut: per-instance memory, move to the database if it matters.
+  if (!reg && account.paddle_customer_id && (paid || Date.now() - (lastPaddleSync.get(account.id) ?? 0) > 30_000)) {
+    lastPaddleSync.set(account.id, Date.now());
     reg = await syncFromPaddle(account).catch((err) => {
       console.error("account: Paddle sync failed", err);
       return null;

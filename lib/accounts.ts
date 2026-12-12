@@ -141,16 +141,26 @@ export async function endAccountSession(): Promise<void> {
 
 /** The signed-in customer, or null. Also null if the account was deleted or its password was reset since. */
 export async function currentAccount(): Promise<Account | null> {
+  const claims = await accountClaims();
+  return claims ? accountForClaims(claims).catch(() => null) : null;
+}
+
+/** The customer cookie's verified claims (account id, session version), or null. No database read. */
+export async function accountClaims(): Promise<{ id: string; sv: number } | null> {
   const token = (await cookies()).get(ACCOUNT_COOKIE)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"], audience: AUDIENCE });
-    const account = payload.sub ? await getAccount(payload.sub) : null;
-    if (!account || (payload.sv ?? 0) !== account.session_version) return null;
-    return account;
+    return payload.sub && /^[0-9a-f-]{36}$/i.test(payload.sub) ? { id: payload.sub, sv: Number(payload.sv ?? 0) } : null;
   } catch {
     return null;
   }
+}
+
+/** The account row for verified claims, or null if it was deleted or its password was reset since. */
+export async function accountForClaims(claims: { id: string; sv: number }): Promise<Account | null> {
+  const account = await getAccount(claims.id);
+  return account && claims.sv === account.session_version ? account : null;
 }
 
 // ── One-time email tokens (confirm email, reset password) ───────────

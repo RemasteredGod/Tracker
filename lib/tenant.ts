@@ -148,10 +148,15 @@ const resolveRequest = cache(async (): Promise<Resolved> => {
   const store = await cookies();
   if (await verifySessionToken(store.get(SESSION_COOKIE)?.value)) return { kind: "user", ctx: ownerCtx() };
   // Imported lazily: accounts.ts pulls in next/headers helpers this module doesn't need for the owner.
-  const { currentAccount } = await import("./accounts");
-  const account = await currentAccount(); // never the owner's row (lib/accounts.ts filters is_owner)
+  const { accountClaims, accountForClaims } = await import("./accounts");
+  const claims = await accountClaims();
+  if (!claims) return { kind: "signed-out" };
+  // The account row and its registration are independent reads: ask for both at once.
+  const access = hasAccess(claims.id);
+  access.catch(() => {}); // only awaited below once the account is known to be valid
+  const account = await accountForClaims(claims).catch(() => null); // never the owner's row (lib/accounts.ts filters is_owner)
   if (!account) return { kind: "signed-out" };
-  if (!(await hasAccess(account.id))) return { kind: "unpaid" };
+  if (!(await access)) return { kind: "unpaid" };
   return { kind: "user", ctx: ctxFromAccount({ ...account, is_owner: false }) };
 });
 
