@@ -15,6 +15,7 @@ import { udb } from "@/lib/tenant";
 import { decodeJwt } from "jose";
 import { listSubscriptions, vapidPublicKey } from "@/lib/push";
 import { AiConnections } from "./ai-connections";
+import { CalendarsSection } from "./calendars";
 import { InstallApp, NotificationsPanel } from "./notifications";
 import { ACCOUNT_COOKIE_NAME as ACCOUNT_COOKIE } from "@/lib/session";
 import { TimeZonePicker } from "./timezone-picker";
@@ -61,7 +62,8 @@ function Row({ title, hint, children }: { title: string; hint?: React.ReactNode;
   );
 }
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ calendar?: string }> }) {
+  const { calendar: calendarFlash } = await searchParams;
   const fmt = await initFormat();
   const user = await requireSession();
   const store = await cookies();
@@ -95,7 +97,7 @@ export default async function SettingsPage() {
   const cronReady = Boolean(process.env.CRON_SECRET?.trim());
   const digest = process.env.REMINDER_DIGEST_HOUR?.trim() || "8";
 
-  const { status } = await getCalendarEvents(today, today, tz);
+  const { status } = await getCalendarEvents(today, today, tz, { connected: false });
   let sessionUntil: string | null = null;
   try {
     const exp = decodeJwt(store.get(user.isOwner ? SESSION_COOKIE : ACCOUNT_COOKIE)?.value ?? "").exp;
@@ -156,6 +158,8 @@ export default async function SettingsPage() {
               </Row>
             </Section>
           )}
+
+          <CalendarsSection userId={user.userId} flash={calendarFlash} />
 
           <Section title="Notifications" id="set-notify">
             <Row

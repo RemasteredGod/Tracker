@@ -12,6 +12,7 @@
     "mock-db": "node scripts/mock-postgrest.mjs",
     "smoke": "node scripts/oauth-mcp-smoke.mjs",
     "test:sync": "node --test scripts/sync-merge.test.mjs",
+    "test:calendar": "node --import ./scripts/ts-resolve.mjs --test scripts/calendar-connect.test.mjs",
     "check:tenancy": "node scripts/check-tenancy.mjs",
     "test:isolation": "node scripts/isolation-test.mjs"
   },
