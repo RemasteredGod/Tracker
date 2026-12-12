@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Archivo } from "next/font/google";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { FormatProvider } from "@/components/format-context";
 import { appTimeZone, parseFmt } from "@/lib/dates";
 import { ServiceWorkerRegister } from "@/components/sw-register";
@@ -36,6 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-dvh text-[15px] antialiased">
         <FormatProvider value={fmt}>{children}</FormatProvider>
         <ServiceWorkerRegister />
+        <SpeedInsights />
       </body>
     </html>
   );
