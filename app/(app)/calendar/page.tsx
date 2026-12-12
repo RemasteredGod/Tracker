@@ -424,41 +424,43 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const loadFrom = from < date ? from : date;
   const loadTo = to > addDays(date, 13) ? to : addDays(date, 13);
 
-  let tasks: CalTask[];
-  try {
-    tasks = must<TaskRow[]>(
-      await udb().from("tasks").select("id,title,due_date,due_time,priority,status,tags,goal_id,recurrence,completed_at")
+  // The four reads are independent, so they run together instead of one after another.
+  const bookingsStart = loadFrom < today ? loadFrom : today;
+  const [tasksRes, seriesRes, calendarRes, bookingsRes] = await Promise.allSettled([
+    Promise.resolve(
+      udb().from("tasks").select("id,title,due_date,due_time,priority,status,tags,goal_id,recurrence,completed_at")
         .is("parent_id", null).gte("due_date", loadFrom).lte("due_date", loadTo),
-    );
-  } catch (err) {
-    if (err instanceof SetupError) return <SetupNotice message={err.message} />;
-    throw err;
-  }
-  // Upcoming repeats: open recurring tasks dated before the end of the range.
-  let series: TaskRow[] = [];
-  try {
-    series = must<TaskRow[]>(
-      await udb().from("tasks").select("id,title,due_date,due_time,priority,status,tags,goal_id,recurrence,completed_at")
+    ).then((r) => must<TaskRow[]>(r)),
+    // Upcoming repeats: open recurring tasks dated before the end of the range.
+    Promise.resolve(
+      udb().from("tasks").select("id,title,due_date,due_time,priority,status,tags,goal_id,recurrence,completed_at")
         .is("parent_id", null).not("recurrence", "is", null).neq("status", "done").lte("due_date", loadTo),
-    );
-  } catch {}
+    ).then((r) => must<TaskRow[]>(r)),
+    getCalendarEvents(loadFrom, loadTo, tz),
+    Promise.resolve(
+      udb().from("bookings").select("id,date,start_min,end_min,name,email,note,ip,created_at")
+        .eq("status", "booked").gte("date", bookingsStart).order("date").order("start_min"),
+    ).then((r) => must<OwnerBooking[]>(r)),
+  ]);
+  let tasks: CalTask[];
+  if (tasksRes.status === "rejected") {
+    if (tasksRes.reason instanceof SetupError) return <SetupNotice message={tasksRes.reason.message} />;
+    throw tasksRes.reason;
+  }
+  tasks = tasksRes.value;
+  const series: TaskRow[] = seriesRes.status === "fulfilled" ? seriesRes.value : [];
   const ghosts: CalTask[] = series.flatMap((t) =>
     t.recurrence && t.due_date
       ? occurrencesBetween(t.recurrence, t.due_date, loadFrom, loadTo).map((d) => ({ ...t, due_date: d, ghost: true }))
       : [],
   );
   tasks = [...tasks, ...ghosts];
-  const { events, status } = await getCalendarEvents(loadFrom, loadTo, tz);
+  if (calendarRes.status === "rejected") throw calendarRes.reason;
+  const { events, status } = calendarRes.value;
 
   // Visitor bookings: those in range for the grid, plus every upcoming one for the list.
-  let bookings: OwnerBooking[] = [];
-  try {
-    const start = loadFrom < today ? loadFrom : today;
-    bookings = must<OwnerBooking[]>(
-      await udb().from("bookings").select("id,date,start_min,end_min,name,email,note,ip,created_at")
-        .eq("status", "booked").gte("date", start).order("date").order("start_min"),
-    );
-  } catch {} // Table not created yet: no bookings.
+  // A rejected read means the table isn't created yet: no bookings.
+  const bookings: OwnerBooking[] = bookingsRes.status === "fulfilled" ? bookingsRes.value : [];
   const upcoming = bookings.filter((b) => b.date > today || (b.date === today && b.end_min > now.minutes));
 
   const allDays: ISODate[] = [];
