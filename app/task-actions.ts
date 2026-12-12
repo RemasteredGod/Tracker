@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { queueCalendarPush } from "@/lib/calendar-push";
 import { requireSession } from "@/lib/auth";
 import { advanceRule, nextDueFrom } from "@/lib/recurrence";
 import { must } from "@/lib/supabase";
@@ -13,6 +14,7 @@ export type { TaskPatch };
 
 function refresh() {
   revalidatePath("/", "layout");
+  queueCalendarPush(); // Google "Yearlong" calendar, after the response
 }
 
 export async function updateTask(id: string, patch: TaskPatch): Promise<void> {

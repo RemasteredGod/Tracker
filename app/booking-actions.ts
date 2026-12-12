@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { queueCalendarPush } from "@/lib/calendar-push";
 import { requireOwner } from "@/lib/auth";
 import { must } from "@/lib/supabase";
 import { enterAs, udb } from "@/lib/tenant";
@@ -15,4 +16,5 @@ export async function cancelBooking(form: FormData): Promise<void> {
   must(await udb().from("bookings").update({ status: "cancelled" }).eq("id", id));
   revalidatePath("/calendar");
   revalidatePath("/today");
+  queueCalendarPush();
 }

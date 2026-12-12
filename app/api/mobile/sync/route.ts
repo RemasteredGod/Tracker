@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { queueCalendarPush } from "@/lib/calendar-push";
 import { completeGoalIfDone } from "@/lib/goal-complete";
 import { bad, mobileGuard, readJson } from "@/lib/mobile-api";
 import { isSyncTable, mayDelete, mergeUpdate, pickFields, SYNC_TABLES, type SyncTable } from "@/lib/sync-merge";
@@ -84,6 +85,7 @@ export async function POST(req: Request) {
   } catch (e) {
     return setupProblem(e);
   }
+  if (results.some((r) => r.status !== "rejected")) queueCalendarPush();
   return NextResponse.json({ results });
 }
 

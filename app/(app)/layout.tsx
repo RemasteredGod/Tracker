@@ -3,6 +3,7 @@ import { ToastProvider } from "@/components/toast";
 import { BottomTabs, IconRail, Sidebar, type YearInfo } from "@/components/shell/nav";
 import { displayName, requireSession } from "@/lib/auth";
 import { appTimeZone, zoned } from "@/lib/dates";
+import { sweepCalendarPush } from "@/lib/calendar-push";
 import { udb } from "@/lib/tenant";
 
 async function openTaskCount(): Promise<number | null> {
@@ -29,7 +30,8 @@ function yearInfo(): YearInfo {
 }
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  await requireSession();
+  const user = await requireSession();
+  sweepCalendarPush(user.userId); // catch up changes made by AI apps or the phone, after the response
   const name = displayName();
   const openTasks = await openTaskCount();
   const year = yearInfo();
