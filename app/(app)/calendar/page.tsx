@@ -487,14 +487,33 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const addDate = params.add && /^\d{4}-\d{2}-\d{2}$/.test(params.add) ? params.add : null;
   const addTime = addDate && params.at && /^([01]\d|2[0-3]):[0-5]\d$/.test(params.at) ? params.at : null;
 
-  const footnote = !status.configured && !status.error ? null : (
-    <p className={`flex items-center gap-1.5 text-[12px] ${status.error ? "text-warn-ink" : "text-dim"}`}>
-      <IconLock size={12} />
-      {!status.configured
-        ? "Google Calendar isn’t connected · set GOOGLE_CALENDAR_ICS_URL"
-        : status.error ?? `Google events come from your iCal link and can’t be edited here · synced ${status.syncedMinutesAgo ? `${status.syncedMinutesAgo} min ago` : "just now"}`}
-    </p>
-  );
+  const conn = status.connected;
+  const notes: { text: React.ReactNode; warn: boolean }[] = [];
+  if (status.error) notes.push({ text: status.error, warn: true });
+  else if (status.configured) {
+    notes.push({
+      text: `Google events come from your iCal link and can’t be edited here · synced ${status.syncedMinutesAgo ? `${status.syncedMinutesAgo} min ago` : "just now"}`,
+      warn: false,
+    });
+  }
+  if (conn && conn.needsReconnect > 0) {
+    notes.push({
+      text: <>{conn.needsReconnect === 1 ? "A calendar needs" : `${conn.needsReconnect} calendars need`} to be reconnected. <Link href="/settings#set-calendars" className="underline">Open settings</Link></>,
+      warn: true,
+    });
+  }
+  if (conn && conn.failing > 0) notes.push({ text: `${conn.failing === 1 ? "One calendar" : `${conn.failing} calendars`} couldn’t be loaded just now; the rest are shown.`, warn: true });
+  if (conn && !notes.length) notes.push({ text: "Connected calendars are read-only and can’t be edited here.", warn: false });
+  const footnote = notes.length ? (
+    <div className="flex flex-col gap-1">
+      {notes.map((n, i) => (
+        <p key={i} className={`flex items-center gap-1.5 text-[12px] ${n.warn ? "text-warn-ink" : "text-dim"}`}>
+          <IconLock size={12} />
+          {n.text}
+        </p>
+      ))}
+    </div>
+  ) : null;
 
   const content = (v: View) =>
     v === "month" ? (
@@ -533,7 +552,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         <span className="flex items-center gap-1.5"><Diamond size={12} color="var(--color-ink)" />Task</span>
         <span className="flex items-center gap-1.5"><Diamond size={12} color="var(--color-accent)" />Overdue or high priority</span>
         <span className="flex items-center gap-1.5"><Diamond size={12} done />Done</span>
-        {status.configured && <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-blue" />Google, read-only</span>}
+        {(status.configured || (conn?.total ?? 0) > 0) && <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-blue" />{conn?.total ? "Calendars, read-only" : "Google, read-only"}</span>}
         <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-[3px] bg-solid" />Bookings</span>
       </div>
 

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { queueCalendarPush } from "@/lib/calendar-push";
 import {
   bookingHours, bookingLockedFor, currentClient, DAYS_AHEAD, freeSlots, hhmm, LIMITS, newCaptcha, nowInApp,
   recordCaptchaFailure, SLOT_MIN, verifyCaptcha, type CaptchaConfig,
@@ -8,7 +9,7 @@ import {
 import { addDays, formatShortDate } from "@/lib/dates";
 import { busyIntervals } from "@/lib/public-today";
 import { sendToAll } from "@/lib/push";
-import { ownerCtx, ownerDb, runAs } from "@/lib/tenant";
+import { OWNER_ID, ownerCtx, ownerDb, runAs } from "@/lib/tenant";
 
 /*
  * Public (signed-out) server action: book a slot on the owner's calendar.
@@ -108,6 +109,7 @@ export async function bookSlot(_prev: BookState, form: FormData): Promise<BookSt
     // 23505: unique violation — slot taken in a race, or captcha token replayed.
     return fail(error.code === "23505" ? "Sorry, that slot was just taken. Please pick another." : "Couldn't book that slot.", true);
   }
+  queueCalendarPush(OWNER_ID); // the owner's Google "Yearlong" calendar
 
   try {
     await runAs(ownerCtx(), () => sendToAll({

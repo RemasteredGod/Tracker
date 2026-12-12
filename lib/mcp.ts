@@ -1,6 +1,7 @@
 import "server-only";
 import { McpServer, type ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { revalidatePath } from "next/cache";
+import { queueCalendarPush } from "./calendar-push";
 import { z, type ZodRawShape } from "zod";
 import { addDays, appTimeZone, DEFAULT_FMT, formatLongDate, weekdayIndex, WEEKDAYS_SHORT } from "./dates";
 import { buildGoalView } from "./goals";
@@ -171,6 +172,7 @@ export function buildMcpServer(caller: Caller): McpServer {
       summary: summary.slice(0, 500),
     });
     revalidatePath("/", "layout");
+    queueCalendarPush();
   };
 
   /**

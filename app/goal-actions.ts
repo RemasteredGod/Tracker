@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { queueCalendarPush } from "@/lib/calendar-push";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth";
 import { completeGoalIfDone } from "@/lib/goal-complete";
@@ -43,6 +44,7 @@ function clean(input: GoalInput): Record<string, unknown> {
 
 function refresh() {
   revalidatePath("/", "layout");
+  queueCalendarPush(); // Google "Yearlong" calendar, after the response
 }
 
 export async function createGoal(input: GoalInput & { title: string; milestones?: string[] }): Promise<void> {

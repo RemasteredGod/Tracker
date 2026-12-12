@@ -1,12 +1,16 @@
 import "server-only";
-import ICAL from "ical.js";
-import { addDays, parseISO, zoned, type ISODate } from "./dates";
+import type ICAL from "ical.js";
+import { type ISODate } from "./dates";
+import { clearConnectionCache, getConnectedEvents, type ConnectedStatus } from "./calendar-connections";
+import { expandIcs, parseIcs } from "./ics-expand";
 import { currentUser } from "./tenant";
 
 /**
- * Read-only Google Calendar via the calendar's secret iCal address
- * (GOOGLE_CALENDAR_ICS_URL). The feed is fetched at most every 10 minutes
- * per server instance, and recurring events are expanded here.
+ * Read-only calendar events, from two sources:
+ *  - the owner's single Google Calendar feed (GOOGLE_CALENDAR_ICS_URL, behind CALENDAR_ENABLED), fetched at most
+ *    every 10 minutes per server instance;
+ *  - the calendars the signed-in customer connected themselves (Google, Microsoft, iCal link), behind
+ *    CALENDAR_CONNECT_ENABLED, cached 5 minutes per connection (calendar-connections.ts).
  */
 
 export interface CalEvent {
@@ -25,13 +29,15 @@ export interface CalEvent {
 }
 
 export interface CalendarStatus {
+  /** The owner's single iCal feed (GOOGLE_CALENDAR_ICS_URL) is set up. */
   configured: boolean;
   syncedMinutesAgo: number | null;
   error: string | null;
+  /** The signed-in user's own connected calendars; null when the feature is off or there are none. */
+  connected?: ConnectedStatus | null;
 }
 
 const TTL_MS = 10 * 60 * 1000;
-const MAX_OCCURRENCES_PER_EVENT = 20_000;
 
 /** After a failed fetch, do not try again for this long: every request used to wait the full timeout. */
 const FAIL_BACKOFF_MS = 60 * 1000;
@@ -72,63 +78,18 @@ async function loadFeed(url: string): Promise<{ events: ICAL.Event[]; fetchedAt:
 async function downloadFeed(url: string): Promise<{ events: ICAL.Event[]; fetchedAt: number }> {
   const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`Google Calendar feed returned ${res.status}`);
-  const root = new ICAL.Component(ICAL.parse(await res.text()));
-
-  for (const tz of root.getAllSubcomponents("vtimezone")) ICAL.TimezoneService.register(tz);
-
-  const masters = new Map<string, ICAL.Event>();
-  const exceptions: ICAL.Event[] = [];
-  for (const vevent of root.getAllSubcomponents("vevent")) {
-    const ev = new ICAL.Event(vevent);
-    if (ev.isRecurrenceException()) exceptions.push(ev);
-    else masters.set(ev.uid, ev);
-  }
-  for (const ex of exceptions) {
-    const master = masters.get(ex.uid);
-    if (master) master.relateException(ex);
-    else masters.set(`${ex.uid}#${ex.recurrenceId.toString()}`, ex);
-  }
-
-  cache = { url, fetchedAt: Date.now(), events: [...masters.values()] };
+  cache = { url, fetchedAt: Date.now(), events: parseIcs(await res.text()) };
   return cache;
 }
 
-function toCalEvent(id: string, item: ICAL.Event, start: ICAL.Time, end: ICAL.Time, tz: string): CalEvent | null {
-  const status = item.component.getFirstPropertyValue("status");
-  if (typeof status === "string" && status.toUpperCase() === "CANCELLED") return null;
+type LegacyResult = { events: CalEvent[]; status: CalendarStatus };
 
-  const base = { id, title: item.summary || "(no title)", location: item.location || null };
-
-  if (start.isDate) {
-    const pad = (n: number) => String(n).padStart(2, "0");
-    const startISO = `${start.year}-${pad(start.month)}-${pad(start.day)}`;
-    let endExclusive = end ? `${end.year}-${pad(end.month)}-${pad(end.day)}` : startISO;
-    if (endExclusive <= startISO) endExclusive = addDays(startISO, 1);
-    return { ...base, allDay: true, startISO, endISO: addDays(endExclusive, -1), startMin: 0, endMin: 1440 };
-  }
-
-  const s = zoned(start.toJSDate(), tz);
-  const e = zoned((end ?? start).toJSDate(), tz);
-  let endISO = e.iso;
-  let endMin = e.minutes;
-  if (endMin === 0 && endISO > s.iso) {
-    endISO = addDays(endISO, -1);
-    endMin = 1440;
-  }
-  return { ...base, allDay: false, startISO: s.iso, endISO, startMin: s.minutes, endMin };
-}
-
-/** Events overlapping [fromISO, toISO] (inclusive), in the app timezone. */
-export async function getCalendarEvents(
-  fromISO: ISODate,
-  toISO: ISODate,
-  tz: string,
-  opts: { owner?: boolean } = {},
-): Promise<{ events: CalEvent[]; status: CalendarStatus }> {
+/** The owner's single iCal feed. */
+async function legacyEvents(fromISO: ISODate, toISO: ISODate, tz: string, opts: { owner?: boolean }): Promise<LegacyResult> {
   // GOOGLE_CALENDAR_ICS_URL is the owner's private calendar: only the owner (or the owner's public
   // day page, which passes owner: true) ever reads it. Customers get no feed.
   const forOwner = opts.owner === true || currentUser()?.isOwner === true;
-  // Google Calendar is off unless CALENDAR_ENABLED=true (off for the offline-first iteration; set it to bring the feed back).
+  // Off unless CALENDAR_ENABLED=true (off for the offline-first iteration; set it to bring the feed back).
   const url = forOwner && process.env.CALENDAR_ENABLED === "true" ? process.env.GOOGLE_CALENDAR_ICS_URL?.trim() : undefined;
   if (!url) return { events: [], status: { configured: false, syncedMinutesAgo: null, error: null } };
 
@@ -138,34 +99,7 @@ export async function getCalendarEvents(
     const hit = expanded.get(key);
     const status = { configured: true, syncedMinutesAgo: Math.floor((Date.now() - feed.fetchedAt) / 60_000), error: null };
     if (hit && hit.fetchedAt === feed.fetchedAt) return { events: hit.events, status };
-    // Pad the window by 2 days on each side to absorb timezone offsets, then filter exactly.
-    const from = ICAL.Time.fromJSDate(new Date(parseISO(addDays(fromISO, -2)).getTime()), true);
-    const to = ICAL.Time.fromJSDate(new Date(parseISO(addDays(toISO, 2)).getTime()), true);
-
-    const out: CalEvent[] = [];
-    const push = (ev: CalEvent | null) => {
-      if (ev && ev.endISO >= fromISO && ev.startISO <= toISO) out.push(ev);
-    };
-
-    for (const ev of feed.events) {
-      if (ev.isRecurring()) {
-        const it = ev.iterator();
-        let next: ICAL.Time | null;
-        let n = 0;
-        while ((next = it.next()) && n++ < MAX_OCCURRENCES_PER_EVENT) {
-          if (next.compare(to) > 0) break;
-          const det = ev.getOccurrenceDetails(next);
-          if (det.endDate && det.endDate.compare(from) < 0) continue;
-          push(toCalEvent(`${ev.uid}@${next.toString()}`, det.item, det.startDate, det.endDate, tz));
-        }
-      } else {
-        if (ev.startDate.compare(to) > 0) continue;
-        if (ev.endDate && ev.endDate.compare(from) < 0) continue;
-        push(toCalEvent(ev.uid, ev, ev.startDate, ev.endDate, tz));
-      }
-    }
-
-    out.sort((a, b) => (a.startISO === b.startISO ? a.startMin - b.startMin : a.startISO < b.startISO ? -1 : 1));
+    const out = expandIcs(feed.events, fromISO, toISO, tz);
     if (expanded.size >= 20) expanded.clear();
     expanded.set(key, { fetchedAt: feed.fetchedAt, events: out });
     return { events: out, status };
@@ -176,6 +110,31 @@ export async function getCalendarEvents(
       status: { configured: true, syncedMinutesAgo: null, error: "Couldn't load Google Calendar" },
     };
   }
+}
+
+/**
+ * Events overlapping [fromISO, toISO] (inclusive), in the app timezone.
+ * `owner: true` is the public day page: it only ever gets the owner's feed, never anyone's connected calendars.
+ * `connected: false` skips the connected calendars (the settings page only wants the feed's status).
+ */
+export async function getCalendarEvents(
+  fromISO: ISODate,
+  toISO: ISODate,
+  tz: string,
+  opts: { owner?: boolean; connected?: boolean } = {},
+): Promise<{ events: CalEvent[]; status: CalendarStatus }> {
+  const user = currentUser();
+  const wantConnected = opts.owner !== true && opts.connected !== false && user !== null;
+  const [legacy, connected] = await Promise.all([
+    legacyEvents(fromISO, toISO, tz, opts),
+    wantConnected ? getConnectedEvents(user.userId, fromISO, toISO, tz) : null,
+  ]);
+  if (!connected) return legacy;
+
+  const events = [...legacy.events, ...connected.events].sort((a, b) =>
+    a.startISO === b.startISO ? a.startMin - b.startMin : a.startISO < b.startISO ? -1 : 1,
+  );
+  return { events, status: { ...legacy.status, connected: connected.status } };
 }
 
 /** Does the event touch `day`? Returns the visible [start, end) minutes on that day. */
@@ -192,4 +151,5 @@ export function clearCalendarCache(): void {
   cache = null;
   failure = null;
   expanded.clear();
+  clearConnectionCache();
 }
