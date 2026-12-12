@@ -19,6 +19,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@supabase/supabase-js": "^2.120.0",
+    "@vercel/speed-insights": "^2.1.1",
     "ical.js": "^2.2.1",
     "jose": "^6.2.19",
     "next": "^16.5.0",
