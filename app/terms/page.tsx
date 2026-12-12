@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of service">
+    <LegalPage title="Terms of service" updated="12 December 2026">
       <P>
         These terms are between you and Yearlong, operated by Ashutosh, an individual (country and address: [TO CONFIRM]) (&quot;we&quot;, &quot;us&quot;).
         By creating an account or using Yearlong you agree to them. If you do not agree, do not use it.
@@ -47,6 +47,10 @@ export default function TermsPage() {
         An approved app can read your habits, goals and tasks and, if you allow write access, log habits, add tasks and create or edit goals.
         You can revoke a connection at any time in Settings. We do not control those AI apps. What they do with data they receive is covered by their own terms and privacy policies.
         You are responsible for what you ask an AI app to do in your account.
+      </P>
+      <P>
+        You can also connect your own calendars (Google, Microsoft or a calendar link). Yearlong reads them to show your events and never changes them; with Google it writes only to a separate &quot;Yearlong&quot; calendar it creates for you.
+        You can disconnect at any time in Settings. How we handle that data is set out in the <A href="/privacy">Privacy policy</A>.
       </P>
 
       <H2>6. Payment, Paddle and price</H2>
